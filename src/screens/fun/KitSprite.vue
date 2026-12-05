@@ -7,12 +7,14 @@
  * `flip` — отражение по горизонтали; работает только вне SVG (CSS `transform`), сочетание `inSvg` + `flip` типом запрещено.
  */
 import { computed, useId } from 'vue';
-import { artUrl, type ArtKey } from '../../art/assets';
+import { artFiles, artUrl, type ArtKey } from '../../art/assets';
+import { storyArtUrl, type StoryArtKey } from '../../app/art/storyArt';
 
 type Place = { inSvg?: false; flip?: boolean } | { inSvg: true; flip?: never };
 const props = defineProps<Place & {
-  art: ArtKey;
-  kit: ArtKey;
+  /** Базовый спрайт или принятая графика Кубка из `story-art.json` (вратарь на итоге). */
+  art: ArtKey | StoryArtKey;
+  kit: ArtKey | StoryArtKey;
   /** Размер файла в px. */
   w: number;
   h: number;
@@ -26,6 +28,7 @@ const props = defineProps<Place & {
 const svg = computed(() => (props as { inSvg?: boolean }).inSvg === true);
 const flipped = computed(() => (props as { flip?: boolean }).flip === true);
 const uid = useId();
+const spriteUrl = (key: ArtKey | StoryArtKey): string => (key in artFiles ? artUrl(key as ArtKey) : storyArtUrl(key as StoryArtKey));
 const width = computed(() => (props.height * props.w) / props.h);
 const left = computed(() => +(props.x - width.value / 2).toFixed(1));
 const top = computed(() => +(props.bottom - props.height).toFixed(1));
@@ -55,7 +58,7 @@ const cut = computed(() => (props.clip === undefined ? '' : `M0 0H${props.w}V${p
         color-interpolation-filters="sRGB"
       >
         <feImage
-          :href="artUrl(kit)"
+          :href="spriteUrl(kit)"
           x="0"
           y="0"
           :width="w"
@@ -96,7 +99,7 @@ const cut = computed(() => (props.clip === undefined ? '' : `M0 0H${props.w}V${p
       </clipPath>
     </defs>
     <image
-      :href="artUrl(art)"
+      :href="spriteUrl(art)"
       x="0"
       y="0"
       :width="w"

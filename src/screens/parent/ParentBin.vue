@@ -79,7 +79,7 @@ onMounted(() => {
 });
 
 /** Блок пуст — единственный игрок и корзина пуста (удалять нечего, возвращать нечего): заголовок без текста не показываем (Э6.47 блока без содержимого не знает). */
-const shown = computed(() => props.deletable || props.stuck.length > 0 || entries.value.length > 0 || step.value !== 'idle' || note.value !== '');
+const shown = computed(() => props.pid !== '' || props.deletable || props.stuck.length > 0 || entries.value.length > 0 || step.value !== 'idle' || note.value !== '');
 const phrase = computed(() => clearPhrase(entries.value));
 const ready = computed(() => clearConfirmed(entries.value, typed.value));
 const dateOf = (e: BinEntry): string => (e.day === null ? '' : `— ${e.day.slice(8)}.${e.day.slice(5, 7)}`);
@@ -134,6 +134,7 @@ const close = (): void => {
     @keydown.esc="close"
   >
     <h2>{{ p.players.title }}</h2>
+    <slot />
     <ParentStuck
       :rows="stuck"
       @load="emit('load')"

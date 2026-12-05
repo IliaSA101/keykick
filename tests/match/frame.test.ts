@@ -1,12 +1,22 @@
 /**
  * Стенд кадров матча (065 Т9г): `frameRun` доигрывает матч верной печатью по строке исходов — чистая функция, без браузера.
  */
-import { describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import { createSSRApp, type Component } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import vue from '@vitejs/plugin-vue';
+import { createServer, type ViteDevServer } from 'vite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { courseLessons, dictionary } from '../course/yard';
 import { frameRun } from '../../src/app/match/frame';
 import { buildStart } from '../../src/app/match/run';
 import type { RunningMatch } from '../../src/engine/match';
 import { viewOf, withPenaltySheet, withShow } from '../../src/screens/match/view';
+import { cupSceneProps } from '../../src/app/cup/groupView';
+import { TEAMS } from '../../src/engine/cup';
+import { clubDef } from '../../src/engine/club/section';
+import type { CupMatchInfo } from '../../src/app/cup/run';
+import { rivalName } from '../../src/app/home/texts';
 
 const start = (n: number) => buildStart(courseLessons.find((l) => l.n === n)!, 51932, dictionary);
 const at = (n: number, spec: Parameters<typeof frameRun>[1]): RunningMatch => {
@@ -32,6 +42,14 @@ describe('К-Т9г: frameRun — матч до нужного места', () =>
     expect(s.score).toEqual({ me: 2, opp: 1 });
     expect(viewOf(s).detail).toBe('Атака 4 из 4');
     expect(s.log.map((a) => a.outcome)).toEqual([...Array.from({ length: warm.length }, () => null), 'goal', 'goal', 'concede']);
+  });
+
+  it('К4.2 Э1.13: overlay кадра открывает выход поверх паузы и останавливает матч', () => {
+    // Ловит: фикстура доигрывает матч, но молча теряет принятое окно; нижний слой нужен Esc обратно в паузу.
+    const run = frameRun(start(3), { outcomes: `${warmOf(3)}ggc`, overlay: 'quit' });
+    expect(run.overlay).toBe('quit');
+    expect(run.below).toBe('pause');
+    expect(run.state).toMatchObject({ paused: true });
   });
 
   it('К-Т9г: «s» — вратарь отбил (одна ошибка), счёт не меняется', () => {
@@ -150,5 +168,66 @@ describe('К-Р96: стенд подставляет текст кадра', () 
     const sp = withShow(base(), { target: 'Space', thumb: 'left' }, keys);
     expect(sp.target).toMatchObject({ code: 'Space', thumb: 'left', finger: 'левый большой' });
     expect(() => withShow(base(), { target: 'KeyЯ' }, keys)).toThrow(/unknown key/);
+  });
+});
+
+describe('4.18: одноимённый соперник на вступлении и сцене матча', () => {
+  const team = TEAMS.find((t) => t.id === 'granit')!;
+  let server: ViteDevServer;
+  let intro: Component;
+  let scene: Component;
+
+  beforeAll(async () => {
+    // SSR через настоящий SFC-компилятор, без браузера и сетевого dev-сервера.
+    server = await createServer({
+      root: fileURLToPath(new URL('../..', import.meta.url)), configFile: false, plugins: [vue()], define: { __NEXT_TOOLS__: true },
+      appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, watch: null },
+    });
+    intro = (await server.ssrLoadModule('/src/components/cup/CupIntro.vue')).default as Component;
+    scene = (await server.ssrLoadModule('/src/screens/match/MatchScene.vue')).default as Component;
+  });
+  afterAll(async () => void (await server.close()));
+  const render = (component: Component, props: Record<string, unknown>): Promise<string> => renderToString(createSSRApp(component, props));
+
+  it('CupIntro: реальный рендер показывает двор один раз вместо второго имени клуба', async () => {
+    const info: CupMatchInfo = { round: 'g1', team, title: '', where: 'дома', teamSub: 'двор на Строителей', board: '', boardExtra: '', rules: [] };
+    const html = await render(intro, { info, club: 'Гранит' });
+    expect(html).toMatch(/двор(?: |\u00a0|&nbsp;)на Строителей<\/b>/);
+    expect(html.match(/Строителей/g)).toHaveLength(1);
+    expect(html).not.toContain('Гранит (Строителей)');
+  });
+
+  it('подготовка props и реальный MatchScene: rivalShort и боковая карточка различимы, смена имени возвращает обычную ветку', async () => {
+    const prepared = cupSceneProps(team, 'Гранит', 'Двор на Строителей');
+    expect(prepared.rival).toEqual({ name: rivalName('Строителей'), city: '' });
+    expect(prepared.cup.rivalShort).toBe(rivalName('Строителей'));
+    const view = viewOf(at(3, { outcomes: '' }));
+    const kit = clubDef.empty().kit;
+    const html = await render(scene, {
+      view, kit, rivalKit: kit, us: { name: 'Гранит', backName: '', backNumber: 7 }, ...prepared,
+      width: 1024, shout: null, bump: null, intro: true,
+    });
+    expect(html.match(/двор(?: |\u00a0|&nbsp;)на Строителей/g)).toHaveLength(2);
+    const renamed = cupSceneProps(team, 'Прогресс', 'Двор на Строителей');
+    expect(renamed.rival).toEqual({ name: 'Гранит', city: 'Двор на Строителей' });
+    expect(renamed.cup.rivalShort).toBe('Гранит');
+  });
+
+  it('К13 071-Т54 Э5.25/.29/.36: обычный кубковый матч рисует вратаря и маску формы; вступление и матч урока — без него', async () => {
+    // Ловит: вратарь только в серии/итоге или только у DEV-кадра — в продуктовом обычном матче Кубка ворота пустые (068-Р47).
+    const view = viewOf(at(21, { outcomes: '' }));
+    const kit = clubDef.empty().kit;
+    const base = {
+      view, kit, rivalKit: kit, us: { name: 'Прогресс', backName: 'САША', backNumber: 7 },
+      rival: { name: 'Стриж', city: 'Заречной' }, cup: cupSceneProps(team, 'Прогресс', 'Заречной').cup,
+      width: 1920, shout: null, bump: null, intro: false,
+    };
+    const playing = await render(scene, base);
+    expect(playing).toContain('keeper-ready.webp');
+    expect(playing).toContain('keeper-ready-kit.webp');
+    const intro = await render(scene, { ...base, intro: true });
+    expect(intro).not.toContain('keeper-ready.webp');
+    const regular = await render(scene, { ...base, cup: undefined });
+    expect(regular).not.toContain('keeper-ready.webp');
   });
 });

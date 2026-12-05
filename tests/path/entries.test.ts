@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { NAV, navigate, start, type NavCtx, type NavEffect, type NavState } from '../../src/engine/nav';
-import { countEntry, enterFrame, enterPlan, entriesOf, entryVia, FULL_MS, LAYER_MS, pastYard, pathInput, pathTip, pathView, stopStep } from '../../src/engine/path';
+import { countEntry, enterFrame, enterPlan, entriesOf, entryVia, FULL_MS, LAYER_MS, pastYard, pathInput, pathTip, pathView, pathWheel, pathZoom, stopStep } from '../../src/engine/path';
 import type { Path } from '../../src/engine/path';
 
 const T = 10_000;
@@ -104,6 +104,36 @@ describe('К3 вид Пути во Дворе (Э7.183, 174, 184, 186)', () => {
   });
 });
 
+describe('4.9 масштаб и выбор лиги на Пути клуба (054-Р3, модель Э7 П1–П3)', () => {
+  it('колёсико и стрелки идут по уровням туда и обратно, край и повторный щелчок — холостые, щелчок выбирает лигу сразу', () => {
+    // Ловит: экранный перехват «дальше» в упор вместо настоящего шага; кольцо без смены уровня; выход за края шкалы.
+    let level = pathZoom('yard', { t: 'step', dir: 1 });
+    expect(level).toBe('district');
+    level = pathZoom(level, { t: 'step', dir: 1 });
+    expect(level).toBe('city');
+    expect(pathZoom(level, { t: 'step', dir: -1 })).toBe('district');
+    expect(pathZoom('yard', { t: 'step', dir: -1 })).toBe('yard');
+    expect(pathZoom('world', { t: 'step', dir: 1 })).toBe('world');
+    expect(pathZoom('district', { t: 'select', league: 'world' })).toBe('world');
+    expect(pathZoom('world', { t: 'select', league: 'world' })).toBe('world');
+  });
+});
+
+describe('4.9 порог колёсика трекпада (054 §3)', () => {
+  it('малые импульсы копятся до одного шага, хвост того же жеста не даёт следующий, после паузы жест новый', () => {
+    // Ловит: каждый импульс трекпада меняет лигу, поэтому один жест пролетает несколько уровней.
+    const a = pathWheel(null, 10, 0);
+    expect(a.dir).toBeNull();
+    const b = pathWheel(a.state, 20, 20);
+    expect(b.dir).toBeNull();
+    const c = pathWheel(b.state, 20, 40);
+    expect(c.dir).toBe(1);
+    expect(pathWheel(c.state, 120, 50).dir).toBeNull();
+    expect(pathWheel(c.state, -120, 60).dir).toBe(-1);
+    expect(pathWheel(c.state, 120, 250).dir).toBe(1);
+  });
+});
+
 describe('К4 отъезд от Дома (М8, Э7.192–196)', () => {
   it('К4 концы: t = 0 — Дом на месте и Двор ×3, t = 1 — Двор ×1 и Дома нет (концы равны покою)', () => {
     // Ловит: прыжок картинки в первом и последнем кадре; Дом, оставшийся над Путём.
@@ -129,6 +159,18 @@ describe('К4 отъезд от Дома (М8, Э7.192–196)', () => {
     expect(enterFrame(0).hereDy).toBeLessThan(0);
     expect(enterFrame(1).hereDx).toBe(0);
     expect(enterFrame(0.5).hereDx).toBeCloseTo(enterFrame(0).hereDx / 2);
+  });
+
+  it('К4 мягкий край вырастает от нуля до 7%/9% к 12% хода; старт и выход за границы — без растушёвки (061-Р23)', () => {
+    // Ловит: резкий прямоугольник Дома в промежуточных фазах; маску на принятом начальном кадре.
+    expect(enterFrame(0).home.soft).toEqual({ x: 0, y: 0 });
+    expect(enterFrame(0.025).home.soft.x).toBeCloseTo(7 * 0.025 / 0.12);
+    expect(enterFrame(0.025).home.soft.y).toBeCloseTo(9 * 0.025 / 0.12);
+    expect(enterFrame(0.05).home.soft.x).toBeCloseTo(7 * 0.05 / 0.12);
+    expect(enterFrame(0.05).home.soft.y).toBeCloseTo(9 * 0.05 / 0.12);
+    expect(enterFrame(0.12).home.soft).toEqual({ x: 7, y: 9 });
+    expect(enterFrame(0.5).home.soft).toEqual({ x: 7, y: 9 });
+    expect(enterFrame(-1).home.soft).toEqual({ x: 0, y: 0 });
   });
 
   it('К4 Дом тает на долях 0,5…0,75; ворота входят в конце; масштаб Двора убывает', () => {

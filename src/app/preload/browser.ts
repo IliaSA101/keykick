@@ -8,6 +8,9 @@ import { lessonOrder } from '../packs/usePack';
 import { useSession } from '../save/session';
 import type { CourseProgress } from '../../engine/course/reconcile';
 import type { Shop } from '../../engine/shop/section';
+import { wornBootsOf } from '../../engine/album/locker';
+import type { Album } from '../../engine/album/section';
+import type { Cup } from '../../engine/cup';
 import { planOf, type ArtCtx } from './art';
 import { screenOfRoute } from './graph';
 import { createPreloader, type PreloadEnv } from './queue';
@@ -48,12 +51,14 @@ async function ctxNow(): Promise<ArtCtx> {
   if (p.kind !== 'ok') return { cur: null, bought: [] };
   const course = p.env.sections['course:ru']?.data as CourseProgress | undefined;
   const shop = p.env.sections.shop?.data as Shop | undefined;
+  const album = p.env.sections.album?.data as Album | undefined;
+  const cup = p.env.sections.cup?.data as Cup | undefined;
   order ??= lessonOrder().then((ids) => {
     if (ids.length === 0) order = null; // пустой порядок (пакет не открылся) не запоминаем: в следующий раз спросим заново
     return ids;
   });
   const ids = await order;
-  return { cur: course && ids.length > 0 ? currentLesson(course, ids) : null, bought: shop?.bought ?? [] };
+  return { cur: course && ids.length > 0 ? currentLesson(course, ids) : null, bought: shop?.bought ?? [], boots: wornBootsOf(shop, album, cup) };
 }
 
 /** Роутер сообщает: ребёнок на экране `name`. Стенд кадров (`/dev/*`) и слабая сеть — молчим. */

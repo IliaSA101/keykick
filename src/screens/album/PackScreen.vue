@@ -8,12 +8,12 @@
  * следующий, пока он есть, потом — следующее звено цепочки (`app/result/chain`). «Меньше движения» — токен `--motion-k` (сдвиги гаснут).
  */
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { artUrl } from '../../art/assets';
 import { closePack, packExit, packView, type PackPhase, type PackView } from '../../app/album/input';
-import { dreamText, fill } from '../../app/home/texts';
+import { fill } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
-import { chainNext, chainSave, endChain, escChain, schoolOpenOf } from '../../app/result/chain';
+import { chainNext, chainSave, cupPackShown, endChain, escChain, rememberCupPack, schoolOpenOf } from '../../app/result/chain';
 import PackRoll from './PackRoll.vue';
 import ShirtView from '../../components/club/ShirtView.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
@@ -23,16 +23,14 @@ import ResultBackdrop from '../../components/shell/ResultBackdrop.vue';
 import { albumDef, type Album } from '../../engine/album/section';
 import { clubDef, type Club } from '../../engine/club/section';
 import { dayDef, type Day } from '../../engine/day/section';
-import { homeView } from '../../engine/home';
 import { schoolDef, type School } from '../../engine/school/section';
 import { ru } from '../../i18n/ru';
 
 const t = ru.album.pack;
+const route = useRoute();
 const router = useRouter();
 const { session, input, data, player, today, trainers } = useHomeInput();
 const club = computed<Club>(() => data<Club>('club', clubDef.empty()));
-const home = computed(() => (input.value ? homeView(input.value) : null));
-const head = computed(() => (home.value ? dreamText(home.value) : null));
 /** Пак держим снимком при открытии экрана: запись `shown` не должна на глазах подменять пак следующим. */
 const view = shallowRef<PackView | null | undefined>(undefined);
 const phase = ref<PackPhase>('closed');
@@ -67,8 +65,12 @@ watch(
   },
   { immediate: true },
 );
+watch(phase, (p) => {
+  if (p === 'shown' && view.value !== null && view.value !== undefined) cupPackShown(view.value.k);
+});
 
 const lesson = computed(() => Math.max(1, (input.value?.cur ?? 1) - 1));
+const label = computed(() => route.query.source === 'cup' || (view.value != null && route.query.cupPack === String(view.value.k)) ? t.closedCupLabel : fill(t.closedLabel, { n: lesson.value }));
 const shirtBack = computed(() => ({ name: club.value.backName, number: club.value.backNumber }));
 const title = computed(() => (view.value ? t.title[view.value.kind] : ''));
 const count = computed(() => (view.value ? fill(t.countLeft, { n: view.value.n, left: view.value.left.map((p) => t.partName[p]).join(', ') }) : ''));
@@ -128,6 +130,10 @@ function exit(how: 'enter' | 'esc'): void {
   if (x === null) return;
   if (x.go === 'home') {
     if (x.mark && v) session.save({ album: closePack(albumNow(), v, x.wear) });
+    else if (v) {
+      const cupK = route.query.source === 'cup' ? v.k : Number(route.query.cupPack);
+      if (Number.isInteger(cupK) && cupK >= v.k) rememberCupPack(cupK);
+    }
     void leave(escChain());
     return;
   }
@@ -163,14 +169,9 @@ onUnmounted(() => {
   >
     <ResultBackdrop>
       <ScreenHead
-        v-if="home && head"
         :title="t.head"
-        :city="`«${club.name}»`"
-        :stars="`${home.stars.n}/${home.stars.of}`"
-        :fans="home.fans.n"
-        :coins="home.coins"
-        :dream-text="head.text"
-        :dream-pct="head.pct"
+        :input="input"
+        sub="club"
       />
     </ResultBackdrop>
     <!-- B: окно с формой (лежит под A, пока A гаснет) -->
@@ -318,7 +319,7 @@ onUnmounted(() => {
     <PackRoll
       :kit="view.kit.kit"
       :part="view.kind === 'full' ? 'shirt' : view.part"
-      :lesson="lesson"
+      :label="label"
       :phase="phase"
       :rolled="rolled"
       :leaving="leaving"

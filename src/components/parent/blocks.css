@@ -1,0 +1,52 @@
+/* Блоки страницы родителя (071-Т65, кадры Э6.47–50): урок и трудные клавиши, время игры, правило атаки, перерыв, копии, игроки.
+   Бумага — токены --paper-*; золота и жёлтого нет (ТАБУ). Классы pa-* общие со страницей `screens/parent/parent.css`. */
+.pa-set { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 8px; }
+.pa-set small { align-self: center; }
+.pa-select, .pa-fld input[type='text'] { box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 1px solid var(--paper-border); border-radius: 10px; background: var(--paper-field); color: inherit; font: inherit; }
+.pa-select { min-width: 230px; max-width: 100%; }
+.pa-keys { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 6px 0 0; padding: 0; list-style: none; }
+.pa-keys li { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.pa-cap { display: inline-grid; place-items: center; min-width: 30px; height: 30px; border: 1px solid var(--paper-border); border-radius: 7px; background: var(--paper-field); font-weight: 700; }
+/* Время игры: таблица слева, столбики по дням справа; 1024 — друг под другом */
+.pa-timerow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 26px; }
+.pa-timerow .pa-tbl { width: auto; min-width: 280px; }
+.pa-all th, .pa-all td { font-weight: 700; }
+.pa-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }
+.pa-sw.k0, .pa-col .k0 { background: #2e7d32; }
+.pa-sw.k1, .pa-col .k1 { background: #5c6bc0; }
+.pa-sw.k2, .pa-col .k2 { background: #00897b; }
+.pa-sw.k3, .pa-col .k3 { background: #8d6e63; }
+.pa-bars { display: flex; align-items: flex-end; gap: 8px; }
+.pa-day { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 38px; font-size: 11px; }
+.pa-day em { font-style: normal; font-weight: 700; }
+.pa-day b { font-weight: 400; }
+.pa-day.today b { font-weight: 700; text-decoration: underline; }
+.pa-col { display: flex; flex-direction: column; justify-content: flex-end; width: 22px; min-height: 2px; border-bottom: 1px solid var(--paper-border); }
+.pa-col s { display: block; text-decoration: none; }
+.pa-marks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 13px; }
+.pa-none { color: #555; }
+/* Правило атаки: ступени «− N +» не уже 44 px */
+.pa-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.pa-step { display: inline-flex; align-items: center; gap: 6px; }
+.pa-step b { min-width: 24px; text-align: center; font-size: 17px; }
+.pa-stepbtn, .pa-chs button { min-width: 44px; min-height: 44px; border: 1px solid var(--paper-border); border-radius: 12px; background: var(--paper-note); color: var(--paper-text); font: inherit; font-size: 17px; cursor: pointer; }
+.pa-stepbtn:disabled, .pa-chs button:disabled { opacity: 0.45; cursor: default; }
+.pa-between { margin-top: 6px; font-size: 13px; color: #555; }
+.pa-note.plain { background: none; padding-left: 0; font-weight: 400; }
+/* Перерыв */
+.pa-tgl { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.pa-tgl input { width: 22px; height: 22px; }
+.pa-off { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 6px; }
+.pa-chs { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.pa-chs button { padding: 0 14px; font-size: 14px; }
+.pa-chs button.on { border: 2px solid var(--paper-focus); background: #fff; font-weight: 700; }
+/* Копии и игроки */
+.pa-grps { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.pa-grp h4 { margin: 0 0 4px; font-size: 14px; }
+.pa-grp ul { margin: 0; padding: 0; list-style: none; }
+.pa-grp li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 0; border-top: 1px solid var(--paper-border); font-size: 13px; }
+.pa-grp li em { flex: 1 1 160px; font-style: normal; color: #555; }
+.pa-grp li .pa-flow { flex-basis: 100%; }
+.pa-rowf { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 8px; }
+.pa-rowf .pa-fld { margin-top: 0; }
+.pa-manage { margin-bottom: 6px; }

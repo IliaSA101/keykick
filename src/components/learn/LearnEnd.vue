@@ -5,7 +5,7 @@ import { artUrl } from '../../art/assets';
 import { endLines, mmss, type EndModel } from '../../app/learn/view';
 import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
-import LearnCoin from './LearnCoin.vue';
+import CoinIcon from '../kit/CoinIcon.vue';
 import TierMedal from './TierMedal.vue';
 
 const props = defineProps<{ end: EndModel; name: string; goldTime: string }>();
@@ -32,7 +32,7 @@ const lines = computed(() => endLines(props.end, props.name, props.goldTime));
           <small>{{ t.record }}</small><b class="rec">{{ mmss(end.best) }}</b>
         </template>
         <template v-else>
-          <b>+{{ end.coins }} {{ plural(end.coins, ru.result.purse.coins) }}</b><LearnCoin
+          <b>+{{ end.coins }} {{ plural(end.coins, ru.result.purse.coins) }}</b><CoinIcon
             v-for="i in end.coins"
             :key="i"
           /><small>{{ t.perGame }}</small>

@@ -25,6 +25,8 @@ export interface MatchView {
   /** Знаки строки: напечатано, текущая, следующие строки атаки. */
   typed: { text: string; pos: number } | null;
   next: string[];
+  /** Существующая подсказка движка о чужой раскладке; Caps, Numpad и палец здесь не расширяются (065 Т12). */
+  layoutHint?: string | null;
 }
 
 /** Коды клавиш новых букв урока — на клавиатуре вступления они светятся (Э1.01: В и Л). */
@@ -33,6 +35,12 @@ export const litCodes = (newKeys: string, keymap: Keymap, layout: Layout): strin
 
 /** «1 атака», «4 атаки», «5 атак» — число атак тайма во вступлении. */
 export const attacksText = (n: number): string => `${n} ${plural(n, ru.match.intro.attacks)}`;
+
+export function matchFlow(plan: RunningMatch['plan']): string[] {
+  const t = ru.match.intro;
+  const perHalf = (phase: 'half1' | 'half2'): number => plan.filter((a) => a.phase === phase).length;
+  return [t.flowWarm, `${t.flowHalf1}: ${attacksText(perHalf('half1'))}`, t.flowBreak, `${t.flowHalf2}: ${attacksText(perHalf('half2'))}`];
+}
 
 const phaseName = (p: RunningMatch['phase']): string => {
   const m = ru.match.phase;
@@ -73,6 +81,7 @@ export function viewOf(s: RunningMatch): MatchView {
     target: hit === null ? null : { code: hit.key.code, thumb, finger: fingerName(hit.key.finger, thumb) },
     typed: s.typing === null ? null : { text: s.typing.text, pos: s.typing.pos },
     next: playing ? attack.rows.slice(s.row + 1) : [],
+    layoutHint: s.typing?.hint === 'layout' ? ru.match.status.layout : null,
   };
 }
 

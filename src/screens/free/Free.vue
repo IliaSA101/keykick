@@ -6,7 +6,7 @@
  * Слова — из словаря курса (`dictionaryOf`); стенка — игроки соперника урока в его цвете (067-Р216).
  */
 import { computed, inject, ref, shallowRef } from 'vue';
-import { finishFree, freeBestText, freeBoards, freeChar, freeEndNote, freeFlight, freeKeyList, freeResultText, freeResults, freeShots, freeWordBar, freeWordSeconds, type FreeStand } from '../../app/base/free';
+import { finishFree, freeBestText, freeBoards, freeChar, freeEndNote, freeFlight, freeKeyList, freeMissReasons, freeMissText, freeResultText, freeResults, freeShots, freeWordBar, type FreeStand } from '../../app/base/free';
 import { clubOf, isRecord, lessonLetters, seriesPips } from '../../app/base/play';
 import { fill } from '../../app/home/texts';
 import { mmss } from '../../app/learn/view';
@@ -14,7 +14,7 @@ import { dictionaryOf } from '../../app/match/run';
 import KitPanel from '../../components/kit/KitPanel.vue';
 import { rivalBodyOf } from '../../engine/club/rival';
 import { rivalOf } from '../../engine/cup/teams';
-import { scoreFree, startFree, stepFree, timeFree, wordsFor, type FreeState } from '../../engine/base/games/free';
+import { scoreFree, startFree, stepFree, timeFree, wordsFor, type FreeMiss, type FreeState } from '../../engine/base/games/free';
 import { ru } from '../../i18n/ru';
 import FunEndTail from '../fun/FunEndTail.vue';
 import FunHead from '../fun/FunHead.vue';
@@ -34,11 +34,16 @@ const words = dictionaryOf().words;
 const game = shallowRef<FreeState | null>(null);
 const results = ref<boolean[]>(stand?.results ?? []);
 const now = ref(0);
+const missPulse = shallowRef<{ miss: FreeMiss; at: number } | null>(null);
 
 function advance(input: { kind: 'tick' } | { kind: 'key'; key: string }, at: number): void {
   const s = game.value;
   if (s === null || run.phase.value !== 'play') return;
   const next = stepFree(s, input, at);
+  if (next.misses.length > s.misses.length) {
+    const miss = next.misses.at(-1);
+    if (miss !== undefined) missPulse.value = { miss, at };
+  }
   results.value = freeResults(results.value, s, next);
   now.value = at;
   game.value = next;
@@ -49,6 +54,7 @@ function deal(seed: number, at: number): number | null {
   const s = startFree({ keys: pool.value, words }, seed, at);
   game.value = s;
   results.value = [];
+  missPulse.value = null;
   now.value = at;
   return s.over ? scoreFree(s) : null;
 }
@@ -64,12 +70,12 @@ const run = useFunRun({
   record: (sections, save, score, runId, day) => finishFree(sections, save, score, seconds(), runId, day),
   texts: { best: freeBestText, end: freeEndNote },
 });
-const { sections, phase, end, best, day, bestText, endText, toBase } = run;
+const { sections, phase, end, best, bestText, endText, startProps, toBase } = run;
 
 // кадр стенда: серия «замерзла» на нужном ударе (слова и время — из фикстуры, кадр не зависит от зерна)
 if (stand?.phase === 'play') {
   const done = stand.results ?? [];
-  game.value = { words: stand.words ?? [], shot: done.length, typed: stand.typed ?? 0, goals: done.filter(Boolean).length, startedAt: 0, since: 0, endedAt: null, over: false };
+  game.value = { words: stand.words ?? [], shot: done.length, typed: stand.typed ?? 0, goals: done.filter(Boolean).length, misses: stand.misses ?? [], startedAt: 0, since: 0, endedAt: null, over: false };
 }
 
 /** Мишени на старте: первые слова той серии, что пойдёт в игре (зерно разыграно до старта — `run.nextSeed`, слова раздаст то же зерно; кадр стенда несёт зерно в фикстуре). */
@@ -79,6 +85,11 @@ const boards = computed(() => (phase.value === 'start' ? preview.value : phase.v
 const pose = computed<SashaPose>(() => (phase.value === 'start' ? 'run' : phase.value === 'end' && end.value !== null && end.value.score > 0 ? 'joy' : 'kick'));
 /** Отсчёт слова: тонкая полоска под текущей мишенью (067-Р268), только в игре. */
 const bar = computed(() => (phase.value === 'play' ? freeWordBar(game.value, now.value) : null));
+const missText = computed(() => {
+  const pulse = missPulse.value;
+  return phase.value === 'play' && pulse !== null && now.value - pulse.at < 1600 ? freeMissText(pulse.miss) : null;
+});
+const missReasons = computed(() => freeMissReasons(results.value, game.value?.misses ?? stand?.misses ?? []));
 const typed = computed(() => game.value?.typed ?? 0);
 const flight = computed(() => (phase.value === 'play' && game.value !== null ? freeFlight(game.value.typed, game.value.words[game.value.shot]?.length ?? 0) : null));
 const goals = computed(() => results.value.filter(Boolean).length);
@@ -111,6 +122,7 @@ const keyList = computed(() => freeKeyList(pool.value));
           :rival="rival"
           :back="{ name: club.backName.toUpperCase(), num: String(club.backNumber) }"
           :sign="phase === 'end' && end !== null && isRecord(end) ? end.score : null"
+          :miss-text="missText"
           :caption="phase !== 'end'"
         />
       </div>
@@ -122,8 +134,9 @@ const keyList = computed(() => freeKeyList(pool.value));
           <FunStart
             v-if="phase === 'start'"
             :title="ru.base.fun.free.name"
-            :best="bestText"
-            :day="day"
+            :goal="t.goal"
+            v-bind="startProps"
+            quiet
             @begin="run.begin"
           >
             <p class="lead">
@@ -134,7 +147,7 @@ const keyList = computed(() => freeKeyList(pool.value));
                 v-for="r in t.rules"
                 :key="r"
               >
-                {{ fill(r, { n: freeWordSeconds }) }}
+                {{ r }}
               </li>
             </ul>
             <FreeKeys :keys="keyList" />
@@ -166,6 +179,7 @@ const keyList = computed(() => freeKeyList(pool.value));
             <FreePips
               big
               :pips="pips"
+              :reasons="missReasons"
             />
             <FunEndTail
               :end="end"

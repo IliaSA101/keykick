@@ -9,14 +9,16 @@ import { artUrl } from '../../art/assets';
 import ShirtView from '../../components/club/ShirtView.vue';
 import KeyboardHands from '../../components/keyboard/KeyboardHands.vue';
 import type { ClubKit } from '../../engine/club/section';
+import type { KitDeco } from '../../engine/club/paint';
 import type { Layout } from '../../engine/typing/keymap';
 import type { Shown } from '../../app/match/effects';
 import { storyArtUrl } from '../../app/art/storyArt';
 import type { StoryArtKey } from '../../app/art/storyArt';
-import { confetti } from '../../app/result/confetti';
+import { cupResultKeeper } from '../../app/cup/resultScene';
 import { ru } from '../../i18n/ru';
 import KitSprite from '../fun/KitSprite.vue';
 import { KEEPER_SPRITES } from '../keeper/keeperGeo';
+import ConfettiLayer from './ConfettiLayer.vue';
 import SeriesMarks from './SeriesMarks.vue';
 import SeriesStatus from './SeriesStatus.vue';
 import type { SeriesBoard } from './seriesView';
@@ -25,6 +27,8 @@ import type { MatchView } from './view';
 const props = defineProps<{
   view: MatchView;
   kit: ClubKit;
+  /** Отделка надетой формы (кант вехи, звёзды, блик; 072 Т2, 3.4): рисуется на нашей рубашке в карточке стороны и на табло. */
+  deco?: KitDeco | undefined;
   rivalKit: ClubKit;
   us: { name: string; backName: string; backNumber: number };
   rival: { name: string; city: string };
@@ -46,6 +50,10 @@ const props = defineProps<{
   night?: boolean;
   /** Победа (итог, Э1.22/.32): конфетти над сеткой и мяч в сетке; без движения — статичный вид кадра. */
   win?: boolean;
+  /** Статичный кадр конфетти для стенда (без запуска анимации). */
+  staticConfetti?: boolean;
+  /** Итог Кубка (Г11): вратарь в воротах — грустный, радующийся или стоящий с мячом по исходу. */
+  cupResult?: 'win' | 'draw' | 'loss' | undefined;
   /** Итог со строкой тренера (068 Т8в-3, Э6.38–.42): карточка выше на столько px — фон поднят так же, мяч в сетке убран (макет: `ball: false`). */
   lift?: number;
   /** Без табло «Матч окончен · 3:1» — полоса «Итог дня» (Э6.36/.37). */
@@ -65,7 +73,7 @@ const cells = (text: string): { ch: string; sp: boolean }[] => [...text.toUpperC
 const shoutText = computed(() => (props.shout === null ? '' : props.shout === 'save' && props.series !== undefined ? t.shoutSeriesSave : t.shout[props.shout]));
 const reserve = computed(() => t.status.reserve);
 const finger = computed(() => (props.view.target === null ? '' : props.view.target.finger));
-const pieces = confetti();
+const resultKeeper = computed(() => cupResultKeeper(props.cupResult));
 const warm = computed(() => props.view.phase === t.phase.warmup);
 </script>
 
@@ -77,13 +85,34 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
     />
     <div class="shade" />
     <KitSprite
-      v-if="series"
+      v-if="resultKeeper"
+      v-bind="resultKeeper"
+      :color="rivalKit.body"
+      :x="width / 2 + resultKeeper.dx"
+    />
+    <KitSprite
+      v-else-if="series"
       v-bind="KEEPER_SPRITES[series.keeper.pose]"
       :color="rivalKit.body"
       :height="series.keeper.h"
       :x="width / 2 + series.keeper.dx"
       :bottom="series.keeper.bottom"
     />
+    <KitSprite
+      v-else-if="cup && !intro"
+      v-bind="KEEPER_SPRITES.ready"
+      :color="rivalKit.body"
+      :height="134"
+      :x="width / 2 - 110"
+      :bottom="322"
+    />
+    <img
+      v-if="cupResult === 'loss'"
+      class="ball"
+      :src="artUrl('ball')"
+      alt=""
+      :style="{ left: `${width / 2 + 49}px`, top: '290px', width: '34px', height: '34px' }"
+    >
     <img
       v-if="ball"
       class="ball"
@@ -105,6 +134,7 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
       ><ShirtView
         v-else
         :kit="kit"
+        :deco="deco ?? {}"
       /></span>{{ us.name }}</span>
       <span class="score"><span :class="{ bump: bump === 'us' }">{{ view.score.me }}</span> : <span :class="{ bump: bump === 'rival' }">{{ view.score.opp }}</span></span>
       <span class="team r">{{ cup ? cup.rivalShort : t.board.rivalShort }}<span class="mini"><img
@@ -135,6 +165,7 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
           <ShirtView
             crop
             :kit="kit"
+            :deco="deco ?? {}"
             :back="{ name: us.backName, number: us.backNumber }"
           />
         </div>
@@ -216,12 +247,6 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
       v-if="win"
       class="fx"
     >
-      <i
-        v-for="(p, i) in pieces"
-        :key="i"
-        class="conf"
-        :style="{ left: `${p.left}px`, top: `${p.top}px`, background: p.color, transform: `rotate(${p.rot}deg)` }"
-      />
       <img
         v-if="!lift"
         class="ball"
@@ -229,6 +254,7 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
         alt=""
         style="left: 482px; top: 62px; width: 34px; height: 34px"
       >
+      <ConfettiLayer :static-frame="staticConfetti" />
     </div>
     <div
       v-if="shout"
@@ -326,9 +352,9 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
           :key="i"
           :class="{ on: i < view.line.n, now: i === view.line.n }"
         /></span></span>
-      <span v-if="warm">{{ t.status.warm }}</span>
+      <span v-if="warm && !view.layoutHint">{{ t.status.warm }}</span>
       <span
-        v-else
+        v-else-if="!warm"
         class="reserve"
       ><img
         v-for="(off, i) in view.balls"
@@ -337,9 +363,14 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
         :class="{ off }"
         :src="artUrl('ball')"
         alt=""
-      ><span>{{ reserve }}</span></span>
+      ><span v-if="!view.layoutHint">{{ reserve }}</span></span>
       <span
-        v-if="!warm && finger"
+        v-if="view.layoutHint"
+        class="hint layout-hint"
+        role="status"
+      >{{ view.layoutHint }}</span>
+      <span
+        v-else-if="!warm && finger"
         class="hint"
       >{{ t.status.finger }} <b>{{ finger }}</b></span>
       <span v-else />
@@ -395,10 +426,7 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
 .role { font-size: 14px; font-weight: 800; color: var(--zone-middle); }
 .name { font-size: 17px; font-weight: 800; overflow-wrap: normal; }
 .city { font-size: 15px; color: var(--text-muted); }
-.fx { position: absolute; left: 50%; margin-left: -370px; top: 100px; width: 740px; height: 160px; pointer-events: none; animation: fx-in 0.9s ease-out; }
-.conf { position: absolute; width: 8px; height: 14px; border-radius: 2px; }
-@keyframes fx-in { from { opacity: 0; transform: translateY(-50px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .fx { animation: none; } }
+.fx { position: absolute; left: 50%; margin-left: -370px; top: 100px; width: 740px; height: 160px; pointer-events: none; }
 .pitch { position: absolute; left: 50%; margin-left: -370px; top: 180px; width: 740px; height: 160px; pointer-events: none; }
 .pitch .glove { position: absolute; left: 372px; top: 14px; width: 128px; height: 128px; filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.45)); }
 .shout { position: absolute; left: 26px; top: 40px; font-size: 50px; font-weight: 900; color: var(--accent); transform: rotate(-5deg); letter-spacing: 1px; text-shadow: 0 3px 0 #7a5a10, 0 5px 14px rgb(0 0 0 / 0.7); }

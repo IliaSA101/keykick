@@ -1,24 +1,25 @@
 <script setup lang="ts">
 /**
- * Правая колонка окна «Клуб» (Э2К.32): тренер со «Сменить ›», четыре числа, трудные клавиши и подпись о «Минуте тренера».
+ * Правая колонка окна «Клуб» (Э2К.32): тренер (имя и id — из `useCoach`, 071 Т2) со «Сменить ›», четыре числа, трудные клавиши и подпись о «Минуте тренера».
  * Ничего не считает: карточку (`ClubCard`) собирает `engine/club/card.ts`; нет трудных клавиш — «пока нет», подписи нет.
  */
 import { computed } from 'vue';
 import { fill } from '../../app/home/texts';
+import type { CoachWho } from '../../app/coach/who';
 import { coachPortrait } from '../../components/club/coachArt';
 import KitChip from '../../components/kit/KitChip.vue';
 import type { ClubCard } from '../../engine/club/card';
-import { coachNameOf } from '../../engine/club/start';
+import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
 
-const props = defineProps<{ card: ClubCard; coach: string; /** Только просмотр (вторая вкладка): «Сменить ›» погашен. */ locked?: boolean }>();
+const props = defineProps<{ card: ClubCard; coach: CoachWho; /** Только просмотр (вторая вкладка): «Сменить ›» погашен. */ locked?: boolean }>();
 defineEmits<{ swap: [] }>();
 const t = ru.club;
 const rows = computed(() => [
   [t.matches, String(props.card.matches)],
   [t.goals, String(props.card.goals)],
   [t.tasks, String(props.card.tasks)],
-  [t.speed, `${props.card.bestSpeed} ${t.speedUnit}`],
+  [t.speed, fill(t.speedValue, { n: props.card.bestSpeed, unit: plural(props.card.bestSpeed, ru.home.signs) })],
 ]);
 const note = computed(() => fill(t.hardNote, { keys: props.card.minute.join(t.hardAnd) }));
 </script>
@@ -27,11 +28,11 @@ const note = computed(() => fill(t.hardNote, { keys: props.card.minute.join(t.ha
   <div class="right">
     <div class="crow">
       <img
-        :src="coachPortrait(coach)"
+        :src="coachPortrait(coach.id)"
         alt=""
       >
       <span>
-        <b>{{ coachNameOf(coach) }}</b>
+        <b>{{ coach.name }}</b>
         <small>{{ t.coachSub }}</small>
       </span>
       <KitChip

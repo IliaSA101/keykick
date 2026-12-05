@@ -7,9 +7,10 @@
 // Подписи живут здесь: страж кириллицы смотрит только src.
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { runnerImport } from 'vite'
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const pIdx = args.indexOf('--player')
 const onlyPlayer = pIdx >= 0 ? args[pIdx + 1] : null

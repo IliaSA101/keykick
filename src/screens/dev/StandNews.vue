@@ -5,7 +5,7 @@
  */
 import NewsWindow from '../../components/story/NewsWindow.vue';
 import { useNewsView } from '../../app/story/useNewsView';
-import type { FrameFixture } from './frameSession';
+import type { FrameFixture } from '../frame/frameSession';
 
 const p = defineProps<{ story: NonNullable<FrameFixture['story']> }>();
 

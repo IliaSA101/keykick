@@ -13,6 +13,10 @@ export const artFiles = {
   ball: 'art/ball.webp',
   // Лицо тренера «молодой» для круга 48 px (050-Р53), 160×160 из art-work/coach/young-face.png: реплика тренера, строка итога.
   coachFace: 'art/coach/young-face.webp',
+  // Лица трёх других тренеров, 160×160 (071 Т2: тренер — одна вещь на всех экранах); выбор по id — `app/coach/who.ts`.
+  coachFaceVeteran: 'art/coach/veteran-face.webp',
+  coachFacePonytail: 'art/coach/ponytail-face.webp',
+  coachFaceBigbeard: 'art/coach/bigbeard-face.webp',
   // Портреты тренеров на белом для выбора при первом запуске (лист Э2К.34, 020-Т1), 480×640 из art-src/coach/<id>-1.png.
   coachPickYoung: 'art/coach/young-pick.webp',
   coachPickVeteran: 'art/coach/veteran-pick.webp',
@@ -53,6 +57,11 @@ export const artFiles = {
   sfxGroan: 'art/sfx/groan.mp3',
   sfxWhistleStart: 'art/sfx/whistle-start.mp3',
   sfxWhistleEnd: 'art/sfx/whistle-end.mp3',
+  // Принятая музыка Двора и петля трибун (058 Т1, 071 Т13); выбор вариантов A/B — на слух владельцу.
+  musicHome: 'art/music/home-a.ogg',
+  musicBreak: 'art/music/match-a.ogg',
+  musicTitle: 'art/music/title-a.ogg',
+  musicStands: 'art/music/stands-loop.ogg',
   // Основа формы, 640×640, без потерь (tools/kit_layers.py): зоны и тени для перекраски.
   kitZones: 'art/kit/base-zones.webp',
   kitShade: 'art/kit/base-shade.webp',
@@ -81,6 +90,17 @@ export const artFiles = {
   shopYardWhole: 'art/shop/yard-whole.webp',
   shopBootsYard: 'art/shop/boots-yard.webp',
   shopBootsBox: 'art/shop/boots-box.webp',
+  // Карта: превью золотых ступеней при наведении (Э2.102), из принятых слоев docs/mockups/map-yard/img; грузятся по наведению.
+  mapGold1: 'art/map/e2b-gold-1.webp',
+  mapGold2: 'art/map/e2b-gold-2.webp',
+  mapGold3: 'art/map/e2b-gold-3.webp',
+  mapGold4: 'art/map/e2b-gold-4.webp',
+  mapGold5: 'art/map/e2b-gold-5.webp',
+  mapGold6: 'art/map/e2b-gold-6.webp',
+  mapGold7: 'art/map/e2b-gold-7.webp',
+  mapGold8: 'art/map/e2b-gold-8.webp',
+  mapGold9: 'art/map/e2b-gold-9.webp',
+  mapGold10: 'art/map/e2b-gold-10.webp',
   // Путь клуба (067 Т9, К-Ж): уровни лиг, облака, кубок мира; 1920 по ширине, webp q76 из docs/mockups/path/img.
   pathCity: 'art/path/city.webp',
   pathCloud1: 'art/path/cloud-1.webp',
@@ -155,6 +175,10 @@ export const artFiles = {
   baseBrkRivalSocksKit: 'art/base/brk-rival-socks-kit.webp',
   baseBrkRivalSocks: 'art/base/brk-rival-socks.webp',
   baseCoachYoungFull: 'art/base/coach-young-full.webp',
+  // Фигуры трёх других тренеров в рост (по габариту фигуры, высота 1440, webp q85) — «Минута тренера».
+  baseCoachVeteranFull: 'art/base/coach-veteran-full.webp',
+  baseCoachPonytailFull: 'art/base/coach-ponytail-full.webp',
+  baseCoachBigbeardFull: 'art/base/coach-bigbeard-full.webp',
   baseFieldAll: 'art/base/field-all.webp',
   baseFieldBare: 'art/base/field-bare.webp',
   baseFieldGoalsGold: 'art/base/field-goals-gold.webp',
@@ -266,7 +290,7 @@ export const screenArt: Record<ScreenArtId, readonly ArtKey[]> = {
     'baseRivalWallCross', 'baseRivalWallCrossKit', 'baseRivalWallStand', 'baseRivalWallStandKit',
   ],
   // Школа и экраны тура: класс (фон), тренер, эксперт, герб и три медали.
-  school: ['schoolClass', 'coachFace', 'schoolExpert', 'iconCrest', 'schoolMedalB', 'schoolMedalG', 'schoolMedalS'],
+  school: ['schoolClass', 'coachFace', 'coachFaceVeteran', 'coachFacePonytail', 'coachFaceBigbeard', 'schoolExpert', 'iconCrest', 'schoolMedalB', 'schoolMedalG', 'schoolMedalS'],
   // Раздевалка: шкафчик, вешалка, табличка, три вида формы на вешалке и три пары бутс.
   locker: [
     'albumLockerIn', 'albumHanger', 'albumPlate', 'albumKitHangZones', 'albumKitHangShade', 'albumKitShortsHangZones',
@@ -301,6 +325,7 @@ export const screenArt: Record<ScreenArtId, readonly ArtKey[]> = {
     'baseFieldGoals', 'learnArenaPairsBoard', 'learnArenaScoreboard', 'learnArenaSheetBoard', 'learnIconKeyboardBuild',
     'learnIconMatchSheet', 'learnIconPairs', 'learnIconPassArrows', 'learnIconPassMouse', 'learnIconScoreboard',
     'learnIconSquadPick', 'learnIconTabDefenders', 'baseRefereeThumbsUp', 'baseRefereeHead', 'coachFace',
+    'coachFaceVeteran', 'coachFacePonytail', 'coachFaceBigbeard',
   ],
 };
 

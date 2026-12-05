@@ -7,6 +7,7 @@
 import cup from '../../content/cup-yard.json';
 import { hue, hexToRgb, lightness } from '../club/paint';
 import type { ClubKit } from '../club/section';
+import { foldText } from '../club/text';
 import { ROUNDS, streetName, streetOf } from '../home/yard';
 import type { KoRound, Team } from './types';
 
@@ -17,6 +18,9 @@ export const THROUGH_TEAM: string = cup.through;
 
 /** Команда двора на улице `street` (родительный падеж, как в `yard.json`); улицы нет в Кубке — `undefined`. */
 export const teamOf = (street: string): Team | undefined => TEAMS.find((t) => t.street === street);
+
+/** Имя команды совпало с именем клуба ребёнка (путаница разведки Д1.6, worklist 4.18). Общая нормализация — `club/text`. */
+export const nameClash = (team: Pick<Team, 'name'>, club: string): boolean => foldText(club) !== '' && foldText(team.name) === foldText(club);
 
 /** Соперник урока 1…32: команда двора, чьи ступень и улица у урока (`streetOf` Дома). Урок вне Двора — последняя ступень, как у Дома. */
 export function rivalOf(lesson: number): Team {

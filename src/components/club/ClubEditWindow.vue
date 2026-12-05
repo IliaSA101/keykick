@@ -18,6 +18,7 @@ import { ru } from '../../i18n/ru';
 import { CLUB_WINDOW } from './places';
 
 const draft = defineModel<Draft>('draft', { required: true });
+withDefaults(defineProps<{ firstRun?: boolean }>(), { firstRun: false });
 const emit = defineEmits<{ save: []; cancel: [] }>();
 
 const kit = computed(() => draftKit(draft.value));
@@ -42,6 +43,7 @@ function number(e: Event): void {
     :width="CLUB_WINDOW.width"
     :top="CLUB_WINDOW.top"
     :enter-delay="ENTER_DELAY"
+    :sound-focus="firstRun"
     left
     @close="emit('cancel')"
   >

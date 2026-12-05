@@ -101,6 +101,23 @@ describe('К11: выгрузка → загрузка на чистом хран
   });
 });
 
+describe('К13 (071-Т65-Р7): снимок существующей копии', () => {
+  it('copySnapshot → plan → apply: файл только игрока копии, made/from снаружи, восстановление обычным путём', async () => {
+    // Ловит: восстановление идёт отдельной записью мимо plan/apply, тащит других игроков или выдумывает дату и источник снимка.
+    const source = world([kid('p-a', 10), kid('p-b', 20)]);
+    expect(source.store.putCopy('p-a', kid('p-a', 77))).toEqual({ ok: true });
+    const out = source.transfer.copySnapshot('p-a', 1, MADE, FROM);
+    if (!out.ok) throw new Error('copySnapshot');
+    const snap = JSON.parse(out.text) as { made: string; from: string; device: { players: unknown[] }; players: unknown[] };
+    expect(snap).toMatchObject({ made: MADE, from: FROM });
+    expect(snap.players).toHaveLength(1);
+    expect(snap.device.players).toHaveLength(1);
+    const target = world();
+    expect(await target.transfer.apply(target.transfer.plan(out.text), {})).toMatchObject({ ok: true, added: 1, written: ['p-a'] });
+    expect(summarize(target.transfer.here().players[0]!).coins).toBe(77);
+  });
+});
+
 describe('К12: файл одного игрока (063-Р62)', () => {
   it('К12 exportText(only): в снимке только этот игрок, без дней корзины других и без карантина устройства; нет в списке — файл без игроков', () => {
     // Ловит: «Скачать файл Миши» отдаёт весь клуб (все игроки в файле одного); день корзины чужого игрока и карантин устройства попадают в чужой файл.

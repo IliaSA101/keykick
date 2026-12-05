@@ -211,6 +211,16 @@ describe('К3: четыре новых вида ответа', () => {
     expect(() => parseTasks([{ ...base, hint: 5 }])).toThrow();
   });
 
+  it('К4.2 Э1.18/.19/.31: одиночный выбор рисунком — четыре SVG, один верный Б, подписи вариантов сохранены', () => {
+    // Ловит: принятый одиночный выбор подменён множественным `pictures` или рисунок оторван от варианта.
+    const base = { id: 'x', no: 1, text: 't', solution: 's', verified: true, level: 1 };
+    const pictures = ['<svg></svg>', '<svg></svg>', '<svg></svg>', '<svg></svg>'];
+    const answer = { kind: 'choice', options: ['6 из 16', '8 из 16', '4 из 16', '12 из 16'], pictures, correct: 1 };
+    expect(parseTasks([{ ...base, answer }])[0]?.answer).toEqual(answer);
+    expect(correctInput(parseTasks([{ ...base, answer }])[0]!.answer)).toEqual({ kind: 'choice', value: 1 });
+    expect(() => parseTasks([{ ...base, answer: { ...answer, pictures: pictures.slice(0, 3) } }])).toThrow(/pictures/);
+  });
+
   it('К3: рисунок — белый список тегов и атрибутов; обработчики, ссылки, стили, <use>, <!DOCTYPE — отказ', () => {
     // Ловит: в контент проходит SVG с onload=, ONCLICK=, xlink:href, <use>, style=, fill="url(...)" или <!DOCTYPE (ревью 067 Т3, п.6).
     const ns = 'xmlns="http://www.w3.org/2000/svg"';

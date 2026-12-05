@@ -17,6 +17,7 @@ import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 import KitTag from '../kit/KitTag.vue';
 import { ENTER_DELAY, enterAllowed } from '../panel/focusCycle';
+import { useLayerKeys } from '../panel/useLayerKeys';
 import Arrows from './games/Arrows.vue';
 import Forms from './games/Forms.vue';
 import Mouse from './games/Mouse.vue';
@@ -134,13 +135,12 @@ function onKey(e: KeyboardEvent): void {
     else emit('second');
   }
 }
+useLayerKeys(onKey);
 onMounted(() => {
   focusPrimary();
-  globalThis.addEventListener('keydown', onKey, true);
   if (props.frozenNow === undefined) timer = globalThis.setInterval(() => void (tick.value = Date.now()), 250);
 });
 onBeforeUnmount(() => {
-  globalThis.removeEventListener('keydown', onKey, true);
   globalThis.clearInterval(timer);
 });
 </script>

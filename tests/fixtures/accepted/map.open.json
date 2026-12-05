@@ -95,6 +95,7 @@
   }
  },
  "dayGuess": true,
+ "mapOpen": true,
  "home": {
   "cur": 6,
   "day": 3,

@@ -2,7 +2,7 @@
  * Вид Пути клуба во Дворе (067 Т10, design §4): что показать, чего не показывать. Чистая функция: урок и «открыт ли Район» приходят снаружи.
  * Камера = выбор = Двор (054-Р1, П-З1); Район — силуэт «Район строится» (067-Р12, П-З3); выше — туман, кубок мира виден (ТЗ-1.3).
  */
-import { LEAGUES, leagueIndex, type League } from '../nav';
+import { LEAGUES, leagueIndex, shiftLeague, type League } from '../nav';
 
 export const YARD_LESSONS = 32;
 
@@ -45,6 +45,33 @@ export function pathView(i: PathInput): PathView {
     done: league === 'yard' && done,
   }));
   return { level: 'yard', done, lesson: Math.min(i.cur, YARD_LESSONS), of: YARD_LESSONS, gate: done && i.regionOpen ? 'open' : 'building', scale };
+}
+
+export interface PathWheel {
+  /** Сумма импульсов текущего жеста и время последнего; `spent` — порог уже дал шаг, хвост жеста холостой. */
+  sum: number;
+  at: number;
+  spent: boolean;
+}
+
+export interface PathWheelStep {
+  state: PathWheel;
+  dir: -1 | 1 | null;
+}
+
+/** Трекпад копит импульсы до порога; новый жест отделён паузой, поэтому его хвост не пролетает лиги (054 §3). */
+export function pathWheel(prev: PathWheel | null, deltaY: number, now: number): PathWheelStep {
+  const fresh = prev === null || now - prev.at > 180 || Math.sign(prev.sum) !== Math.sign(deltaY);
+  const state: PathWheel = fresh ? { sum: deltaY, at: now, spent: false } : { ...prev, sum: prev.sum + deltaY, at: now };
+  if (state.spent || Math.abs(state.sum) < 40) return { state, dir: null };
+  return { state: { ...state, spent: true }, dir: state.sum > 0 ? 1 : -1 };
+}
+
+export type PathZoomInput = { t: 'step'; dir: -1 | 1 } | { t: 'select'; league: League };
+
+/** Камера Пути клуба: колёсико/← → — соседний уровень, щелчок — названный; за краем шкалы и повторный щелчок — без изменения (054-Р3, Э7 П1–П3). */
+export function pathZoom(level: League, input: PathZoomInput): League {
+  return input.t === 'select' ? input.league : (shiftLeague(level, input.dir) ?? level);
 }
 
 /** Что сказать о делении при наведении: Район — «через N уроков» (или «открыт»/«строится» на пройденном Дворе), дальше — «откроется после …», Двор — ничего. */

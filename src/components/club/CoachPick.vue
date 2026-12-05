@@ -16,7 +16,7 @@ import { coachPortrait } from './coachArt';
 import CoachCard from './CoachCard.vue';
 import { GREET_WINDOW } from './places';
 
-const props = defineProps<{ modelValue: string; busy?: boolean; /** Стенд кадров: экран сразу с приветствием (Э2К.41); в игре — нет. */ greet?: boolean }>();
+const props = withDefaults(defineProps<{ modelValue: string; busy?: boolean; /** Стенд кадров: экран сразу с приветствием (Э2К.41); в игре — нет. */ greet?: boolean; /** Первый запуск: звук шапки доступен из приветствия по Tab. */ firstRun?: boolean }>(), { busy: false, greet: false, firstRun: false });
 const emit = defineEmits<{ 'update:modelValue': [id: string]; done: [] }>();
 
 const greeting = ref(props.greet === true);
@@ -64,7 +64,7 @@ onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey));
 </script>
 
 <template>
-  <div class="pick">
+  <div class="pick on-blue">
     <div class="col">
       <span class="steps">{{ ru.start.coach.step }}</span>
       <h1>{{ ru.start.coach.title }}</h1>
@@ -102,6 +102,7 @@ onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey));
       :title="chosen.name"
       :width="GREET_WINDOW.width"
       :top="GREET_WINDOW.top"
+      :sound-focus="firstRun"
       @close="greeting = false"
     >
       <img
@@ -131,6 +132,10 @@ onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey));
 .pick {
   position: absolute;
   inset: 0;
+}
+/* Р288: белая обводка «Выбрать», как на Э2К.34/35; общий on-blue даёт белую кайму и в нажатом состоянии. */
+.pick :deep(.key-btn.primary:focus-visible) {
+  outline-color: #fff;
 }
 .col {
   position: absolute;

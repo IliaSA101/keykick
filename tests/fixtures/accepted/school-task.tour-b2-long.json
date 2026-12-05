@@ -282,11 +282,10 @@
   "tour": {
    "stage": "ask",
    "firsts": [
-    true,
     true
    ],
    "size": 5,
-   "long": true
+   "taskId": "t-expr-field-long"
   }
  }
 }

@@ -5,7 +5,8 @@
  */
 import { ref } from 'vue';
 import { fill } from '../../app/home/texts';
-import { coin, type ShopItem } from '../../app/shop/input';
+import { coin, coinParts, type ShopItem } from '../../app/shop/input';
+import CoinIcon from '../../components/kit/CoinIcon.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitModal from '../../components/panel/KitModal.vue';
 import { ENTER_DELAY } from '../../components/panel/focusCycle';
@@ -26,12 +27,22 @@ function buy(): void {
 <template>
   <KitModal
     :title="fill(t.confirm.title, { name: item.name })"
-    :lead="fill(t.confirm.lead, { price: coin(item.price), rest: coin(coins - item.price) })"
     :width="480"
     :top="110"
     :enter-delay="ENTER_DELAY"
     @close="emit('close')"
   >
+    <template #lead>
+      <template
+        v-for="(p, i) in coinParts(fill(t.confirm.lead, { price: coin(item.price), rest: coin(coins - item.price) }))"
+        :key="i"
+      >
+        <CoinIcon
+          v-if="i"
+          :size="14"
+        />{{ p }}
+      </template>
+    </template>
     <ShopThumb
       :id="item.id"
       :height="116"

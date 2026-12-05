@@ -35,4 +35,7 @@ defineEmits<{ click: [] }>();
   border: 0; /* карточка — кнопка: без рамки браузера «outset», как в кадре Э2.01 (065-Р164) */
   cursor: pointer;
 }
+.kb-cupcard:focus-visible {
+  outline-color: #fff;
+}
 </style>

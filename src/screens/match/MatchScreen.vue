@@ -7,14 +7,16 @@
  */
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { comebackLesson, dictionaryOf, buildStart, feed, hold, isWhistle, release, keyEventOf, lessonsOf, startRun, sync, ui, type Run, type UiAction } from '../../app/match/run';
+import { comebackLesson, dictionaryOf, buildStart, feed, hold, isWhistle, prepareLessonRun, release, keyEventOf, lessonsOf, sync, ui, type Run, type UiAction } from '../../app/match/run';
 import { quiet, shownOf, type Shown } from '../../app/match/effects';
 import { frameRun, type FrameMatch } from '../../app/match/frame';
 import { finishRun, matchRead } from '../../app/match/finish';
 import { stageOf } from '../../engine/home/yard';
 import { emptyStory, storyDef, type Story } from '../../engine/story/section';
-import { openPenalty, skipPenalty, submitPenalty, typeInto, type PenaltyFlow } from '../../app/match/penaltyFlow';
+import { framePenalty, openPenalty, skipPenalty, submitPenalty, typeInto, type PenaltyFlow } from '../../app/match/penaltyFlow';
 import { rivalName } from '../../app/home/texts';
+import { celebrateOf } from '../../app/home/celebrate';
+import { factsOf } from '../../app/home/input';
 import { tasks } from '../../app/school/tasks';
 import { putFinished } from '../../app/match/handoff';
 import { matchJournal } from '../../app/journal/app';
@@ -25,24 +27,29 @@ import RightsCard from '../../components/break/RightsCard.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import ShellHeader from '../../components/shell/ShellHeader.vue';
 import { soundOn } from '../../components/shell/sound';
+import { playMatchEffects, playMatchFiles } from '../../app/sound/match';
 import { stageScale } from '../../components/shell/stageScale';
 import { rivalKitOf } from '../../engine/club/rival';
 import { rivalOf } from '../../engine/cup/teams';
-import { emblemKey } from '../../app/cup/groupView';
+import { cupSceneProps } from '../../app/cup/groupView';
 import { roundOf } from '../../app/cup/run';
 import { useCupMatch } from '../../app/cup/useCupMatch';
 import CupIntro from '../../components/cup/CupIntro.vue';
 import type { RoundKey } from '../../engine/cup';
 import { clubDef, type Club } from '../../engine/club/section';
+import { albumDef } from '../../engine/album/section';
+import { starsTotal } from '../../engine/album/prizes';
+import { wornLook } from '../../app/album/locker';
 import { ruCourseDef } from '../../engine/course/section';
 import { dayDef } from '../../engine/day/section';
 import { typedMs } from '../../engine/typing/typing';
 import { useMatchWarmup } from '../../app/day/useMatchWarmup';
 import Warmup from '../../components/day/Warmup.vue';
 import { matchIdOf } from '../../engine/journal';
-import { isComeback, type MatchSave, type RunningMatch } from '../../engine/match';
+import { seeHandsHelp } from '../../app/match/handsHelp';
+import { isComeback, type HalfTwoSource, type MatchSave, type RunningMatch } from '../../engine/match';
 import { pickPenaltyTask, parseTasks, type Task } from '../../engine/school/tasks';
-import { correctInput, type AnswerInput } from '../../engine/school/answers';
+import type { AnswerInput } from '../../engine/school/answers';
 import { ru } from '../../i18n/ru';
 import BreakLearn from './BreakLearn.vue';
 import ComebackBanner from './ComebackBanner.vue';
@@ -51,6 +58,7 @@ import MatchWindows from './MatchWindows.vue';
 import PenaltyWindow from './PenaltyWindow.vue';
 import { seriesView } from './seriesView';
 import { litCodes, viewOf, withPenaltySheet, withShow } from './view';
+import { matchSoundScene } from './soundScene';
 import leagues from '../../content/courses/ru/leagues.json';
 
 /** Кадр стенда (065 К-Г): матч доигран до места по фикстуре, без клавиш, таймеров и записи. */
@@ -69,6 +77,8 @@ const today = (): string => new Date().toLocaleDateString('sv-SE');
 const player = computed(() => (session.player.value.kind === 'ok' ? session.player.value : null));
 const sec = <T,>(def: { name: string; empty(): T }): T => (player.value?.env.sections[def.name]?.data as T | undefined) ?? def.empty();
 const club = computed<Club>(() => sec(clubDef));
+/** Надетая форма и её отделка (072 Т2, 3.4): матч играет в ней, а не в палитре клуба. */
+const worn = computed(() => wornLook(sec(albumDef), club.value.kit, starsTotal(sec(ruCourseDef))));
 
 // --- ход матча
 const shown = ref<Shown>(quiet());
@@ -109,10 +119,17 @@ function begin(): void {
     started.value = props.frame.started;
     shown.value = { ...quiet(), shout: props.frame.shout ?? null };
     if (props.frame.show?.task !== undefined) flow.value = frameFlow(props.frame.show);
-  } else run.value = startRun(buildStart(lesson, t0 % 2147483647, dictionaryOf())).run;
+  } else run.value = prepareLessonRun(lesson, t0 % 2147483647, player.value.env.sections);
   lessonId = lesson.id;
+  nextId = lessons[lessons.findIndex((l) => l.id === lesson.id) + 1]?.id; // после первого прохода текущего урока указатель идёт сюда
+  const firstHelp = props.frame ? null : seeHandsHelp(player.value.env.sections, today());
+  if (firstHelp !== null) {
+    session.save(firstHelp);
+    act('help');
+  }
 }
 let lessonId = '';
+let nextId: string | undefined;
 
 /** Матч Кубка (068 Т6): подготовка и свисток — `app/cup/useCupMatch.ts`; здесь только перенос готового в состояние экрана. */
 const cup = useCupMatch({ session, router, player, frame: props.frame, today });
@@ -137,9 +154,7 @@ function frameFlow(show: NonNullable<FrameMatch['show']>): PenaltyFlow {
   const raw = show.task;
   const task: Task | undefined = typeof raw === 'string' ? tasks.find((x) => x.id === raw) : parseTasks([raw])[0];
   if (task === undefined) throw new Error(`frame: no task ${typeof raw === 'string' ? raw : 'inline'}`);
-  const open = openPenalty(task);
-  if (show.verdict === undefined) return open;
-  return { ...open, stage: 'done', answer: show.verdict === 'goal' ? 'hit' : 'miss', input: show.verdict === 'goal' ? correctInput(task.answer) : open.input };
+  return framePenalty(task, show);
 }
 watch([pack.state, player], begin, { immediate: true });
 
@@ -166,16 +181,12 @@ function show(s: Shown): void {
   globalThis.clearTimeout(hide);
   hide = globalThis.setTimeout(() => void (shown.value = { shout: null, bump: null, sounds: [], penalty: false }), 1600);
 }
-const play = (files: readonly string[]): void => {
-  for (const f of files) void new globalThis.Audio(`${import.meta.env.BASE_URL}art/sfx/${f}`).play().catch(() => undefined);
-};
-
 /** Результат шага движка → состояние, звук, авто-пенальти и свисток. */
 function apply(out: { run: Run; effects: Parameters<typeof shownOf>[0] }, kicked = false): void {
   run.value = out.run;
   const s = shownOf(out.effects, { warmupEnd: kicked, mute: !soundOn.value });
   show(s);
-  play(s.sounds);
+  playMatchEffects(out.effects);
   if (out.run.state.phase === 'penalty') {
     // пенальти — одно на матч (М2): задача по зерну матча; лист открывается один раз
     if (flow.value === null) flow.value = openPenalty(pickPenaltyTask(tasks, out.run.start.seed, lessonNo.value));
@@ -213,8 +224,9 @@ const typeAnswer = (v: AnswerInput): void => void (flow.value && (flow.value = t
 function finish(r: Run): void {
   finished.value = true;
   if (cup.whistle(r, { now: now(), matchId: matchId.value, lessonId, lessonNo: lessonNo.value })) return;
-  const done = finishRun(r, { now: now(), day: today(), lessonId, matchId: matchId.value, stage: stageOf(lessonNo.value) }, {
+  const done = finishRun(r, { now: now(), day: today(), lessonId, matchId: matchId.value, stage: stageOf(lessonNo.value), ...(nextId === undefined ? {} : { next: nextId }) }, {
     read: (): MatchSave => matchRead(player.value?.env.sections),
+    ...(pack.pack.value === undefined ? {} : { celebrate: celebrateOf(factsOf(pack.pack.value), today()) }),
     readStory: (): Story => (player.value?.env.sections[storyDef.name]?.data as Story | undefined) ?? emptyStory(),
     save: (patch) => session.save(patch),
     journal: matchJournal(),
@@ -235,8 +247,8 @@ function closeAll(): void {
   for (let i = 0; i < 3 && r.overlay !== 'none'; i++) r = ui(r, 'esc');
   run.value = sync(before, r, now());
 }
-const secondHalf = (): void => {
-  if (run.value) apply(feed(run.value, { type: 'half2', t: now() }));
+const secondHalf = (source: HalfTwoSource = 'keyboard', repeat = false): void => {
+  if (run.value) apply(feed(run.value, { type: 'half2', t: now(), source, repeat }));
 };
 /** Перерыв с учебной игрой и «Права на компьютер» (067 Т17, Т18): состояние и «Второй тайм» — `app/match/breakFlow.ts`. */
 const { learn, learnOpen, learnSecond, rightsClosed, ownerLine } = useMatchBreak(session, { frame: props.frame, phase, lessonNo, lessonKeys, club, now, day: today, secondHalf });
@@ -284,7 +296,7 @@ function seriesKeyDown(e: KeyboardEvent, r: Run): void {
   const ev = keyEventOf({ code: e.code, key: e.key, repeat: e.repeat, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, caps: e.getModifierState('CapsLock') }, now());
   if (!ev || ev.type !== 'key') return;
   e.preventDefault();
-  play(cup.seriesPress(ev, !soundOn.value));
+  playMatchFiles(cup.seriesPress(ev, !soundOn.value));
 }
 
 function onKey(e: KeyboardEvent): void {
@@ -303,16 +315,19 @@ function onKey(e: KeyboardEvent): void {
     return;
   }
   if (r.overlay !== 'none') return; // у окон свои клавиши (KitModal)
+  if (phase.value === 'break') {
+    if (e.key === 'Enter') {
+      e.preventDefault(); // даже на сфокусированной кнопке Enter идёт по клавиатурной задержке, а не как нативный click
+      secondHalf('keyboard', e.repeat);
+    }
+    return;
+  }
   if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return;
   if (!started.value) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       start();
     }
-    return;
-  }
-  if (phase.value === 'break') {
-    if (e.key === 'Enter') secondHalf();
     return;
   }
   const ev = keyEventOf({ code: e.code, key: e.key, repeat: e.repeat, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, caps: e.getModifierState('CapsLock') }, now());
@@ -356,7 +371,17 @@ const rivalTitle = computed(() => {
 });
 /** «двор на Заречной» под именем соперника Кубка (как на макете Э5.25). */
 const cupCity = computed(() => rivalName(rival.value.street));
+const cupScene = computed(() => cupInfo.value === null ? null : cupSceneProps(cupInfo.value.team, club.value.name, cupCity.value));
 const overlay = computed(() => run.value?.overlay ?? 'none');
+/** Под печать — только трибуны; вступление, перерыв и окна без печати — музыка перерыва (ТЗ-11.11). */
+const matchSound = computed(() => matchSoundScene({
+  started: started.value,
+  phase: phase.value,
+  overlay: overlay.value,
+  penalty: flow.value?.stage ?? null,
+  learning: learn.entry.value !== null,
+  covered: warm.open.value || learn.rights.value !== null,
+}));
 </script>
 
 <template>
@@ -364,11 +389,12 @@ const overlay = computed(() => run.value?.overlay ?? 'none');
     <template v-if="view && state && run">
       <MatchScene
         :view="view"
-        :kit="club.kit"
-        :rival-kit="rivalKitOf(rival, club.kit)"
+        :kit="worn.kit"
+        :deco="worn.deco"
+        :rival-kit="rivalKitOf(rival, worn.kit)"
         :us="{ name: club.name || t.sides.us, backName: club.backName, backNumber: club.backNumber }"
-        :rival="cupInfo ? { name: cupInfo.team.name, city: cupCity } : { name: rivalTitle, city: club.city }"
-        :cup="cupInfo ? { ours: emblemKey('our'), rival: emblemKey(cupInfo.team.id), rivalShort: cupInfo.team.name } : undefined"
+        :rival="cupScene ? cupScene.rival : { name: rivalTitle, city: club.city }"
+        :cup="cupScene?.cup"
         :series="sv?.board"
         :night="cupInfo?.round === 'f'"
         :width="width"
@@ -383,11 +409,13 @@ const overlay = computed(() => run.value?.overlay ?? 'none');
       <ShellHeader
         match
         :pause="overlay === 'none' && !learnOpen && !warm.open.value && frame?.warm === undefined"
+        :sound="matchSound"
         @pause="act('pause')"
       />
 
       <PenaltyWindow
-        v-if="flow && overlay === 'none'"
+        v-if="flow"
+        v-show="overlay === 'none'"
         :flow="flow"
         :total="view.score"
         :scroll-end="frame?.show?.scrollEnd"
@@ -398,7 +426,8 @@ const overlay = computed(() => run.value?.overlay ?? 'none');
       />
       <ComebackBanner v-if="comeback && !started && overlay === 'none'" />
       <CupIntro
-        v-if="cupInfo && !started && overlay === 'none'"
+        v-if="cupInfo && !started"
+        v-show="overlay === 'none'"
         :info="cupInfo"
         :club="club.name || t.sides.us"
         @start="start"
@@ -423,6 +452,7 @@ const overlay = computed(() => run.value?.overlay ?? 'none');
         :state="state"
         :overlay="overlay"
         :started="started || cupInfo !== null || warm.open.value || frame?.warm !== undefined"
+        :initial-help-step="frame?.spec.helpStep"
         :info="lessonInfo"
         :plan="learn.plan.value"
         :after="learn.after.value"
@@ -440,8 +470,8 @@ const overlay = computed(() => run.value?.overlay ?? 'none');
         :entry="learn.entry.value"
         :deps="learn.deps"
         :fail="learn.fail.value"
-        :kit-body="club.kit.body"
-        :rival-body="rivalKitOf(rival, club.kit).body"
+        :kit-body="worn.kit.body"
+        :rival-body="rivalKitOf(rival, worn.kit).body"
         :layout="state.layout"
         @close="learn.close()"
         @second="learnSecond"

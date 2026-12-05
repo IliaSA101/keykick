@@ -35,6 +35,12 @@ export function emblemN(mask: number): number {
 }
 
 export const EMBLEM_FULL = KINDS.length;
+export const EXPERT_AT = cfg.expertAt;
+
+/** Туров с медалью для звания «Знаток Двора»; повторы не считаются — то же правило, что у газетных фактов. */
+export function medalTours(school: School): number {
+  return school.tours.filter((t) => t.kind !== REPEAT_KIND && t.medal >= 1).length;
+}
 
 /** Часть за первую медаль вида: один раз на вид; нет медали или вид без части — маска та же. */
 export function addPart(mask: number, kind: string, medal: Medal): { mask: number; added: boolean } {

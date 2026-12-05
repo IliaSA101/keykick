@@ -7,7 +7,8 @@
  * и надёжность удара нападающего (`shotPerRank`); форма силы не даёт.
  * Размер команды — по номеру текущего урока (2×2 → 3×3 → 4×4). Рекорд — победы подряд: счёт итога — серия после матча
  * (победа — прежняя серия + 1, ничья и поражение — 0); серию ставят на кон при старте (`beginMini`, 067-Р50).
- * Тактика (067-Р22, выбор перед матчем): каждая меняет ОДНО на поле, числа — `base.json` `mini.tactics`. Фланг — удар увереннее (`shotBonus`);
+ * Тактика (067-Р22, выбор перед матчем): каждая меняет ОДНО на поле, числа — `base.json` `mini.tactics`. Фланг — пас крайнему готовит удар
+ * нападающего (`prepared`), только тогда он увереннее на `shotBonus` (067-Р289);
  * Прессинг — гол соперника после каждого `stealsPerGoal`-го отбора, а не 3-го; Короткий пас — мяч держат дольше (`holdBonusMs`);
  * Контратака — после отбора мяча по времени (не по ошибке игрока) розыгрыш у нападающего, длинный пас уже засчитан (`restartAtForward`): удар сразу. Открывают тактики туры «Школы» (`tour`).
  * Без тактики (`null`) и с неизвестной — правила прежние.
@@ -66,6 +67,8 @@ export interface MiniState {
   streak: number;
   /** Выбранная тактика (067-Р22): id из `TACTIC_IDS` или `null` — без тактики. */
   tactic: string | null;
+  /** Фланг: атака уже прошла через край и ещё не кончилась ударом или отбором (067-Р289). */
+  prepared: boolean;
   over: boolean;
 }
 
@@ -96,7 +99,7 @@ export const atGoal = (s: MiniState): boolean => shooter(s) !== null;
 export const holdLimit = (s: MiniState, who: number): number => K.holdMs + K.holdPerRankMs * (s.power[who] ?? 0);
 
 /** Надёжность удара нападающего, 0…1. */
-export const shotChance = (s: MiniState): number => Math.min(1, K.shotBase + K.shotPerRank * (s.power[forward(s)] ?? 0) + (ruleOf(s)?.shotBonus ?? 0));
+export const shotChance = (s: MiniState): number => Math.min(1, K.shotBase + K.shotPerRank * (s.power[forward(s)] ?? 0) + (s.prepared === true ? (ruleOf(s)?.shotBonus ?? 0) : 0));
 
 /** Через сколько мс атакует соперник по своим часам: у Короткого пас — реже. */
 export const foeEvery = (s: MiniState): number => K.foeMs + (ruleOf(s)?.foeBonusMs ?? 0);
@@ -109,7 +112,7 @@ export function startMini(ctx: MiniCtx, seed: number, t = 0): MiniState {
   const team = shuffle(createRandom(seed), letters).slice(0, teamSize(ctx.cur));
   const power = team.map((k) => ctx.ranks?.[k] ?? 0);
   const tactic = ctx.tactic != null && Object.hasOwn(TACTICS, ctx.tactic) ? ctx.tactic : null;
-  const s: MiniState = { team, power, seed, holder: 0, passes: 0, us: 0, them: 0, steals: 0, shots: 0, startedAt: t, since: t, foeAt: t, streak: ctx.streak ?? 0, tactic, over: team.length < 2 };
+  const s: MiniState = { team, power, seed, holder: 0, passes: 0, us: 0, them: 0, steals: 0, shots: 0, startedAt: t, since: t, foeAt: t, streak: ctx.streak ?? 0, tactic, prepared: false, over: team.length < 2 };
   return { ...s, foeAt: t + foeEvery(s) };
 }
 
@@ -124,7 +127,7 @@ function steal(s: MiniState, t: number, byError: boolean): MiniState {
   const steals = s.steals + 1;
   const goal = steals % stealsToGoal(s) === 0;
   const fast = ruleOf(s)?.restartAtForward === true && !byError;
-  return { ...s, steals, them: s.them + (goal ? 1 : 0), passes: fast ? K.minPasses : 0, holder: fast ? forward(s) : (s.holder + 1) % s.team.length, since: t };
+  return { ...s, steals, them: s.them + (goal ? 1 : 0), passes: fast ? K.minPasses : 0, holder: fast ? forward(s) : (s.holder + 1) % s.team.length, prepared: false, since: t };
 }
 
 /** Удар: гол, если случайность удара (по зерну и номеру удара) меньше надёжности; иначе вратарь взял — розыгрыш сначала. */
@@ -132,8 +135,8 @@ function shoot(s: MiniState, t: number): MiniState {
   const roll = createRandom(seedAt(s.seed, 1000 + s.shots))();
   const goal = roll < shotChance(s);
   const shots = s.shots + 1;
-  if (!goal) return { ...s, shots, passes: 0, since: t };
-  return { ...s, shots, us: s.us + 1, passes: 0, holder: seedAt(s.seed, s.us + s.them) % s.team.length, since: t };
+  if (!goal) return { ...s, shots, passes: 0, prepared: false, since: t };
+  return { ...s, shots, us: s.us + 1, passes: 0, holder: seedAt(s.seed, s.us + s.them) % s.team.length, prepared: false, since: t };
 }
 
 /** События по часам соперника до момента `t` (по порядку): отбор за удержание и атака по `foeMs`. */
@@ -156,7 +159,7 @@ export function stepMini(s: MiniState, input: FunInput, t: number): MiniState {
   if (input.key === ' ' && atGoal(c)) return shoot(c, t);
   const to = c.team.indexOf(input.key);
   if (to < 0 || to === c.holder) return steal(c, t, true);
-  return { ...c, holder: to, passes: c.passes + 1, since: t };
+  return { ...c, holder: to, passes: c.passes + 1, prepared: c.tactic === 'wing' && (c.prepared || to !== forward(c)), since: t };
 }
 
 /** Итог матча: победа — наших голов больше. */

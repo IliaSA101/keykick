@@ -1,0 +1,7 @@
+{
+  "note": "Пороги перекраски убранства Дома (071 Т10): зелёное → оттенок клуба, золото → серебро у синего семейства. Читают engine/club/decor.ts, engine/club/paint.ts и tools/mock-map/decor_repaint.py.",
+  "green": { "from": 80, "to": 170 },
+  "gold": { "from": 25, "to": 68, "minSat": 0.45, "minVal": 0.4 },
+  "brandGreen": { "hue": 120, "eps": 14 },
+  "bluish": { "from": 176, "to": 300 }
+}

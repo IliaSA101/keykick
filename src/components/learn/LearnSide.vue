@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import type { Ladder } from '../../app/learn/view';
 import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
-import LearnCoin from './LearnCoin.vue';
+import CoinIcon from '../kit/CoinIcon.vue';
 import TierMedal from './TierMedal.vue';
 
 const props = defineProps<{ mode: 'start' | 'play' | 'end'; game: string; ladder: Ladder; goldTime: string; time: string; misses: number; progress?: { at: number; total: number } | undefined; stake: number; best?: string }>();
@@ -109,7 +109,7 @@ const shown = computed(() => (props.progress ? Math.min(props.progress.at + 1, p
       v-if="mode === 'start'"
       class="stake"
     >
-      {{ stakeParts[0] }}<LearnCoin :size="15" />{{ stakeParts[1] }}
+      {{ stakeParts[0] }}<CoinIcon :size="15" />{{ stakeParts[1] }}
     </div>
     <div
       v-if="mode === 'play'"

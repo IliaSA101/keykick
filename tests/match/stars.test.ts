@@ -1,13 +1,24 @@
 /**
  * Звёзды, рекорд, лестница помощи (К1, ТЗ-4.1, 2.6, 2.9, 2.17): чистые функции без матча.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { assistOf, assistRules, backAfter, failsAfter, helpOf, isComeback, newStars, permille, recordOf, restOffered, soften, starsOf } from '../../src/engine/match';
 import type { Help } from '../../src/engine/match';
 import { courseLessons } from '../course/yard';
+import { codeFiles, rel, withoutComments } from '../guards/lib';
 
 const play = (correct: number, errors: number) => ({ correct, errors, keyErrors: {}, fingerErrors: {}, startedAt: 0, lastAt: 0, intervals: [] });
 const res = (me: number, opp: number, correct = 1000, errors = 0) => ({ score: { me, opp }, play: play(correct, errors) });
+
+/** Прямое списание звёзд в исходнике: отдельная операция или уменьшение текущего/полевого счётчика. */
+function spendsStars(source: string): boolean {
+  const code = withoutComments(source);
+  return /\b(?:spend|debit)Stars\s*\(/.test(code)
+    || /(?:\bstars|\.stars)\s*-=/.test(code)
+    || /\bstars\s*=\s*[^;\n]*\bstars\s*-\s*/.test(code)
+    || /\bstars\s*:\s*[^,\n}]*\bstars\s*-\s*/.test(code);
+}
 
 describe('К1: звёзды (ТЗ-4.1, 2.6)', () => {
   it('К1: победа ★, всухую ★★, всухую и точность ≥ 97 % — ★★★; граница 970‰ включена, 969‰ — нет', () => {
@@ -33,6 +44,17 @@ describe('К1: звёзды (ТЗ-4.1, 2.6)', () => {
     expect(starsOf(res(3, 0), { championship: true })).toBe(0);
     expect(newStars(3, 1)).toBe(2);
     expect(newStars(1, 3)).toBe(0);
+  });
+
+  it('ТЗ-4.2: в исходниках нет операции списания звёзд; страж узнаёт вызов, вычитание и присваивание с вычитанием', () => {
+    // Ловит: появление spendStars/debitStars или уменьшение лучших звёзд урока при покупке, вехе и золоте ступени.
+    expect(spendsStars('spendStars(course, 2);')).toBe(true);
+    expect(spendsStars('mark.stars -= 1;')).toBe(true);
+    expect(spendsStars('stars = stars - price;')).toBe(true);
+    expect(spendsStars('const mark = { stars: stars - cost };')).toBe(true);
+    expect(spendsStars('const gained = Math.max(0, stars - best);')).toBe(false);
+    const offenders = codeFiles('src').filter((path) => spendsStars(readFileSync(path, 'utf8'))).map(rel);
+    expect(offenders).toEqual([]);
   });
 });
 

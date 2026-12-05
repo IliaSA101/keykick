@@ -7,13 +7,16 @@
  * → копии проигравших → игроки → запись устройства. Не легло на любом шаге — стоп с причиной; уже записанные игроки без записи в списке
  * устройства — осиротевшие файлы, не потеря: повторная загрузка того же файла узнаёт их на диске и дописывает список (063-Р53).
  */
+import { normalizePlayerName } from '../../engine/players/name';
 import { trashName } from '../../engine/save/bin';
-import type { Device } from '../../engine/save/device';
-import { PLAYER_KIND, type Envelope } from '../../engine/save/envelope';
+import { withPlayer, type Device } from '../../engine/save/device';
+import { createPlayer, PLAYER_KIND, writePlayer, type Envelope } from '../../engine/save/envelope';
 import { planImport, type ImportPlan } from '../../engine/save/import';
+import { openPlayer } from '../../engine/save/open';
 import { restoreSteps, type Disk, type Pick, type Refusal } from '../../engine/save/restore';
 import type { SectionDef } from '../../engine/save/section';
 import { exportFileName, makeSnapshot, serializeSnapshot } from '../../engine/save/snapshot';
+import { readCopyPreviews } from '../parent/copies';
 import type { Hold } from './locks';
 import { SECTIONS } from './sections';
 import { newDevice, type DeviceLoaded, type Store } from './store';
@@ -53,6 +56,9 @@ export interface Here {
 }
 
 export type ExportResult = { ok: true; name: string; text: string } | { ok: false; why: 'no-device' };
+export type CopySnapshotResult =
+  | { ok: true; name: string; text: string }
+  | { ok: false; why: 'no-device' | 'no-copy' | 'unreadable' | 'denied' };
 export type ApplyResult =
   /**
    * `written` — `pid` игроков, чей файл записан (сеанс перечитывает своего игрока, только если он среди них).
@@ -64,6 +70,14 @@ export type ApplyResult =
   /** `written` есть — отказ пришёл после первой записи игрока: на диске уже есть изменения, сеанс обязан перечитаться (устройство или игрока). */
   | { ok: false; why: Refusal | 'quota' | 'conflict' | 'invalid'; written?: string[] };
 
+/** Постановка разделов игроку (`setSections`, 069 Т2). */
+export type SetResult =
+  | { ok: true }
+  /** `busy` — игрока `name` держит другая вкладка: ничего не записано. */
+  | { ok: false; why: 'busy'; name: string }
+  /** `absent` — игрока нет, `unreadable` — файл не открывается (битый или новее программы): поверх него не пишем. */
+  | { ok: false; why: 'absent' | 'unreadable' | 'quota' | 'conflict' | 'invalid' | 'denied' | 'readonly' };
+
 export interface Transfer {
   here(): Here;
   /**
@@ -72,12 +86,30 @@ export interface Transfer {
    * («Скачать файл Миши» перед удалением, 063-Р62); игрока нет в списке — файл без игроков.
    */
   exportText(made: string, from: string, memory?: readonly Envelope[], only?: string): ExportResult;
+  /** Существующие копии c1…c3 игрока для страницы родителя: только чтение, без миграции и записи (071-Т65-Р7). */
+  copies(pid: string): ReturnType<typeof readCopyPreviews>;
+  /** Снимок одной здоровой существующей копии; дальше восстановление идёт обычными plan/apply (071-Т65-Р7). */
+  copySnapshot(pid: string, slot: 1 | 2 | 3, made: string, from: string): CopySnapshotResult;
+  /** Переименование здорового игрока через тот же замок, повторное чтение, копию и rev, что у разделов. */
+  rename(pid: string, name: string): Promise<SetResult>;
   /** Файл выгрузки отмечен: `device.parent.exported` — день `ГГГГ-ММ-ДД` (напоминание родителю, 063-Р9). `false` — не записалось. */
   markExported(day: string): boolean;
   /** Разбор файла против устройства; ничего не пишет. */
   plan(text: string): ImportPlan;
   /** Запись плана; `picks` — выбор родителя по совпавшим игрокам. Берёт замки записываемых игроков (асинхронно). */
   apply(plan: ImportPlan, picks: Readonly<Record<string, Pick>>): Promise<ApplyResult>;
+  /**
+   * Поставить игроку `pid` разделы `sections` (имя раздела → данные, 069 Т2): остальные разделы становятся пустыми, кроме перечисленных
+   * в `keep` (они остаются прежними — клуб). Порядок как у `apply`: замок игрока (`busy` — отказ с именем), копия прежнего конверта,
+   * проверка `envelopeProblems` в `savePlayer` (`invalid` — на диске прежнее), `rev` + 1 и ожидание прежнего `rev` (`conflict`, если игрока успели записать).
+   */
+  setSections(pid: string, sections: Readonly<Record<string, unknown>>, keep?: readonly string[]): Promise<SetResult>;
+  /**
+   * Обновить целиком только названные разделы, сохранив все остальные (071-Т65-Р1, 063-Р59): родительская операция со своим замком,
+   * без записи через сеанс просмотра. Внутри раздела слияния нет — вызывающий передаёт его новое целое значение. Порядок тот же,
+   * что у `setSections`: чтение до замка, повторное чтение под ним, копия, обычный `savePlayer`, `rev` + 1 и `expectRev`.
+   */
+  updateSections(pid: string, sections: Readonly<Record<string, unknown>>): Promise<SetResult>;
 }
 
 /** Запись устройства для файла одного игрока: только он в списке, дней корзины нет. */
@@ -87,9 +119,36 @@ function forOne(device: Device, listed: Device['players']): Device {
   return one;
 }
 
+/** Что вернёт запись: причина отказа копии — как у файла (`quota`, `invalid`, остальное — `denied`). */
+const copyWhy = (err: string): 'quota' | 'invalid' | 'denied' => (err === 'quota' ? 'quota' : err === 'invalid' ? 'invalid' : 'denied');
+
 export function createTransfer(deps: TransferDeps): Transfer {
   const { store } = deps;
   const defs = deps.defs ?? SECTIONS;
+
+  /** Замки игроков `list` (своего игрока вкладки не берём — он уже наш). `busy` — имя первого занятого, замки тогда отпущены. */
+  async function takeHolds(list: readonly { pid: string; name: string }[]): Promise<{ holds: (Hold & { kind: 'held' })[]; busy: string | null }> {
+    const holds: (Hold & { kind: 'held' })[] = [];
+    for (const { pid, name } of list) {
+      if (deps.own?.(pid)) continue;
+      const got = await store.hold(pid);
+      if (got.kind === 'busy') {
+        for (const h of holds) h.release();
+        return { holds: [], busy: name };
+      }
+      if (got.kind === 'held') holds.push(got);
+    }
+    return { holds, busy: null };
+  }
+
+  /** Копии прежних конвертов перед записью; первый отказ — его причина. */
+  function putCopies(list: readonly Envelope[]): 'quota' | 'invalid' | 'denied' | null {
+    for (const env of list) {
+      const done = store.putCopy(env.pid, env);
+      if (!done.ok) return copyWhy(done.err);
+    }
+    return null;
+  }
 
   function here(): Here {
     const d = store.loadDevice();
@@ -116,6 +175,44 @@ export function createTransfer(deps: TransferDeps): Transfer {
     return { kind: got.kind };
   }
 
+  /** Общий безопасный путь записи игрока: повторное чтение под замком, копия прежнего и обычный savePlayer. */
+  async function changePlayer(
+    pid: string,
+    change: (prev: Envelope) => Envelope | null,
+    newer: 'unreadable' | 'readonly',
+  ): Promise<SetResult> {
+    // До замка только сырой peek: loadPlayer здесь писал бы миграционную копию и карантин даже при busy.
+    const raw = store.peekPlayer(pid);
+    if (!raw.ok) return { ok: false, why: raw.err === 'absent' ? 'absent' : 'unreadable' };
+    const first = openPlayer(raw.value, defs);
+    if (first.kind !== 'ok' || first.env.pid !== pid) return { ok: false, why: first.kind === 'newer' ? newer : 'unreadable' };
+    const taken = await takeHolds([{ pid, name: first.env.name }]);
+    if (taken.busy !== null) return { ok: false, why: 'busy', name: taken.busy };
+    try {
+      // Прежнее читаем заново под замком: пока ждали, другая вкладка могла записать игрока.
+      const now = store.loadPlayer(pid);
+      if (now.kind !== 'ok') return { ok: false, why: now.kind === 'newer' ? newer : 'unreadable' };
+      const prev = now.env;
+      const next = change(prev);
+      if (next === null) return { ok: true }; // холостое действие: ни rev, ни сдвига кольца
+      const copyFail = putCopies([prev]);
+      if (copyFail !== null) return { ok: false, why: copyFail };
+      const done = store.savePlayer(pid, next, prev.rev);
+      return done.ok ? { ok: true } : { ok: false, why: done.err };
+    } finally {
+      for (const hold of taken.holds) hold.release();
+    }
+  }
+
+  /** `keep: null` — обновление названных разделов поверх всего прежнего конверта. */
+  function putSections(pid: string, sections: Readonly<Record<string, unknown>>, keep: readonly string[] | null): Promise<SetResult> {
+    return changePlayer(pid, (prev) => {
+      const kept = keep === null ? {} : Object.fromEntries(keep.filter((k) => Object.hasOwn(prev.sections, k)).map((k) => [k, prev.sections[k]!.data]));
+      const base = keep === null ? prev : createPlayer({ pid, name: prev.name, course: prev.course, explain: prev.explain }, defs);
+      return writePlayer({ ...base, rev: prev.rev }, { ...kept, ...sections });
+    }, 'unreadable');
+  }
+
   return {
     here,
     exportText(made, from, memory = [], only) {
@@ -133,6 +230,20 @@ export function createTransfer(deps: TransferDeps): Transfer {
         else if (got.kind === 'broken') quarantine[pid] = store.quarantined(pid);
       }
       const snap = makeSnapshot(only === undefined ? d.device : forOne(d.device, listed), players, { app: deps.app, made, from, newer, quarantine });
+      return { ok: true, name: exportFileName(made), text: serializeSnapshot(snap) };
+    },
+    copies: (pid) => readCopyPreviews(store, pid, defs),
+    copySnapshot(pid, slot, made, from) {
+      const d = store.loadDevice();
+      if (d.kind !== 'ok') return { ok: false, why: 'no-device' };
+      const copies = store.readCopies(pid);
+      if (!copies.ok) return { ok: false, why: copies.err };
+      const copy = copies.value.find((item) => item.slot === slot);
+      if (!copy) return { ok: false, why: 'no-copy' };
+      const opened = openPlayer(copy.raw, defs);
+      if (opened.kind !== 'ok' || opened.env.pid !== pid) return { ok: false, why: 'unreadable' };
+      const one = withPlayer(d.device, pid);
+      const snap = makeSnapshot(forOne(one, one.players.filter((p) => p.pid === pid)), [opened.env], { app: deps.app, made, from });
       return { ok: true, name: exportFileName(made), text: serializeSnapshot(snap) };
     },
     markExported(day) {
@@ -156,18 +267,12 @@ export function createTransfer(deps: TransferDeps): Transfer {
       const disks = new Map([...plan.clash.map((c) => c.pid), ...plan.add.map((e) => e.pid)].map((pid) => [pid, diskOf(pid)]));
       const steps = restoreSteps(plan, { device }, (pid) => disks.get(pid) ?? { kind: 'absent' }, picks, newDevice());
       if ('refused' in steps) return { ok: false, why: steps.refused };
-      const holds: (Hold & { kind: 'held' })[] = [];
+      const taken = await takeHolds(steps.puts.map(({ env }) => env));
+      if (taken.busy !== null) return { ok: false, why: 'busy', name: taken.busy };
+      const { holds } = taken;
       try {
-        for (const { env } of steps.puts) {
-          if (deps.own?.(env.pid)) continue;
-          const got = await store.hold(env.pid);
-          if (got.kind === 'busy') return { ok: false, why: 'busy', name: env.name };
-          if (got.kind === 'held') holds.push(got);
-        }
-        for (const env of steps.copies) {
-          const done = store.putCopy(env.pid, env);
-          if (!done.ok) return { ok: false, why: done.err === 'quota' ? 'quota' : done.err === 'invalid' ? 'invalid' : 'denied' };
-        }
+        const copyFail = putCopies(steps.copies);
+        if (copyFail !== null) return { ok: false, why: copyFail };
         const written: string[] = [];
         const refuse = (why: Refusal | 'quota' | 'conflict' | 'invalid'): ApplyResult =>
           written.length > 0 ? { ok: false, why, written } : { ok: false, why };
@@ -188,6 +293,17 @@ export function createTransfer(deps: TransferDeps): Transfer {
       } finally {
         for (const hold of holds) hold.release();
       }
+    },
+    setSections(pid, sections, keep = []) {
+      return putSections(pid, sections, keep);
+    },
+    updateSections(pid, sections) {
+      return putSections(pid, sections, null);
+    },
+    rename(pid, name) {
+      const clean = normalizePlayerName(name);
+      if (clean === null) return Promise.resolve({ ok: false as const, why: 'invalid' as const });
+      return changePlayer(pid, (prev) => (prev.name === clean ? null : writePlayer({ ...prev, name: clean }, {})), 'readonly');
     },
   };
 }

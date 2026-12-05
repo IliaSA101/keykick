@@ -17,8 +17,6 @@ import { isNarrowStage } from '../../components/shell/stageScale';
 import ScreenHead from '../../components/league/ScreenHead.vue';
 import MedalMark from '../../components/school/MedalMark.vue';
 import { emptyDay, type Day } from '../../engine/day/section';
-import { homeView } from '../../engine/home';
-import { dreamText } from '../../app/home/texts';
 import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
 import { emptySchool, type School } from '../../engine/school/section';
@@ -38,8 +36,6 @@ const narrow = computed(() => isNarrowStage(stageW.value));
 const { session, input, data, today } = useHomeInput();
 const school = computed<School | null>(() => data<School | null>('school', null));
 const view = computed(() => journalView(school.value ?? emptySchool()));
-const home = computed(() => (input.value ? homeView(input.value) : null));
-const head = computed(() => (home.value ? dreamText(home.value) : null));
 const ask = computed(() => needsGrade(school.value));
 /** Сеанс не `ok` (вторая вкладка, сбой записи): тур не начинаем — итог некуда записать; причина — в нижней строке. */
 const blocked = computed(() => blockText(session.status.value));
@@ -82,7 +78,9 @@ function showPop(e: Event, n: number, medal: number): void {
   pop.value = { n, medal, top: TABLE_TOP + el.offsetTop - (scroller.value?.scrollTop ?? 0) + el.offsetHeight / 2 - 50 };
 }
 function standPop(): void {
-  const n = stand().hover;
+  const frame = stand();
+  if (frame.width === 1024) return; // Э3.14 принят без карточки; на Э3.11 (1920) та же фикстура показывает её
+  const n = frame.hover;
   const row = n === undefined ? null : view.value.rows.find((r) => r.type === 'tour' && r.n === n && r.medal > 0);
   const el = n === undefined ? null : scroller.value?.querySelector<HTMLElement>(`[data-n="${n}"]`);
   if (row && el) pop.value = { n: row.n, medal: row.medal, top: TABLE_TOP + el.offsetTop - (scroller.value?.scrollTop ?? 0) + el.offsetHeight / 2 - 50 };
@@ -123,15 +121,10 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
   >
     <div class="bg" />
     <ScreenHead
-      v-if="home && head"
       :title="`${ru.frame.menu.home} › ${ru.home.houses.school}`"
-      :city="`«${data('club', { name: '' }).name}»`"
-      :stars="`${home.stars.n}/${home.stars.of}`"
-      :fans="home.fans.n"
-      :coins="home.coins"
-      :dream-text="head.text"
-      :dream-pct="head.pct"
       :chips="[`${ru.frame.menu.home} · ${ru.kit.esc}`]"
+      :input="input"
+      sub="club"
       @chip="router.push('/home')"
     />
     <JournalSide

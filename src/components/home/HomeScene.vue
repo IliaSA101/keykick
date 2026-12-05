@@ -1,36 +1,62 @@
 <script setup lang="ts">
 /**
  * Картинка двора Дома (065 Т7): слои печи (основа → под людьми → заготовка → люди → поверх), табло на борту, табличка полного двора,
- * затенение краёв. Моушн М4 — рост основы. Ничего не считает: слои даёт `sceneOf`, строки — `app/home/texts.ts`.
+ * затенение краёв, Моушн М4 — рост основы. Ничего не считает: слои даёт `sceneOf`, строки — `app/home/texts.ts`.
  */
 import { computed, ref, watch } from 'vue';
 import yard from '../../content/home-yard.json';
-import type { Scene } from '../../app/home/scene';
+import { isDecorFile, type Piece, type Scene } from '../../app/home/scene';
 import { tabloLine } from '../../app/home/texts';
+import { crowdHue } from '../../engine/club/crowd';
+import { decorOf, lookKey, needsRepaint } from '../../engine/club/decor';
+import type { ClubKit } from '../../engine/club/section';
 import type { HomeInput } from '../../engine/home';
 import type { HomeView } from '../../engine/home/view';
 import { ru } from '../../i18n/ru';
-import { tintedSprite } from './crowdTint';
+import { decorSprite, tintedSprite } from './crowdTint';
 import { K, offOf, pieceStyle, stepBoxOf } from './geometry';
+import SceneFill from './SceneFill.vue';
 
-const props = defineProps<{ view: HomeView; input: HomeInput; scene: Scene; width: number; grow: boolean; prevBase: string; peek: boolean; hue: number | null }>();
+const props = defineProps<{ view: HomeView; input: HomeInput; scene: Scene; width: number; grow: boolean; prevBase: string; peek: boolean; kit: ClubKit | null }>();
 const emit = defineEmits<{ 'update:peek': [v: boolean]; grown: [] }>();
 const t = ru.home;
 const base = import.meta.env.BASE_URL;
 
 /** Люди на трибуне — в цветах клуба (Р80): спрайт болельщика перекрашивается по оттенку формы; пока не готов — не показываем (иначе мелькнёт синий). */
 const FAN = /sprite-fans-|team-[pk]|shield-/; // болельщики, команда на поле и щит «Школы» (Т7д); контур следующей группы (team-o) — белый, не красится
+const hue = computed(() => (props.kit ? crowdHue(props.kit) : null));
+/** Убранство в цвет клуба (071 Т10): зелёное — в оттенок формы, золото — в серебро у синего семейства; формы нет — как нарисовано. */
+const look = computed(() => decorOf(props.kit));
+const lookTag = computed(() => lookKey(look.value));
+/** Способ перекраски слоя: ключ готовой картинки и запуск; `null` — слой идёт как есть (баннер сектора, музей, окна, основа). */
+function recipe(file: string): { key: string; run: () => Promise<string> } | null {
+  const src = `${base}${file}`;
+  if (hue.value !== null && FAN.test(file)) {
+    const h = hue.value;
+    return { key: `h${h}|${file}`, run: () => tintedSprite(src, h) };
+  }
+  if (needsRepaint(look.value) && isDecorFile(file)) {
+    const l = look.value;
+    return { key: `d${lookTag.value}|${file}`, run: () => decorSprite(src, l) };
+  }
+  return null;
+}
 const tinted = ref<Record<string, string>>({});
-watch(() => [[...props.scene.people, ...props.scene.over, ...props.scene.team], props.hue] as const, ([people, hue]) => {
-  if (hue === null) return;
-  for (const f of new Set(people.map((p) => p.file).filter((f) => FAN.test(f)))) {
-    void tintedSprite(`${base}${f}`, hue).then((url) => void (tinted.value = { ...tinted.value, [`${hue}|${f}`]: url }));
+const allPieces = (): Piece[] => [...props.scene.under, ...props.scene.people, ...props.scene.over, ...props.scene.team];
+watch(() => [allPieces(), hue.value, lookTag.value] as const, ([pieces]) => {
+  for (const f of new Set(pieces.map((p) => p.file))) {
+    const r = recipe(f);
+    if (r && tinted.value[r.key] === undefined) void r.run().then((url) => void (tinted.value = { ...tinted.value, [r.key]: url }));
   }
 }, { immediate: true });
-const crowd = computed(() => [...props.scene.people, ...props.scene.over, ...props.scene.team].flatMap((p) => {
-  const src = props.hue === null || !FAN.test(p.file) ? `${base}${p.file}` : tinted.value[`${props.hue}|${p.file}`];
+/** Слои с адресом: перекрашенному нужна готовая картинка (пока нет — слой пропущен), остальные идут как есть. */
+const withSrc = (list: Piece[]): { p: Piece; src: string }[] => list.flatMap((p) => {
+  const r = recipe(p.file);
+  const src = r === null ? `${base}${p.file}` : tinted.value[r.key];
   return src === undefined ? [] : [{ p, src }];
-}));
+});
+const under = computed(() => withSrc(props.scene.under));
+const crowd = computed(() => withSrc([...props.scene.people, ...props.scene.over, ...props.scene.team]));
 
 const off = computed(() => offOf(props.width));
 const tabloAt = yard.text.tablo;
@@ -41,9 +67,13 @@ const tabloText = computed(() => tabloLine(props.view.stadium.tablo, props.input
 
 <template>
   <div class="cam">
+    <SceneFill
+      :active="off > 0"
+      :src="`${base}${scene.base}`"
+    />
     <div
       class="scene"
-      :class="{ grow }"
+      :class="{ grow, wide: off > 0, 'scene-soft-edge': off > 0 }"
       :style="{ left: `${off}px`, transform: `scale(${K})` }"
       @animationend.self="emit('grown')"
     >
@@ -60,10 +90,10 @@ const tabloText = computed(() => tabloLine(props.view.stadium.tablo, props.input
         alt=""
       >
       <img
-        v-for="p in scene.under"
+        v-for="{ p, src } in under"
         :key="p.key"
         class="piece"
-        :src="`${base}${p.file}`"
+        :src="src"
         :style="pieceStyle(p)"
         alt=""
       >

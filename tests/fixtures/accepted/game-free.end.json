@@ -211,6 +211,20 @@
     false,
     false
    ],
+   "misses": [
+    {
+     "reason": "letter",
+     "expected": "ж"
+    },
+    {
+     "reason": "time",
+     "expected": "з"
+    },
+    {
+     "reason": "letter",
+     "expected": "х"
+    }
+   ],
    "end": {
     "score": 2,
     "record": "first",

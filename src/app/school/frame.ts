@@ -12,13 +12,23 @@ export interface TourFrame {
   stage: 'ask' | 'etalon' | 'result';
   firsts: boolean[];
   size?: number;
-  /** Условие текущей задачи — самое длинное из банка (Э3.41, прокрутка). */
-  long?: boolean;
   /** Карточка тренажёра (Э3.18): тур открыт на шаге `trainer`, если план даёт тренажёр (вид с игрой, не взятый). */
   trainer?: boolean;
+  /** Принятая задача текущего шага (на эталоне — только что сданной); ответ ребёнка — для кадра промаха Э3.19. */
+  taskId?: string;
+  mine?: AnswerInput;
+  /** DEV-постановка первой подсказки вида (Э3.39); без ключа действует игровое правило `plan.hint` (067-Р199). */
+  hint?: boolean;
+  /** Пример длинного теста (Э3.42): название колонки и показанные пороги, не правила медалей обычной игры. */
+  example?: boolean;
+  thresholds?: readonly [number, number, number];
 }
 
 export interface SchoolStand {
+  /** Id открытого DEV-кадра; в обычной игре поставщика нет. */
+  frameId?: string;
+  /** Ширина из ссылки на кадр: у Э3.11 и Э3.14 одна фикстура, но разная принятая постановка. */
+  width?: number;
   /** Журнал: номер тура, над строкой которого стоит карточка (Э3.11). */
   hover?: number;
   tour?: TourFrame;
@@ -59,16 +69,22 @@ export function frameRun(plan: Tour, frame: TourFrame, bank: readonly Task[]): T
   const size = frame.size ?? plan.tasks.length;
   let tasks = padTasks(plan.tasks, bank, size);
   const i = Math.min(frame.firsts.length, size);
-  if (frame.long === true && i < size) {
-    const longest = [...bank].filter((t) => t.verified).sort((a, b) => b.text.length - a.text.length)[0];
-    if (longest !== undefined) tasks = tasks.map((t, k) => (k === i ? longest : t));
+  const pinAt = frame.stage === 'etalon' ? i - 1 : i;
+  if (frame.taskId !== undefined && pinAt >= 0 && pinAt < size) {
+    const pinned = bank.find((t) => t.id === frame.taskId);
+    const oldAt = tasks.findIndex((t) => t.id === frame.taskId);
+    if (pinned !== undefined && oldAt < 0) tasks = tasks.map((t, k) => (k === pinAt ? pinned : t));
+    if (pinned !== undefined && oldAt >= 0 && oldAt !== pinAt) {
+      const displaced = tasks[pinAt] as Task;
+      tasks = tasks.map((t, k) => (k === pinAt ? pinned : k === oldAt ? displaced : t));
+    }
   }
-  const tour: Tour = { ...plan, tasks, trainer: frame.trainer === true ? plan.trainer : null, i, firsts: frame.firsts.slice(0, i) };
+  const tour: Tour = { ...plan, tasks, hint: frame.hint ?? plan.hint, trainer: frame.trainer === true ? plan.trainer : null, i, firsts: frame.firsts.slice(0, i) };
   const run = openRun(tour);
   if (frame.stage === 'result') return { ...run, stage: 'result', input: { kind: 'integer', value: '' } };
   const missed = tasks[i - 1];
   if (frame.stage === 'etalon' && missed !== undefined) {
-    return { ...run, stage: 'etalon', missed: { task: missed, mine: wrongSample(missed), etalon: { input: correctInput(missed.answer), solution: missed.solution } } };
+    return { ...run, stage: 'etalon', missed: { task: missed, mine: frame.mine ?? wrongSample(missed), etalon: { input: correctInput(missed.answer), solution: missed.solution } } };
   }
   return run;
 }

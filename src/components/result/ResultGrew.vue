@@ -3,21 +3,18 @@
  * «Что выросло» поражения (ТЗ-2.12): болельщики, монеты и пальцы, у которых вырос ранг. Общий блок карточки Э1 и карточки Кубка (068 Т6-2);
  * готовые строки приходят от модели карточки, блок только показывает.
  */
-import { artUrl } from '../../art/assets';
 import { ru } from '../../i18n/ru';
 import FansIcon from './FansIcon.vue';
+import CoinIcons from './CoinIcons.vue';
 
-defineProps<{ fans: string; coins: string; grew: readonly string[] }>();
+defineProps<{ fans: string; coins: string; grew: readonly string[]; coinPlate?: boolean }>();
 </script>
 
 <template>
   <div class="grewblk">
     <b class="grew-title">{{ ru.result.purse.grewTitle }}</b>
     <span class="fans"><FansIcon />{{ fans }}</span>
-    <span class="coin-line">{{ coins }} <img
-      :src="artUrl('iconCoin')"
-      alt=""
-    ></span>
+    <span class="coin-line">{{ coins }} <CoinIcons :plate="coinPlate" /></span>
     <span
       v-for="g in grew"
       :key="g"

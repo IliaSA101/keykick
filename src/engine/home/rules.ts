@@ -70,15 +70,23 @@ export const paperMarkOnHome = (i: HomeInput): boolean => i.cur >= PAPER_MARK_HO
 /** Табличка «Район строится» над аркой: с урока 25; в конце Двора (главная — «На карту», 068-Р9) её нет — то же сообщает нижняя карточка. */
 export const regionSignShown = (i: HomeInput, main: MainAction): boolean => i.cur >= 25 && main.kind !== 'done';
 
-/** Табличка здания (Б3, 35, 41, 42): замок ТЗ-1.9, «после матча», событие дня, эмблема, метка. */
+/** Табличка здания (Б3, 35, 41, 42): замок ТЗ-1.9, «после матча», событие дня, эмблема, метка; метка «новое» от праздника (071 Т7) — на открытое здание без своей метки. */
 export function houseState(id: HouseId, i: HomeInput): HouseView {
+  const h = houseBase(id, i);
+  return i.extras.fresh?.includes(id) === true && h.lock === null && h.mark === '' ? { ...h, mark: 'new' } : h;
+}
+
+function houseBase(id: HouseId, i: HomeInput): HouseView {
   const none: HouseView = { lock: null, sub: null, mark: '' };
   const ev = i.extras.events?.[id];
   const mt = i.matchesToday;
   if (id === 'school') {
     const { day, matches } = cfg.locks.school;
-    if (i.day < day) return { ...none, lock: { key: 'matches', n: matches - i.played, alt: 'next' } };
-    if (mt === 0) return { ...none, sub: { key: 'afterMatch' }, mark: i.day === cfg.locks.newMarkDay.school ? 'new' : '' };
+    const left = matches - i.played;
+    // как у Базы (ТЗ-10.1, 048-Р32): открывает день ИЛИ матчи — 4 матча в 1-й день тоже
+    // метка «новое» — только если вчера Школа была закрыта: на входе 2-го дня без матчей `played` — итог 1-го дня (071 Т11)
+    if (i.day < day && left > 0) return { ...none, lock: { key: 'matches', n: left, alt: 'next' } };
+    if (mt === 0) return { ...none, sub: { key: 'afterMatch' }, mark: i.day === cfg.locks.newMarkDay.school && left > 0 ? 'new' : '' };
     return { ...none, sub: ev ? { key: 'event', event: ev } : i.extras.tourWaits === true ? { key: 'tourWaits' } : { key: 'emblem', n: i.extras.emblemN ?? 0 } };
   }
   if (id === 'locker') return { ...none, sub: ev ? { key: 'event', event: ev } : null };

@@ -10,7 +10,7 @@ import { medalTier, type CardView } from '../../app/break/cards';
 import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
 import KitTag from '../kit/KitTag.vue';
-import LearnCoin from '../learn/LearnCoin.vue';
+import CoinIcon from '../kit/CoinIcon.vue';
 import TierMedal from '../learn/TierMedal.vue';
 import { gameIcon } from './gameIcon';
 
@@ -52,7 +52,7 @@ const coinsWord = computed(() => `+${props.end?.coins ?? 0} ${plural(props.end?.
     <b
       v-else
       class="plus"
-    >{{ coinsWord }} <LearnCoin /></b>
+    >{{ coinsWord }} <CoinIcon /></b>
   </div>
   <button
     v-else-if="card"
@@ -111,7 +111,7 @@ const coinsWord = computed(() => `+${props.end?.coins ?? 0} ${plural(props.end?.
           <b>{{ t.zero }}</b><span>{{ t.onlyRecord }}</span>
         </template>
         <template v-else>
-          <b>+{{ card.stake }} <LearnCoin /></b><span>{{ ru.learn.end.perGame }}</span>
+          <b>+{{ card.stake }} <CoinIcon /></b><span>{{ ru.learn.end.perGame }}</span>
         </template>
       </span>
     </span>

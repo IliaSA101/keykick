@@ -59,22 +59,30 @@ export const routes: RouteRecordRaw[] = [
     const meta = path.startsWith('/school') || path.startsWith('/base') || name === 'locker' || name === 'coach' ? { menu: 'home' } : {};
     return screen ? { path, name, meta, component: screen } : { path, name, meta, component: stub, props: { title: ru.shell.building } };
   }),
-  // входы: оболочка без шапки и строки низа (`meta.bare`), экраны — Т6 и Т11
+  // входы: оболочка без строки низа и служебных окон (`meta.bare`); у первого запуска — особая шапка без переходов (067-Р288)
   ...ENTRY_ROUTES.map((id) => ({
     path: `/${id}`,
     name: id,
-    meta: { bare: true },
+    meta: id === 'start' ? { bare: true, firstRun: true } : { bare: true },
     component: id === 'start' ? () => import('../../screens/start/StartScreen.vue') : id === 'parent' ? () => import('../../screens/parent/ParentScreen.vue') : stub,
-    props: { title: title(id) },
+    props: { title: title(id), ...(id === 'who' ? { homeExit: true } : {}) },
   })),
   // «Открой на компьютере» (059-В7, 063 Т12б): куда охрана ведёт телефон и планшет без клавиатуры; на компьютере адрес ведёт домой
   { path: '/phone', name: 'phone', meta: { bare: true }, component: () => import('../../screens/phone/PhoneScreen.vue') },
+  // Обязательный отдых на устройстве (071-Т65-Р5); перерыв матча — отдельное состояние внутри /match
+  { path: '/break', name: 'break', meta: { bare: true }, component: () => import('../../screens/break/BreakScreen.vue') },
   // матч (065 Т9): сам рисует шапку «матч»; итог (065 Т10а) забирает `takeFinished`
   { path: '/match', name: 'match', meta: { bare: true }, component: () => import('../../screens/match/MatchScreen.vue') },
   { path: '/result', name: 'result', meta: { bare: true }, component: () => import('../../screens/result/ResultScreen.vue') },
   // лист сверки частей ЭБ: только в разработке; в выпускную сборку ветка не попадает (страж С5)
   ...(import.meta.env.DEV ? [{ path: '/dev/kit', name: 'dev-kit', meta: { bare: true }, component: () => import('../../screens/dev/KitSheet.vue') }] : []),
-  // стенд кадров (065 К-Г): экран в состоянии фикстуры, сеанс в памяти; только в разработке
-  ...(import.meta.env.DEV ? [{ path: '/dev/frame/:id', name: 'dev-frame', meta: { bare: true }, component: () => import('../../screens/dev/FrameStand.vue') }] : []),
+  // стенд кадров (065 К-Г, 069): экран в состоянии фикстуры, сеанс в памяти; `#/f/<код доски или id>` — ссылка из карточки смотра;
+  // только под `__NEXT_TOOLS__` (разработка и канал /next/): в выпуске адрес уходит на /home, чанка стенда в сборке нет (ворота `tools/site-gate.mjs`)
+  ...(__NEXT_TOOLS__
+    ? [
+        { path: '/f/:code', name: 'frame', meta: { bare: true }, component: () => import('../../screens/frame/FrameStand.vue') },
+        { path: '/dev/frame/:id', name: 'dev-frame', meta: { bare: true }, component: () => import('../../screens/frame/FrameStand.vue') },
+      ]
+    : []),
   { path: '/:rest(.*)*', redirect: '/home' },
 ];

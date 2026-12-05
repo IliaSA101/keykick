@@ -1,13 +1,24 @@
 /**
  * Геометрия экрана Кубка (макет `geo` из tools/mock-champ/e5-screens.mjs): доска под строкой экрана — cover без растяжения, меловое поле — по долям
  * картинки `board.webp` (1920×1072). Ширина сцены — 1137,78 на окне 1920 и 1024 на 1024; высота сцены — 640.
+ * Шире 1137,78 (1920×920, 2560×1080) доска остаётся рабочей ширины по центру, а `off` — боковая полоса под размытым продолжением.
  */
+import { insetOf } from '../home/geometry';
+
 const BOARD_TOP = 88; // доска — под шапкой kit (40) и строкой экрана (46…86)
 const PAD = 16; // отступ мелового поля от рамы
 const ALIGN = 0.4; // какую долю лишней высоты картинки срезать сверху
+/** Рабочая ширина доски — сцена окна 1920×1080 (1920 / 1,6875): шире неё доска не растёт, края — размытое продолжение (4.20/4.22, 071 М1.1). */
+export const STAGE_MAX = (1920 * 16) / 27;
+
+/** Боковая полоса широкой сцены: доска стоит по центру и не шире `STAGE_MAX`; на обычных 1920×1080 и 1024×640 — 0. */
+export const cupOffOf = (W: number): number => insetOf(W, STAGE_MAX);
 
 export interface CupGeo {
+  /** Ширина рабочей сцены доски (без боковых полос), базовые px. */
   W: number;
+  /** Сдвиг рабочей сцены от левого края окна (боковая полоса); `ox`, `fx` считаются от левого края сцены, `x` — от окна. */
+  off: number;
   bh: number;
   iw: number;
   ih: number;
@@ -30,7 +41,9 @@ export interface CupGeo {
   tb: number;
 }
 
-export function cupGeo(W: number): CupGeo {
+export function cupGeo(winW: number): CupGeo {
+  const off = cupOffOf(winW);
+  const W = winW - 2 * off;
   const bh = 640 - BOARD_TOP;
   const k = Math.max(W / 1920, bh / 1072);
   const [iw, ih] = [1920 * k, 1072 * k];
@@ -40,5 +53,5 @@ export function cupGeo(W: number): CupGeo {
   const fy = BOARD_TOP + oy + 0.175 * ih;
   const fw = 0.794 * iw;
   const fh = 0.681 * ih;
-  return { W, bh, iw, ih, ox, oy, x: fx + PAD, y: fy + 8, w: fw - 2 * PAD, h: fh - 8 - PAD, ball: 0.079 * iw - PAD + 10, boardTop: BOARD_TOP, fx, fy, fw, fh, tb: 0.588 * ih - 14 };
+  return { W, off, bh, iw, ih, ox, oy, x: off + fx + PAD, y: fy + 8, w: fw - 2 * PAD, h: fh - 8 - PAD, ball: 0.079 * iw - PAD + 10, boardTop: BOARD_TOP, fx, fy, fw, fh, tb: 0.588 * ih - 14 };
 }

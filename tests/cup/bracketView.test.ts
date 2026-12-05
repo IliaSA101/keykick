@@ -9,6 +9,7 @@ import type { Cup } from '../../src/engine/cup/types';
 import { bracketScreen, flightOf, hoverPop, motionRound, wonKoCount } from '../../src/app/cup/bracketView';
 import { cupGeo } from '../../src/components/cup/cupGeo';
 import { ru } from '../../src/i18n/ru';
+import { fill, rivalName } from '../../src/app/home/texts';
 import { ctx, playGroup } from './model';
 
 const geo = cupGeo(1137.7778);
@@ -79,6 +80,17 @@ describe('068-Т5: вкладка «Сетка» — вид', () => {
     expect(hoverPop(late.view, 'Нет такой', late.bs, geo)).toBeNull();
   });
 
+  it('4.18: в сетке совпавшая с клубом команда подписана двором, а не вторым именем клуба', () => {
+    const view = cupView(emptyCup(), ctx({ cur: 10, dayN: 3, seed: 1 }));
+    const bs = bracketScreen(view, emptyCup(), { cur: 10, dayN: 3 }, 'Импульс', geo, false);
+    const slots = bs.pairs.flatMap((p) => p.slots).filter((s) => s !== null);
+    const clash = slots.find((s) => s.id === 'impuls')!;
+    expect(clash.name).toBe(rivalName('Озёрной'));
+    expect(clash.sub).toBe('');
+    expect(slots.find((s) => s.our)!.name).toBe('Импульс');
+    expect(hoverPop(view, clash.name, bs, geo)!.place).toBe(fill(ru.home.rival, { street: 'Озёрной' }));
+  });
+
   it('068-Т5-К25 М3: движение — только если с прошлого показа выигран ровно один раунд до финала; полёт — из 1/8 в 1/4', () => {
     // Ловит: движение на первом показе, после титула или при пропуске раундов; карточка летит не в свою ячейку.
     expect(motionRound(null, 1)).toBeNull();
@@ -94,5 +106,35 @@ describe('068-Т5: вкладка «Сетка» — вид', () => {
     expect(f.toX).toBe(dst.x);
     expect(f.w).toBe(dst.w);
     expect(flightOf(bs, 'f')).toBeNull();
+  });
+});
+
+describe('071-М1.1: широкая сцена Кубка (4.20/4.22)', () => {
+  it('071-М1.1-К1 на 1920×1080 и 1024×640 доска без сдвига и боковых полос', () => {
+    // Ловит: боковая полоса появилась на обычных окнах — раскладка Э5.01 уехала.
+    for (const W of [1024, 1137.7778, 1137.77777]) {
+      const g = cupGeo(W);
+      expect(g.off).toBe(0);
+      expect(g.W).toBeCloseTo(W, 6);
+    }
+  });
+
+  it('071-М1.1-К2 на 1920×920 (W≈1335) и 2560×1080 (W≈1517) доска по центру и не шире 1137,78', () => {
+    // Ловит: доска растёт по ширине окна — рама режется сверху и снизу, меловое поле растягивается.
+    const base = cupGeo(1137.7778);
+    for (const W of [2560 / (1080 / 640), 1920 / (920 / 640), 1335, 1517]) {
+      const g = cupGeo(W);
+      expect(g.W).toBeCloseTo(1137.7778, 3);
+      expect(g.off).toBeCloseTo((W - g.W) / 2, 6);
+      expect(g.off).toBeGreaterThan(0);
+      // размеры доски и мелового поля — те же, что на 1920×1080; поле целиком внутри основной картинки
+      expect(g.iw).toBeCloseTo(base.iw, 3);
+      expect(g.ih).toBeCloseTo(base.ih, 3);
+      expect(g.w).toBeCloseTo(base.w, 3);
+      expect(g.h).toBeCloseTo(base.h, 3);
+      expect(g.fh).toBeCloseTo(base.fh, 3);
+      expect(g.x).toBeCloseTo(g.off + base.x, 3);
+      expect(g.x + g.w).toBeLessThanOrEqual(g.off + g.W);
+    }
   });
 });

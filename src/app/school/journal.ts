@@ -2,9 +2,8 @@
  * Журнал «Школы» (067 Т14, кадры Э3.08–14): чистые функции без Vue — строки журнала, часть эмблемы, «Знаток», вопрос класса.
  * Экран только показывает; что в какой строке и когда спрашивать класс — решает этот файл (тест — tests/school/tour.test.ts).
  */
-import cfg from '../../content/school.json';
 import type { Day } from '../../engine/day/section';
-import { EMBLEM_FULL, emblemN } from '../../engine/school/medal';
+import { EMBLEM_FULL, EXPERT_AT, emblemN, medalTours } from '../../engine/school/medal';
 import { KINDS, REPEAT_KIND, kindOf, lastNumbered, repeatDue, repeatStep, waitingKind } from '../../engine/school/order';
 import type { School, Tour } from '../../engine/school/section';
 
@@ -105,8 +104,8 @@ export function journalView(school: School): JournalView {
   rows.push(blank('now', nowN));
   const lastShown = Math.max(MIN_ROWS, nowN + 2);
   for (let n = nowN + 1; n <= lastShown; n++) rows.push(blank('next', n));
-  const medalTours = numbered.filter((t) => t.medal >= 1).length;
-  const at = cfg.expertAt;
+  const medals = medalTours(school);
+  const at = EXPERT_AT;
   const shown = school.tours.length === 0 ? Math.min(SHOWN_FIRST, rows.length) : rows.length;
   return {
     rows,
@@ -117,7 +116,7 @@ export function journalView(school: School): JournalView {
     emblem: emblemN(school.emblem),
     parts: KINDS.map((k, i) => ({ kind: k.id, on: (school.emblem & (1 << i)) !== 0 })),
     tactics: { n: numbered.filter((t) => TACTIC_TOURS.includes(t.n) && t.medal >= 1).length, of: TACTIC_TOURS.length },
-    expert: { left: Math.max(0, at - medalTours), pct: Math.min(100, Math.round((medalTours / at) * 100)), done: medalTours >= at },
+    expert: { left: Math.max(0, at - medals), pct: Math.min(100, Math.round((medals / at) * 100)), done: medals >= at },
     nowN,
     nowKind: kindOf(nowN).id,
     due,

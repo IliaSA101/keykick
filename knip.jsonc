@@ -1,0 +1,10 @@
+// Храповик knip (О9, 20.11; шаг `unused` в npm run check, база — tools/knip-baseline.json).
+// Ищем неиспользуемое только в src/: файлы, экспорты, типы, зависимости. Тесты, e2e и инструменты — входы, а не предмет.
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["src/main.ts", "tests/**/*.test.ts", "tests/e2e/**/*.spec.ts", "tools/**/*.mjs", "*.config.ts"],
+  "project": ["src/**/*.{ts,vue}"],
+  "ignoreExportsUsedInFile": true,
+  // jscpd зовёт tools/dups-step.mjs через npx — knip этого вызова не видит
+  "ignoreDependencies": ["jscpd"]
+}

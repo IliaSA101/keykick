@@ -4,8 +4,9 @@
  * форма клуба с вехой на груди (рисунок вехи — отдельный шаг вида). Записать «Надеть» — `lockerWear` (`engine/album/locker`).
  */
 import { kitOf, prizeOf } from '../../engine/album/kit';
+import { milestoneDeco } from '../../engine/album/locker';
 import type { ArtKey } from '../../art/assets';
-import type { BootId } from '../../engine/album/locker';
+import type { BootId } from '../../engine/album/section';
 import type { KitDeco } from '../../engine/club/paint';
 import type { ClubKit } from '../../engine/club/section';
 
@@ -32,5 +33,19 @@ export function lookOf(id: string | null, club: ClubKit): Look {
   return { kit: club, name: null, why: null, plate: null, deco: {} };
 }
 
-/** Картинка пары бутс (пара на прозрачном, 330×203): кеды — свои, «дворовые» и «коробка» — вырезки Лавки. */
-export const BOOT_ART: Record<BootId, ArtKey> = { basic: 'bootsBasic', yard: 'shopBootsYard', box: 'shopBootsBox' };
+/**
+ * Надетая форма с отделкой для любого экрана, где играет наш клуб (072 Т2, 3.4; развилка 1 из 5, 20.11): расцветка надетой, отделка — своя у «Звёздных»,
+ * у прочих — кант вехи по звёздам ребёнка (ТЗ-4.3). Раздевалка, матч и итог берут отсюда, а не считают каждый своё.
+ */
+export function wornLook(album: { worn: string | null }, club: ClubKit, stars: number): Look {
+  const look = lookOf(album.worn, club);
+  return Object.keys(look.deco).length > 0 ? look : { ...look, deco: milestoneDeco(stars) };
+}
+
+/**
+ * Картинка пары бутс (пара на прозрачном, 330×203): кеды — свои, «дворовые» и «коробка» — вырезки Лавки; кубковой картинки нет —
+ * берётся пара «дворовых» и красится в серебро (`BOOT_SILVER`, цвет `cup-yard` из `boots.json`; 071-Р41).
+ */
+export const BOOT_ART: Record<BootId, ArtKey> = { basic: 'bootsBasic', yard: 'shopBootsYard', box: 'shopBootsBox', cup: 'shopBootsYard' };
+/** Серебро кубковой пары: светлый серый вместо чёрного верха; без золота (ТАБУ). */
+export const BOOT_SILVER = 'grayscale(1) brightness(1.7) contrast(0.85)';

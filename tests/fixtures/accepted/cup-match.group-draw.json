@@ -246,6 +246,7 @@
    1
   ],
   "after": false,
-  "correct": 840
+  "correct": 840,
+  "cpm": 23
  }
 }

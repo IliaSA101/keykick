@@ -5,7 +5,7 @@
  */
 import { albumView } from './award';
 import { PARTS } from './order';
-import type { Album } from './section';
+import type { Album, BootId } from './section';
 import { wear, type WearResult } from './wear';
 
 /** `worn` — на тебе · `wearable` — собрана или получена, можно надеть · `locked` — не собрана: «Надеть» нет. */
@@ -57,19 +57,41 @@ export function lockerView(album: Album): LockerView {
   return { clubWorn: album.worn === null, kits, prizes, full: v.full, parts: kits.reduce((a, h) => a + h.have.filter(Boolean).length, 0), total: kits.reduce((a, h) => a + h.have.length, 0), foilFrom: kits.findIndex((h) => h.foil) + 1, viewable: v.kits.filter((k) => k.full).map((k) => k.id) };
 }
 
-/** Пара бутс Раздевалки: `basic` — светлые кеды (у всех), `yard` и `box` — купленные в Лавке (id каталога `boots-yard`, `boots-box`). */
-export type BootId = 'basic' | 'yard' | 'box';
+/** Пара бутс Раздевалки (071 Т8, ТЗ-3.15, 049-Р13): любая своя. `basic` есть у всех, `yard` и `box` — купленные в Лавке (id каталога `boots-yard`, `boots-box`), `cup` — за титул Кубка. */
 export interface BootPair {
   id: BootId;
-  /** Надета: из купленных лучшая (067-Р155: выбора пары в сохранении нет, формат не меняем) — коробка, иначе дворовые, иначе кеды. */
+  /** Надета: выбранная в `album.boots`, если она своя; иначе лучшая купленная — коробка, дворовые, кеды (кубковая сама собой не надевается, 071-Р40). */
   worn: boolean;
 }
 
-/** Пары бутс по порядку покупок (кеды → «дворовые» → «коробка»): кеды есть всегда; чужие и неизвестные id игнорируются. */
-export function bootPairs(bought: readonly string[]): BootPair[] {
-  const have: BootId[] = ['basic', ...(['yard', 'box'] as const).filter((id) => bought.includes(`boots-${id}`))];
-  const best = have[have.length - 1];
-  return have.map((id) => ({ id, worn: id === best }));
+/**
+ * Пары бутс по порядку (кеды → «дворовые» → «коробка» → кубковая): кеды есть всегда; чужие и неизвестные id игнорируются.
+ * `boots` — `album.boots`: чужой, неизвестный или несобранный id (`cup` без титула) — как `null`, без падения (К.: «Края»).
+ */
+export function bootPairs(bought: readonly string[], boots: unknown = null, cup = false): BootPair[] {
+  const bags: BootId[] = ['basic', ...(['yard', 'box'] as const).filter((id) => bought.includes(`boots-${id}`))];
+  const have: BootId[] = cup ? [...bags, 'cup'] : bags;
+  const pick = have.find((id) => id === boots) ?? bags[bags.length - 1];
+  return have.map((id) => ({ id, worn: id === pick }));
+}
+
+/** Надетая пара одним id: Дом, Раздевалка и поле берут её отсюда (граф вещей «бутсы», Г.34). */
+export const wornBoots = (bought: readonly string[], boots: unknown = null, cup = false): BootId => (bootPairs(bought, boots, cup).find((b) => b.worn) ?? { id: 'basic' }).id;
+
+/** Кубковая пара — «За Кубок двора»: своя только при золотом титуле (068-Р23); одно место для Дома, Раздевалки и поля. */
+export const ownsCupBoots = (cup: { title: 'gold' | 'silver' | null } | undefined): boolean => cup?.title === 'gold';
+
+/** Надетая пара по разделам сохранения (нет раздела — как пустой): три читателя — Дом, поле (предзагрузка), Раздевалка (071-Р40). */
+export const wornBootsOf = (shop: { bought: readonly string[] } | undefined, album: { boots?: unknown } | undefined, cup: { title: 'gold' | 'silver' | null } | undefined): BootId =>
+  wornBoots(shop?.bought ?? [], album?.boots ?? null, ownsCupBoots(cup));
+
+/**
+ * «Надеть» пару: нет такой среди своих — отказ; явный выбор пишется всегда, кроме повтора (`album.boots === id`) — он не пишет, поэтому
+ * выбор ребёнка переживает покупку новой пары; пока не выбирал (`null`) — лучшая купленная (071-Р43).
+ */
+export function lockerWearBoots(album: Album, bought: readonly string[], cup: boolean, id: BootId): { ok: boolean; album: Album; changed: boolean } {
+  if (!bootPairs(bought, album.boots, cup).some((b) => b.id === id)) return { ok: false, album, changed: false };
+  return album.boots === id ? { ok: true, album, changed: false } : { ok: true, album: { ...album, boots: id }, changed: true };
 }
 
 /** Соседняя форма в «Рассмотреть» по кругу (← →): `dir` −1 или +1; формы нет в списке — первая; список пуст — `null`. */

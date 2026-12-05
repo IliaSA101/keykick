@@ -7,18 +7,24 @@ import { computed } from 'vue';
 import HomeScene from '../../components/home/HomeScene.vue';
 import { K, offOf } from '../../components/home/geometry';
 import type { Scene } from '../../app/home/scene';
+import type { ClubKit } from '../../engine/club/section';
 import type { EnterFrame } from '../../engine/path';
 import type { HomeInput } from '../../engine/home';
 import type { HomeView } from '../../engine/home/view';
 
-const props = defineProps<{ view: HomeView; input: HomeInput; scene: Scene; width: number; hue: number | null; frame: EnterFrame; move: boolean; fade: number }>();
+const props = defineProps<{ view: HomeView; input: HomeInput; scene: Scene; width: number; kit: ClubKit | null; frame: EnterFrame; move: boolean; fade: number }>();
 const IMG_W = 1920 * K;
 /** Сдвиг слоя в px: левый верх картинки Дома стоит на `dx`, `dy` долях кадра; масштаб — от угла сцены, поэтому поправка `off·(1−s)`. */
 const style = computed(() => {
-  if (!props.move) return { opacity: props.fade };
-  const { scale: s, dx, dy, opacity } = props.frame.home;
+  if (!props.move) return { opacity: props.fade, WebkitMask: 'none', mask: 'none' };
+  const { scale: s, dx, dy, opacity, soft } = props.frame.home;
   const off = offOf(props.width);
-  return { transform: `translate(${off * (1 - s) + dx * IMG_W}px, ${dy * 640}px) scale(${s})`, opacity };
+  const base = { transform: `translate(${off * (1 - s) + dx * IMG_W}px, ${dy * 640}px) scale(${s})`, opacity };
+  if (soft.x === 0 && soft.y === 0) return { ...base, WebkitMask: 'none', mask: 'none' };
+  const x = `${soft.x}%`;
+  const y = `${soft.y}%`;
+  const mask = `linear-gradient(90deg, transparent, #000 ${x}, #000 calc(100% - ${x}), transparent), linear-gradient(transparent, #000 ${y}, #000 calc(100% - ${y}), transparent)`;
+  return { ...base, WebkitMask: mask, WebkitMaskComposite: 'source-in', mask, maskComposite: 'intersect' };
 });
 </script>
 
@@ -35,7 +41,7 @@ const style = computed(() => {
       :grow="false"
       prev-base=""
       :peek="false"
-      :hue="hue"
+      :kit="kit"
     />
   </div>
 </template>

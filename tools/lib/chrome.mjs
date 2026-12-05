@@ -1,7 +1,8 @@
 // Общее для оснастки проверки: системный Chrome и порты стендов.
 // Браузер не качаем: Playwright берёт установленный Chrome (channel: 'chrome').
-import { spawn } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { chromium } from '@playwright/test'
+import { spawnBin } from './exec.mjs'
 
 /** Порты стендов оснастки (5174 — владельца, 5175+ — оркестратора). */
 export const PORTS = { e2e: 5290, shots: 5291, smoke: 5292 }
@@ -19,10 +20,14 @@ export async function launchChrome() {
 export async function startVite(port) {
   const url = `http://localhost:${port}/keykick/`
   if (await answers(url)) throw new Error(`порт ${port} занят`)
-  // Своя группа процессов: npx запускает vite внуком, и без группы SIGTERM оставлял сервер жить после выхода.
-  const child = spawn('npx', ['vite', '--port', String(port), '--strictPort'], { stdio: 'ignore', detached: true })
+  // Своя группа процессов: прямой запуск vite.js на Node без npx/cmd, stop() гасит дерево процессов на Linux и Windows.
+  const child = spawnBin('vite', ['--port', String(port), '--strictPort'], { stdio: 'ignore', detached: process.platform !== 'win32' })
   const stop = () => {
     if (child.exitCode !== null) return
+    if (process.platform === 'win32') {
+      spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+      return
+    }
     try {
       process.kill(-child.pid, 'SIGTERM')
     } catch {

@@ -1,0 +1,179 @@
+{
+ "promises": {
+  "start.lost.lead": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "start.lost.checked": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "start.coach.lead": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "parent.file.notInFile": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "parent.file.overLimit": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "parent.players.limit": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "parent.players.stuck.keep": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "phone.lead": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "home.starsWhere": {
+   "test": "tests/home/rules.test.ts › К5: подсказка золота совпадает с макетом"
+  },
+  "home.lockMatches": {
+   "test": "tests/home/rules.test.ts › К5: таблички зданий — замки, подписи, метки"
+  },
+  "home.lockNext": {
+   "test": "tests/home/rules.test.ts › К5: таблички зданий — замки, подписи, метки"
+  },
+  "home.peek.where": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "shell.buildingHint": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "frame.notice.busyHint": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "kit.sheet.pauseNote": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "system.updated.lead": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "match.pause.note": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "match.quit.lead": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "path.tipAfter": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "club.swap.lead": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "coach.start.lead": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "coach.start.leadFresh": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "coach.play.leave": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "coach.panel.spent": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "cup.screen.colAfter": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "story.paper.headSilver": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "story.paper.notes.final.b": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "day.coach.advice1": {
+   "test": "tests/day/rhythm.test.ts › 068-Т8-К4: тексты — совет дней 1–4"
+  },
+  "day.strip.tomorrowEnd": {
+   "test": "tests/day/rhythm.test.ts › 068-Т8-К4: тексты — совет дней 1–4"
+  },
+  "shop.allText": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "shop.confirm.lead": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "shop.confirm.where": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "album.view.empty": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "album.playersView.comes": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "school.kicks.sub": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "learn.side.escLine": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "base.funHead.spent": {
+   "test": "tests/base/open.test.ts › Ловит: 3-я игра на интерес за день закрыта"
+  },
+  "base.wait.tomorrow": {
+   "test": "tests/base/open.test.ts › Ловит: 3-я игра на интерес за день закрыта"
+  },
+  "base.keepy.spent": {
+   "test": "tests/base/open.test.ts › Ловит: 3-я игра на интерес за день закрыта"
+  },
+  "base.lock.lesson": {
+   "test": "tests/base/open.test.ts › Ловит: веха — урок пройден"
+  },
+  "base.lock.cup": {
+   "test": "tests/base/open.test.ts › Ловит: веха — урок пройден"
+  },
+  "base.learnLine.closed": {
+   "test": "tests/base/open.test.ts › Ловит: веха — урок пройден"
+  },
+  "base.keepy.exit": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "base.memo.lead": {
+   "test": null,
+   "why": "Д1.7"
+  },
+  "parent.keys.none": {
+   "test": "tests/coach/minute.test.ts › К3: редкая клавиша хуже частой по точности — первая; 49 нажатий и без промахов не берутся; ≤ n"
+  },
+  "parent.time.late": {
+   "test": "tests/day/rhythm.test.ts › К13 дельты идут в свою категорию, часы 21+ дают late, записи сортируются и ограничены 14"
+  },
+  "parent.manage.restartTail": {
+   "test": "tests/parent/import.test.ts › copySnapshot → plan → apply: файл только игрока копии, made/from снаружи, восстановление обычным путём"
+  }
+ },
+ "names": {}
+}

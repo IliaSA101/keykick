@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { courseLessons, dictionary, keymap } from '../course/yard';
 import { createRandom, randomInt } from '../../src/engine/random';
-import { idleMatch, replay, replayWithEffects, snapshotRules, starsOf, step } from '../../src/engine/match';
+import { attackRules, customSettings, idleMatch, methodSettings, replay, replayWithEffects, snapshotRules, starsOf, step } from '../../src/engine/match';
 import type { Effect, KeyEvent, MatchEvent, MatchRules, MatchState, Outcome, PenaltyAnswer, RunningMatch, StartEvent } from '../../src/engine/match';
 import { expectedHit } from '../../src/engine/typing/typing';
 import type { CourseLesson } from '../../src/engine/plan/lesson';
@@ -130,6 +130,31 @@ describe('К27: исход атаки по ошибкам', () => {
     expect(outcomeFor(2, { goalMax: 2, concedeMin: 1 })).toBe('goal');
   });
 
+  it('К13 (071-Т65-Р2) значение из сохранения и умолчание — через snapshotRules: 0/3, у Миши 1/4', () => {
+    // Ловит: отсутствующий раздел даёт NaN или методику вместо прежнего 0/3; custom попадает в правила движка лишним полем.
+    expect(attackRules()).toEqual({ goalMax: 0, concedeMin: 3, breakMs: 5000 });
+    expect(attackRules({ goalMax: 1, concedeMin: 4, custom: true })).toEqual({ goalMax: 1, concedeMin: 4, breakMs: 5000 });
+  });
+
+  it('К13 (071-Т65-Р2) «По методике» берёт g/c урока: урок 17 — 1/6 и custom:false', () => {
+    // Ловит: сброс возвращает всегда 0/3 вместо порогов выбранного урока или оставляет признак ручной настройки.
+    const lesson17 = courseLessons.find((l) => l.n === 17)!;
+    expect({ g: lesson17.g, c: lesson17.c }).toEqual({ g: 1, c: 6 });
+    expect(methodSettings(lesson17)).toEqual({ goalMax: 1, concedeMin: 6, custom: false });
+  });
+
+  it('К13 (071-Т65-Р2) ручная ступень ограничена 0…3 и 1…6, c строго больше g; входы не мутируются', () => {
+    // Ловит: ручная правка не ставит custom, выводит c за 6, допускает пересечение порогов или перезаписывает объект настроек родителя.
+    const current = { goalMax: 0, concedeMin: 3, custom: false };
+    const patch = { goalMax: 1, concedeMin: 4 };
+    expect(customSettings(current, patch)).toEqual({ goalMax: 1, concedeMin: 4, custom: true });
+    expect(current).toEqual({ goalMax: 0, concedeMin: 3, custom: false });
+    expect(patch).toEqual({ goalMax: 1, concedeMin: 4 });
+    expect(customSettings(current, { goalMax: 3 })).toEqual({ goalMax: 3, concedeMin: 4, custom: true });
+    expect(customSettings(current, { goalMax: 9, concedeMin: 99 })).toEqual({ goalMax: 3, concedeMin: 6, custom: true });
+    expect(customSettings(current, { goalMax: -2, concedeMin: -4 })).toEqual({ goalMax: 0, concedeMin: 1, custom: true });
+  });
+
   it('К27: ошибки считаются по всей атаке (все её строки), а не по последней строке', () => {
     // Ловит: счёт ошибок только последней строки многострочной атаки.
     const lesson = courseLessons.find((l) => planLesson(l, dictionary, keymap, 7).some((x) => x.phase === 'half1' && x.rows.length > 1))!;
@@ -202,6 +227,22 @@ describe('К27: исход атаки по ошибкам', () => {
     expect(s.phase).toBe('half2');
     expect(s.plan[s.at]).toMatchObject({ phase: 'half2', index: 0 });
     expect(s.typing?.pos).toBe(0);
+  });
+
+  it('4.14: ранний указатель начинает второй тайм, а ранний Enter остаётся под защитой; повтор холостой', () => {
+    // Ловит: задержка breakMs, предназначенная Enter из печати, отбрасывает обычный клик или касание.
+    const b = atHalf1({ breakMs: 3000 });
+    for (let i = 0; i < N; i++) b.play(0);
+    const at = running(b.state).breakAt!;
+    b.feed({ type: 'half2', t: at + 2999 });
+    expect(running(b.state).phase).toBe('break');
+    b.feed({ type: 'half2', t: at + 3000, repeat: true });
+    expect(running(b.state).phase).toBe('break');
+    b.feed({ type: 'half2', t: at + 2999, source: 'pointer' });
+    expect(running(b.state).phase).toBe('half2');
+    const once = b.state;
+    b.feed({ type: 'half2', t: at + 3000, source: 'pointer' });
+    expect(b.state).toBe(once);
   });
 
   it('К27: ничья после 2-го тайма — доп. время: одна атака; гол — победа', () => {

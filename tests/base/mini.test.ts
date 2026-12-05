@@ -1,6 +1,6 @@
 // Мини-футбол на экране (067 Т21): app/base/mini. Отдельный файл: finish.test.ts упёрся в 600 строк.
 import { describe, expect, it } from 'vitest';
-import { clockAt, finishMini, freezeClock, freshClock, GOAL_PAUSE_MS, lineupOf, matchLeft, matchLength, miniChar, miniEvent, miniRanks, miniResult, pauseOf, scoreMini, startMatch, tacticKey, tacticsOf } from '../../src/app/base/mini';
+import { clockAt, finishMini, freezeClock, freshClock, GOAL_PAUSE_MS, lineupOf, matchLeft, matchLength, miniChar, miniEvent, miniRanks, miniResult, pauseOf, scoreMini, startMatch, tacticFlash, tacticKey, tacticsOf } from '../../src/app/base/mini';
 import { startMini, teamSize, type MiniState } from '../../src/engine/base/games/mini';
 import { baseDef, type Base } from '../../src/engine/base/section';
 import { schoolDef, type Tour } from '../../src/engine/school/section';
@@ -40,6 +40,20 @@ describe('Т21 · Мини-футбол на экране (app/base/mini)', () =
     expect(miniEvent(s, { ...s, steals: 1 })).toBe('steal');
     expect(miniEvent(s, { ...s, shots: 1 })).toBe('saved');
     expect(miniEvent(s, { ...s, holder: 1, passes: 1 })).toBeNull();
+  });
+  it('Р285/Р289 вспышка тактики: Фланг вспыхивает на переходе prepared, остальные — на своём событии; повтор и чужие события — без вспышки', () => {
+    const press = state({ tactic: 'press', steals: 2 });
+    expect(tacticFlash(press, { ...press, steals: 3 })).toBe('press');
+    expect(tacticFlash(press, { ...press, steals: 3, them: 1 })).toBeNull();
+    const short = state({ tactic: 'short', foeAt: 45000 });
+    expect(tacticFlash(short, { ...short, foeAt: 90000 })).toBe('short');
+    const counter = state({ tactic: 'counter', holder: 0, passes: 0 });
+    expect(tacticFlash(counter, { ...counter, holder: 1, passes: 1, steals: 1 })).toBe('counter');
+    expect(tacticFlash(counter, { ...counter, holder: 1, passes: 1 })).toBeNull();
+    const wing = state({ tactic: 'wing', prepared: false });
+    expect(tacticFlash(wing, { ...wing, prepared: true })).toBe('wing');
+    expect(tacticFlash(wing, { ...wing, us: 1 })).toBeNull();
+    expect(tacticFlash({ ...wing, prepared: true }, { ...wing, prepared: true, holder: 1 })).toBeNull();
   });
   it('К21 pauseOf (067-Р52): часы стоят только на гол — наш или соперника', () => {
     expect(pauseOf('goal')).toBe(GOAL_PAUSE_MS);

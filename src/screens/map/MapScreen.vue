@@ -1,17 +1,18 @@
 <script setup lang="ts">
 /**
  * Карта Двора (065 Т8, спека 048/054): состояние и входы. Поле — `MapBoard`, правила и переходы — `engine/map`, строки — `ru.map`.
- * Управление (054): ← → дворы, ↑ ↓ уроки (окно уроков открывается само), Enter — переезд (автобус и плашка «Едем…», Э2.08),
- * второй Enter — на матч; Esc — закрыть окно, потом на Дом; в переезде Esc — сразу на Дом (`travelKey`, 065-Р170).
- * `?travel=1` — открыть сразу в переезде (вход с Дома «На матч», 012-Р39). Наведение — подсказка, выбор — клик или стрелки (054-Р1). Колёсика нет (063-Р28, К4).
+ * Управление (054): ← → дворы, ↑ ↓ уроки (окно уроков открывается само), Enter или «▶ играть» в окне — одно нажатие: езда
+ * (автобус и плашка «Едем…», Э2.08) и сразу матч (`travelKey`, 065-Р188); в езде Esc — остаться на Карте, любая клавиша — в матч;
+ * Esc вне езды — закрыть окно, потом на Дом. «Наш двор» — на Дом (068-Р108).
+ * `?travel=1` — открыть сразу в езде (вход с Дома «На матч», 012-Р39) и убрать метку из адреса: F5 — Карта без езды. Наведение — подсказка, выбор — клик или стрелки (054-Р1). Колёсика нет (063-Р28, К4).
  * Выбранный урок уходит в матч через `?lesson=<id>`; без выбора — текущий (`course:ru.current`).
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { PREVIEW_KIT } from '../../app/home/preview';
-import { dreamText, fill } from '../../app/home/texts';
-import { clubCardOf } from '../../app/club/cardData';
-import { sheetOf, windowOf, type MapWindow } from '../../app/map/windows';
+import { fill } from '../../app/home/texts';
+import { useHead } from '../../app/head/useHead';
+import { windowOf, type HeadWindow } from '../../app/head/windows';
 import { useNav } from '../../app/nav/useNav';
 import { stageScale } from '../../components/shell/stageScale';
 import KeyButton from '../../components/kit/KeyButton.vue';
@@ -20,51 +21,44 @@ import EventPlate from '../../components/panel/EventPlate.vue';
 import CoachBubble from '../../components/panel/CoachBubble.vue';
 import GoCard from '../../components/panel/GoCard.vue';
 import PickCard from '../../components/panel/PickCard.vue';
-import { homeView } from '../../engine/home';
-import { enterLesson, mapView, navigate, pickYard, travelKey, travelOf, type MapKey, type MapSel, type TravelPhase } from '../../engine/map';
+import { easeRideBack, enterLesson, mapView, navigate, pickLesson, pickYard, rideMs, STAND_SHARE, travelKey, travelOf, type MapKey, type MapSel, type TravelPhase, type TravelPress } from '../../engine/map';
 import { ru } from '../../i18n/ru';
 import { yardAt } from './geometry';
-import ClubCardWindow from './ClubCardWindow.vue';
-import LeagueSheet from './LeagueSheet.vue';
+import { offOf as yardOffOf } from '../../components/home/yardGeometry';
 import MapBoard from './MapBoard.vue';
 import YardLegend from './YardLegend.vue';
 import { useMapInput } from './useMapInput';
+import type { PickRow } from '../../components/panel/pickRow';
 
 const t = ru.map;
-/** Строка окна уроков — по форме `PickRow` компонента `PickCard` (тип из .vue линтер не видит). */
-interface PickRow {
-  name: string;
-  sub: string;
-  stars: string;
-  state: 'done' | 'ring' | 'cur';
-  sel?: boolean;
-  tag?: string;
-  mode?: string;
-  today?: string;
-  play?: string;
-}
 const router = useRouter();
 const nav = useNav();
 const route = useRoute();
-const { session, stand, pack, player, home, map, club, lessonId, lessonName, data } = useMapInput();
-/** Окно поверх Карты (068-Р17): «Лист лиги» или «Карточка клуба»; живёт в адресе `?win=`, стенд кадра ставит его сам. Пока открыто — ввод Карты молчит. */
-const mapWin = computed<MapWindow | null>(() => windowOf(stand?.win ?? route.query.win));
-function closeWin(): void {
-  void router.replace({ path: '/map', query: { ...route.query, win: undefined } });
-}
+const { session, stand, pack, player, home, map, club, lessonId, lessonName } = useMapInput();
+/** Окно оболочки поверх Карты (`HeadWindows`: «Лист лиги» или «Клуб»); живёт в адресе `?win=`, стенд кадра ставит его сам. Пока открыто — ввод Карты молчит. */
+const mapWin = computed<HeadWindow | null>(() => windowOf(stand?.win ?? route.query.win));
 
 const win = ref({ w: globalThis.innerWidth, h: globalThis.innerHeight });
 const onResize = (): void => void (win.value = { w: globalThis.innerWidth, h: globalThis.innerHeight });
 const W = computed(() => stageScale(win.value.w, win.value.h).width);
+/** Край основной картинки Двора: только на широком окне панели сдвигаются из боковых полос. */
+const sceneInset = computed(() => Math.max(0, yardOffOf(W.value)));
 
 const sel = ref<MapSel | undefined>(undefined);
 const opened = ref(false);
-const hover = ref<number | null>(null);
+const hover = ref<number | null>(stand?.hover ?? null);
 const going = ref(false);
-/** Переезд идёт: автобус на пути, вместо карточки «На матч» — плашка «Едем…» (Э2.08). Вход — Enter на Карте, `?travel=1` или стенд кадра. */
-const phase = ref<TravelPhase>(stand?.travel === true || route.query.travel === '1' ? 'travel' : 'idle');
+/** Езда идёт: автобус на пути, вместо карточки «На матч» — плашка «Едем…» (Э2.08). Вход — Enter на Карте, `?travel=1` или стенд кадра. */
+const fromHome = route.query.travel === '1';
+const phase = ref<TravelPhase>(stand?.travel === true || fromHome ? 'ride' : 'idle');
+/** «Меньше движения» (ТЗ-1.4): езды нет — Enter ведёт в матч сразу. */
+const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+// F5 в езде — Карта без езды: метка входа живёт один показ
+if (fromHome) void router.replace({ path: route.path, query: { ...route.query, travel: undefined } });
 
 const view = computed(() => (map.value ? mapView(map.value, sel.value) : null));
+/** Открытие — отдельное состояние Карты, а не следствие near-узла: обычный кадр той же ступени его не повторяет. */
+const opening = computed(() => (stand?.open === true ? view.value?.nodes.find((n) => n.state === 'near') ?? null : null));
 // стенд кадра (065-Р187): двор выбран и окно уроков открыто с первого кадра — один раз, когда вход собрался
 const standPick = stand?.pick;
 let standDone = standPick === undefined;
@@ -78,22 +72,38 @@ watch(
   },
   { immediate: true },
 );
-const hv = computed(() => (home.value ? homeView(home.value) : null));
-const sheet = computed(() => (mapWin.value === 'sheet' && home.value && hv.value ? sheetOf(data, home.value.cur, hv.value.stars) : null));
-const clubData = computed(() => (mapWin.value === 'club' ? clubCardOf(data, stand?.hardKeys) : null));
+const headData = useHead(home);
+const hv = computed(() => headData.value?.view ?? null);
 /** Итог пройденного двора в шапке окна уроков: «на ★★★: k из n уроков» (ТЗ-1.4). */
 const pickSum = computed(() => {
   const node = view.value?.nodes[(view.value?.sel.stage ?? 1) - 1];
   return node?.passed ? fill(t.pickSum, { stars: '★★★', k: node.full, n: node.lessons.length, unit: ru.path.lessonForms.many }) : '';
 });
-const head = computed(() => (hv.value ? dreamText(hv.value) : null));
 const canPlay = computed(() => session.status.value === 'ok' && !going.value);
 const trip = computed(() => (view.value ? travelOf(view.value.selLesson.n) : null));
-const busOn = computed(() => (phase.value === 'travel' && trip.value ? { stage: trip.value.stage, bus: trip.value.bus } : null));
+/** Одна длительность для автобуса, кадров и таймера. Стенд стоит на доле полного маршрута даже при «меньше движения». */
+const rideDuration = computed(() => rideMs(stand?.travel === true ? false : reduced, trip.value?.stage ?? 1));
+/** Сколько мс автобус уже едет: часы кадров ведёт `rideTick`; кадр стенда стоит на доле пути Э2.08 (60 % в гости, 35 % к нам). */
+const rideT = ref(0);
+const busOn = computed(() => {
+  if (phase.value === 'idle' || !trip.value) return null;
+  // кадр стенда снимают и при «меньше движения»: автобус на нём стоит на своей доле пути, а не у двора
+  const frame = stand?.travel === true;
+  const ms = rideDuration.value;
+  const t = frame ? easeRideBack(STAND_SHARE[trip.value.bus]) * ms : rideT.value;
+  return { stage: trip.value.stage, bus: trip.value.bus, t, ms };
+});
 const tripWho = computed(() => (trip.value ? fill(t.travelWho, { street: trip.value.street }) : ''));
 const tripLesson = computed(() => (view.value ? fill(t.travelLesson, { n: view.value.selLesson.n, name: lessonName(view.value.selLesson.n) }) : ''));
 const coach = computed(() => (home.value?.day === 1 && home.value.cur === 1 ? t.coachDay1 : ''));
 const coachOpen = ref(true);
+/** Щелчок по портрету тренера: реплика о карте снова, и когда день 1 уже прошёл (Г.43). */
+const coachAsk = ref(false);
+function coachClose(): void {
+  coachOpen.value = false;
+  coachAsk.value = false;
+}
+const coachShown = computed(() => (coachOpen.value ? coach.value || (coachAsk.value ? t.coachAgain : '') : ''));
 
 const stars = (k: number): string => (k ? '★'.repeat(k) + '☆'.repeat(3 - k) : '');
 const rows = computed<PickRow[]>(() => {
@@ -102,6 +112,7 @@ const rows = computed<PickRow[]>(() => {
   return v.nodes[v.sel.stage - 1]!.lessons
     .filter((l) => l.reach)
     .map((l): PickRow => ({
+      n: l.n,
       name: fill(t.lesson, { n: l.n, name: lessonName(l.n) }),
       sub: l.away ? t.away : t.home,
       stars: stars(l.stars),
@@ -130,21 +141,43 @@ const goCup = computed(() => {
 });
 
 function onPick(stage: number): void {
-  if (!map.value || !view.value || phase.value === 'travel') return;
+  if (!map.value || !view.value || phase.value !== 'idle') return;
   sel.value = pickYard(map.value, view.value.sel, stage);
   opened.value = true;
 }
+/** Выбор по щелчку на строку урока в окне двора (Г.48): то же, что ↑ ↓. */
+function onPickLesson(n: number): void {
+  if (!map.value || !view.value || phase.value !== 'idle') return;
+  sel.value = pickLesson(map.value, view.value.sel, n);
+}
+let rideTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
+let rideFrame: number | undefined;
+const rideStop = (): void => {
+  globalThis.clearTimeout(rideTimer);
+  rideTimer = undefined;
+  if (rideFrame !== undefined) globalThis.cancelAnimationFrame(rideFrame);
+  rideFrame = undefined;
+};
+/** Часы езды: кадр за кадром до конца езды. Вкладка в фоне — кадры стоят, а таймер матча идёт: по возврату сразу матч, не повтор езды (071 Т5). */
+function rideTick(from: number): void {
+  rideFrame = globalThis.requestAnimationFrame((now) => {
+    rideT.value = Math.max(0, now - from);
+    if (phase.value === 'ride' && rideT.value < rideDuration.value) rideTick(from);
+    else rideFrame = undefined;
+  });
+}
 /**
- * Enter и кнопка: на Карте — показать переезд, в переезде — в матч с выбранным уроком. Холостой Enter (урок недоступен, чужая
- * вкладка, повтор после перехода) ничего не делает (К1, К3).
+ * Нажатие в езде и вне её (`travelKey`): Enter, «На матч» и «▶ играть» — вход, Esc — остаться, `end` — таймер езды. Холостое
+ * (урок недоступен, чужая вкладка, повтор после перехода) ничего не делает (К1, К3): двойной Enter — один матч.
  */
-function go(): void {
+function press(k: TravelPress): void {
   if (!map.value || !view.value || !canPlay.value) return;
   const n = enterLesson(map.value, view.value.sel);
   const id = n === null ? undefined : lessonId(n);
   if (id === undefined) return;
-  const step = travelKey(phase.value, 'enter');
+  const step = travelKey(phase.value, k, reduced);
   phase.value = step.phase;
+  if (step.phase !== 'ride') rideStop();
   if (step.go !== 'match') {
     opened.value = false;
     return;
@@ -152,15 +185,29 @@ function go(): void {
   going.value = true;
   void router.push({ path: '/match', query: { lesson: id } });
 }
+const go = (): void => press('enter');
+// таймер езды: со входа «На матч» (`?travel=1`) идёт, когда Карта собрана; на стенде кадра езда стоит
+watch([phase, view], ([p, v]) => {
+  if (p !== 'ride' || !v || stand?.travel === true || rideTimer !== undefined) return;
+  rideT.value = 0;
+  rideTick(globalThis.performance.now());
+  rideTimer = globalThis.setTimeout(() => {
+    rideTimer = undefined;
+    press('end');
+    if (phase.value === 'ride') phase.value = 'idle'; // вход не вышел (чужая вкладка, нет урока): езды без матча не оставляем
+  }, rideDuration.value);
+}, { immediate: true });
+/** Клавиши, которые не «любая клавиша» езды: модификаторы и Tab (фокус кнопок). */
+const NOT_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab']);
 const ARROWS: Record<string, MapKey> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 function key(e: KeyboardEvent): void {
   if (mapWin.value) return; // окно держит Esc, Tab и Enter само (KitModal)
   const arrow = ARROWS[e.key];
   if (going.value) return;
-  if (phase.value === 'travel') {
-    // в переезде стрелок нет: выбор уже сделан; Esc — назад, на Дом (строка плашки)
-    if (e.key === 'Escape' && travelKey(phase.value, 'escape').go === 'home') nav.send({ t: 'esc' });
-    else if (e.key === 'Enter' && !e.repeat && !(e.target instanceof HTMLButtonElement)) go();
+  if (phase.value === 'ride') {
+    // в езде стрелок нет: выбор уже сделан; Esc — остаться, любая другая клавиша (не повтор, не Shift/Tab) — в матч (065-Р188)
+    if (e.repeat || NOT_KEYS.has(e.key) || (e.key === 'Enter' && e.target instanceof HTMLButtonElement)) return;
+    press(e.key === 'Escape' ? 'escape' : 'other');
     return;
   }
   if (arrow !== undefined && map.value && view.value) {
@@ -169,7 +216,7 @@ function key(e: KeyboardEvent): void {
     opened.value = true;
   } else if (e.key === 'Escape') {
     if (opened.value) opened.value = false;
-    else if (coachOpen.value && coach.value) coachOpen.value = false;
+    else if (coachShown.value) coachClose();
     else nav.send({ t: 'esc' });
   } else if (e.key === 'Enter' && !e.repeat && !(e.target instanceof HTMLButtonElement)) go();
 }
@@ -178,6 +225,7 @@ onMounted(() => {
   globalThis.addEventListener('resize', onResize);
 });
 onUnmounted(() => {
+  rideStop();
   globalThis.removeEventListener('keydown', key);
   globalThis.removeEventListener('resize', onResize);
 });
@@ -185,7 +233,7 @@ onUnmounted(() => {
 
 <template>
   <main
-    v-if="view && home && hv && head"
+    v-if="view && home && hv"
     class="mapscreen"
   >
     <MapBoard
@@ -197,23 +245,19 @@ onUnmounted(() => {
       :festive="home.festive === true"
       :kit-body="club.kit?.body ?? PREVIEW_KIT.body"
       :hover="hover"
+      :opening="opening?.stage ?? null"
       :travel="busOn"
       :hide-here="opened || mapWin !== null"
       @pick="onPick"
       @hover="hover = $event"
+      @home="nav.send({ t: 'menu', item: 'home' })"
     />
 
     <ScreenHead
       :title="t.title"
-      :city="club.city || t.defaultCity"
-      :stars="`${hv.stars.n}/${hv.stars.of}`"
-      :fans="hv.fans.n"
-      :coins="hv.coins"
-      :dream-text="head.text"
-      :dream-pct="head.pct"
-      :chips="[t.leagueSheet]"
-      :open="mapWin === 'sheet' ? t.leagueSheet : undefined"
-      @chip="router.push({ path: '/map', query: { ...route.query, win: 'sheet' } })"
+      :input="home"
+      :style="{ left: `${16 + sceneInset}px`, right: `${16 + sceneInset}px` }"
+      league
     />
 
     <PickCard
@@ -226,18 +270,29 @@ onUnmounted(() => {
       :hint="t.pickHint"
       :sum="pickSum"
       @close="opened = false"
+      @pick="onPickLesson"
+      @play="go"
     />
 
     <CoachBubble
-      :style="{ position: 'absolute', zIndex: 3, left: '12px', bottom: '46px' }"
-      :text="coachOpen ? coach : ''"
+      :style="{ position: 'absolute', zIndex: 3, left: `${12 + sceneInset}px`, bottom: '46px' }"
+      :text="coachShown"
       :width="W > 1100 ? 430 : 400"
-      @close="coachOpen = false"
+      @close="coachClose"
+      @again="coachAsk = true; coachOpen = true"
     />
 
     <EventPlate
-      v-if="phase === 'travel' && trip"
-      :style="{ right: '12px', bottom: '12px', width: W > 1100 ? '375px' : '300px' }"
+      v-if="opening"
+      class="open-event"
+      :style="{ left: `${330 + sceneInset}px`, top: '96px', width: '420px' }"
+    >
+      {{ fill(t.openEvent, { street: opening.street }) }}
+    </EventPlate>
+
+    <EventPlate
+      v-if="phase !== 'idle' && trip"
+      :style="{ right: `${12 + sceneInset}px`, bottom: '12px', width: W > 1100 ? '375px' : '300px' }"
       :sub="t.travelBack"
     >
       <span class="gc-line">{{ trip.away ? t.travelAway : t.travelIncoming }} <b>{{ tripWho }}</b></span>
@@ -255,7 +310,7 @@ onUnmounted(() => {
     </EventPlate>
     <GoCard
       v-else-if="!opened"
-      :style="{ position: 'absolute', zIndex: 3, right: '12px', bottom: '12px', width: W > 1100 ? '360px' : '300px' }"
+      :style="{ position: 'absolute', zIndex: 3, right: `${12 + sceneInset}px`, bottom: '12px', width: W > 1100 ? '360px' : '300px' }"
       variant="map"
       :lead="home.festive === true ? ru.cup.champion.head : goLead"
       :lead2="home.festive === true ? t.festiveSub : goRival"
@@ -266,19 +321,9 @@ onUnmounted(() => {
       cup
       @go="go"
     />
-    <YardLegend v-if="opened && !mapWin" />
-    <LeagueSheet
-      v-if="sheet"
-      :sheet="sheet"
-      @close="closeWin"
-    />
-    <ClubCardWindow
-      v-if="clubData"
-      :card="clubData"
-      :name="club.name"
-      :city="club.city || t.defaultCity"
-      @close="closeWin"
-      @edit="router.push({ path: '/club', query: { edit: '1' } })"
+    <YardLegend
+      v-if="opened && !mapWin"
+      :style="{ left: `${68 + sceneInset}px` }"
     />
   </main>
   <main
@@ -316,6 +361,9 @@ onUnmounted(() => {
 }
 .pickwin {
   z-index: 5;
+}
+.open-event {
+  z-index: 4;
 }
 .wait {
   display: grid;

@@ -7,6 +7,7 @@ import type { StoryArtKey } from '../art/storyArt';
 import { fill } from '../home/texts';
 import { ru } from '../../i18n/ru';
 import { TEAMS, type GroupView } from '../../engine/cup';
+import { teamLabel } from '../cup/groupView';
 import type { ComicId } from '../../engine/story';
 
 const t = ru.story.comic;
@@ -41,7 +42,11 @@ export interface ComicWho { club: string; backName: string; backNumber: number; 
 
 /** Табло нашей группы: места по таблице модели, наша строка — по имени клуба. */
 export function groupBoard(g: GroupView, club: string): { head: string; rows: TableRow[] } {
-  const rows = g.rows.map((r, i): TableRow => ({ place: i + 1, name: r.team === 'our' ? club : (TEAMS.find((x) => x.id === r.team)?.name ?? r.team), pts: r.pts, our: r.team === 'our' }));
+  const rows = g.rows.map((r, i): TableRow => {
+    const team = TEAMS.find((x) => x.id === r.team);
+    // имя совпало с клубом — с улицей двора, иначе на табло две одинаковые строки (worklist 4.18)
+    return { place: i + 1, name: r.team === 'our' ? club : (team === undefined ? r.team : teamLabel(team, club)), pts: r.pts, our: r.team === 'our' };
+  });
   const ours = rows.find((r) => r.our)?.place ?? 0;
   return { head: fill(t.place, { club, place: ours }), rows };
 }

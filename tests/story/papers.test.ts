@@ -19,6 +19,7 @@ import { bestSpeedOf, paperInOf } from '../../src/app/story/paperIn';
 import { headWithoutClub, isLongClub, newsFoot, newsKey, nbText, photoKey } from '../../src/components/story/news';
 import { ENTER_DELAY } from '../../src/components/panel/focusCycle';
 import { emptyDay } from '../../src/engine/day/section';
+import { rivalName } from '../../src/app/home/texts';
 
 const none: Milestones = { first: false, group: false, semi: false, final: null };
 const out = (s: Story, cur: number, cup: Milestones, day: number): Story => releasePapers(s, { cur, cup, day });
@@ -207,6 +208,9 @@ describe('газета: вид выпуска (068 Т7)', () => {
     expect(v.head).toBe('Первый матч Кубка: «Прогресс» 2:1');
     expect(v.next).toBe('Дальше: урок 11 «урок-11»');
     expect(v.notes[1]![0]).toBe('Следующий матч — после урока 14');
+    const clash = paperView(paperFacts(3, { ...base, cup }), { ...opts, club: 'Гранит' });
+    expect(clash.notes[0]![1]).toContain(`«${rivalName('Строителей')}»`);
+    expect(clash.notes[0]![1]).not.toContain('Гранит (Строителей)');
   });
 
   it('К10: данных нет — заметка без числа; серебро выпуска 8 — свой заголовок и «Дальше: сыграть финал снова»', () => {
@@ -287,6 +291,42 @@ describe('числа выпуска фиксируются в день выхо�
     const legacy = paperView(paperFacts(1, { ...now, story: { ...emptyStory(), papers: { '1': { day: 3, shown: false } } } }), opts);
     expect(legacy.notes[0]![1]).toContain('31 матч');
     expect(numbersOf(now)).toEqual({ played: 31, goals: 70, fans: 9000, speed: 31, tasks: 0, tours: 0, title: false });
+  });
+
+  it('край worklist 4.10: выпуск 1 на уроке 13 хранит день выхода 3 и «Дальше: урок 6»', () => {
+    // Ловит: пересчёт старого выпуска по текущему прогрессу вместо снимка его вехи (050-Р33, story.md §2).
+    const released = releasePapers(emptyStory(), { cur: 6, cup: none, day: 3, facts: fx() });
+    const story = releasePapers(released, { cur: 13, cup: none, day: 5, facts: fx({ played: 12, goals: 30 }) });
+    const sections = {
+      story,
+      cup: emptyCup(),
+      school,
+      stadium: { fans: 9000, goals: 70 },
+      day: { ...emptyDay(), played: 12, days: 5 },
+      course: { current: 'ru.yard.eight-keys-words', lessons: {}, archive: {}, leaguesDone: {} },
+      seed: 1,
+    };
+    const home = newsViewOf(1, sections, opts);
+    expect(home).toMatchObject({ day: 3, next: 'Дальше: урок 6 «урок-6»' });
+    expect(home.notes[0]![1]).toContain('9 матчей и 20 голов');
+    const museum = newsViewOf(1, sections, opts, true);
+    expect(museum).toMatchObject({ day: 3, next: 'Из архива Музея клуба · все выпуски — там же' });
+    const late = releasePapers(emptyStory(), { cur: 13, cup: none, day: 3, facts: fx() });
+    expect(Object.keys(late.papers)).toEqual(['1', '2']);
+    const lateHome = newsViewOf(1, { ...sections, story: late }, opts);
+    expect(lateHome).toMatchObject({ day: 3, next: 'Дальше: урок 6 «урок-6»' });
+    expect(lateHome.notes[0]![1]).toContain('9 матчей и 20 голов');
+  });
+
+  it('К13 068-Т8в: новый снимок не считает повтор с медалью и нумерованный тур без медали; архивный снимок не меняется', () => {
+    const input: PaperIn = { ...now, school: { ...school, tours: [
+      { n: 1, kind: 'number', medal: 1, first: 3, day: '2026-11-19' },
+      { n: 1, kind: 'repeat', medal: 3, first: 4, day: '2026-11-19' },
+      { n: 2, kind: 'number', medal: 0, first: 1, day: '2026-11-19' },
+    ] } };
+    expect(numbersOf(input)).toMatchObject({ tours: 1, title: false });
+    const story = { ...emptyStory(), papers: { '1': { day: 3, shown: true, facts: fx({ tours: 7, title: true }) } } };
+    expect(paperFacts(1, { ...input, story })).toMatchObject({ medalTours: 7, title: true });
   });
 
   it('068-Т11-К1 (068-Р44): серебро выпуска 8 — в снимке «как вышел»: после выигранной переигровки архив остаётся серебряным', () => {
@@ -438,6 +478,7 @@ describe('комиксы Двора на Доме (068 Т7-3)', () => {
     const board = groupBoard(g, 'Прогресс');
     expect(board.rows.filter((r) => r.our).map((r) => r.name)).toEqual(['Прогресс']);
     expect(board.rows).toHaveLength(groupTable('C', 0, [], 1).length);
+    expect(groupBoard(g, 'Гранит').rows.find((r) => r.name === rivalName('Строителей'))).toBeDefined();
     expect(comicView('group', who).panels[0].table).toEqual(board);
     expect(comicView('group', { ...who, group: null }).panels[0].table).toBeUndefined();
   });

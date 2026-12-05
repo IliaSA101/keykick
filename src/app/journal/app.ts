@@ -6,7 +6,7 @@ import { APP_VERSION } from '../../engine/save/envelope';
 import { crash } from '../crash/boot';
 import { browserIdb, journalDbName } from '../save/storage';
 import { channelOf } from '../save/session';
-import { createJournal, lazyDb, openIdb, type Journal } from '.';
+import { createJournal, lazyDb, memoryDb, openIdb, type Journal } from '.';
 
 let shared: Journal | undefined;
 
@@ -18,4 +18,12 @@ export function matchJournal(): Journal {
     onFail: (err) => crash.note('journal', err),
   });
   return shared;
+}
+
+/**
+ * Журнал матчей в памяти вместо IndexedDB канала (069): стенд кадра `#/f/…` играет «понарошку», на диск ничего не пишет.
+ * Часы — снаружи (время кадра); зовут до открытия экрана кадра.
+ */
+export function useMemoryJournal(now: () => number): void {
+  shared = createJournal({ db: memoryDb(), now, onFail: (err) => crash.note('journal', err) });
 }

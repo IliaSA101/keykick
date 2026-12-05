@@ -3,6 +3,7 @@
  * рубрика «Знаток Двора», строка «Дальше». Чистая функция, без Vue. Нет данных (0 матчей, нет скорости, нет счёта) — заметка без числа.
  */
 import { fill } from '../home/texts';
+import { teamLabel } from '../cup/groupView';
 import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
 import type { PaperFacts } from './paperFacts';
@@ -54,7 +55,7 @@ function notesOf(f: PaperFacts, o: PaperOpts): [string, string][] {
       return [[N.cup.h, N.cup.b], [N.benches.h, N.benches.b + (f.fans > 0 ? fill(N.benches.tail, { fans: f.fans.toLocaleString('ru-RU') }) : '')]];
     case 3:
       return [
-        [fill(ru.map.pickTitle, { street: street(f.firstRival) }), fill(N.rival.b, { rival: f.firstRival?.name ?? '', where: f.firstHome ? ru.map.home : ru.map.away })],
+        [fill(ru.map.pickTitle, { street: street(f.firstRival) }), fill(N.rival.b, { rival: f.firstRival === null ? '' : teamLabel(f.firstRival, o.club), where: f.firstHome ? ru.map.home : ru.map.away })],
         [fill(N.nextMatch.h, { flag: f.flag ?? '' }), fill(N.nextMatch.b, { left: many((f.flag ?? 0) - lesson + 1, t.forms.lessons) })],
       ];
     case 4:

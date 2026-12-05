@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Ярлыки зданий и мест Дома (065 Т7, 048 §3): Школа, Раздевалка, База, Музей, ярлык места урока, дверь Района, «Стадион» с точками
+ * Ярлыки зданий и мест Дома (065 Т7, 048 §3; 071 Т6 — каждое открытое здание ведёт на свой экран, закрытое не нажимается): Школа, Раздевалка, База, Музей, ярлык места урока, дверь Района, «Стадион» с точками
  * ступеней, окно «что построят» и заглушка здания. Ничего не считает: ключи и числа — из `homeView`, строки — `app/home/texts.ts`.
  */
 import { computed } from 'vue';
@@ -13,14 +13,14 @@ import KeyButton from '../../components/kit/KeyButton.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
 import PlaceTag from '../../components/league/PlaceTag.vue';
 import StepDots from '../../components/league/StepDots.vue';
-import { paperFresh, placeX, regionSignShown, stageOf, standTop, type HomeInput, type HouseId } from '../../engine/home';
+import { paperFresh, placeX, regionSignShown, stageOf, standTop, standX, type HomeInput, type HouseId } from '../../engine/home';
 import type { HomeView } from '../../engine/home/view';
 import { ru } from '../../i18n/ru';
 import { isNarrowStage } from '../shell/stageScale';
 import { stepBoxOf, sxOf, syOf } from './geometry';
 
 const props = defineProps<{ view: HomeView; input: HomeInput; scene: Scene; width: number; peek: boolean; building: boolean; newStep: string | null; standOpen?: boolean }>();
-const emit = defineEmits<{ build: []; stand: []; closeBuilding: []; open: [house: HouseId] }>();
+const emit = defineEmits<{ stand: []; closeBuilding: []; open: [house: HouseId] }>();
 const t = ru.home;
 const base = import.meta.env.BASE_URL;
 
@@ -35,8 +35,10 @@ const showArch = computed(() => regionSignShown(props.input, props.view.main));
 const showStand = computed(() => (props.input.cur >= 31 || props.input.end) && !props.standOpen);
 /** Ярлык стенда: x по макету (0.69 кадра) в поле окна, верх — над главной карточкой при 96/96 (068-Р98). */
 const standPos = computed(() => {
-  const x = fit(sx(0.69 * 1920), t.stand, true);
-  return { x, y: standTop(syOf(0.72 * 1072), x, props.width, isNarrowStage(props.width), props.view.main.kind, { name: t.stand, go: true }) };
+  const narrow = isNarrowStage(props.width);
+  const tag = { name: t.stand, go: true };
+  const x = standX(sx(0.69 * 1920), props.width, narrow, props.view.main.kind, tag);
+  return { x, y: standTop(syOf(0.72 * 1072), x, props.width, narrow, props.view.main.kind, tag) };
 });
 
 /** «Что построят»: вырезка следующей основы по рамке заготовки, окно — над ней, хвост в её верх (048 §3, макет peekCard). */
@@ -64,7 +66,7 @@ const peekStyle = computed(() => ({ left: `${sx((box.value[0] + box.value[2]) / 
     :rows="houseText(view.houses[h]).rows"
     :mark="houseText(view.houses[h]).mark"
     :dot="h !== 'school'"
-    @click="h === 'museum' && !view.houses[h].lock ? emit('open', h) : emit('build')"
+    @click="emit('open', h)"
   >
     <template
       v-if="view.houses[h].lock"
@@ -91,7 +93,7 @@ const peekStyle = computed(() => ({ left: `${sx((box.value[0] + box.value[2]) / 
     :class="{ open: input.cur > 32 && input.region }"
     :style="{ left: `${sx(1277) + 64}px`, top: `${syOf(272) + 4}px` }"
   >
-    <b>{{ t.regionBuilding }}</b><span>{{ t.regionAnnounce }}</span>
+    <b>{{ input.region ? t.regionOpen : t.regionBuilding }}</b><span>{{ t.regionAnnounce }}</span>
   </div>
   <PlaceTag
     v-if="showStand"

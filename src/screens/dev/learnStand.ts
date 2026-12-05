@@ -10,7 +10,7 @@ import { learnCtxOf, type LearnFlow } from '../../app/learn/run';
 import { ARENA_ASPECT, beforeOf, stakeOf, type Miss } from '../../app/learn/view';
 import type { Learn } from '../../engine/learn/section';
 import type { Step } from '../../engine/learn/steps';
-import type { FrameFixture } from './frameSession';
+import type { FrameFixture } from '../frame/frameSession';
 
 export interface LearnStand {
   flow: LearnFlow;

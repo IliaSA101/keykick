@@ -5,9 +5,9 @@
  * Спереди или сзади (с именем и номером на спине, цвет надписи выбирает `shirtInk`). Основа грузится один раз на всё приложение.
  * Картинка берётся через `Image` и `createImageBitmap` без пересчёта цвета: слои без альфы, доли зон не должны сдвигаться.
  */
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { artUrl, type ArtKey } from '../../art/assets';
-import { bodyBox, paintKit, shirtInk, type BodyBox, type KitDeco, type KitLayers } from '../../engine/club/paint';
+import { bodyBox, canvasPixels, paintKit, shirtInk, type BodyBox, type KitDeco, type KitLayers } from '../../engine/club/paint';
 import { opaqueBox, outfitFor, paintZones, type OpaqueBox } from '../../engine/club/outfit';
 import type { ClubKit } from '../../engine/club/section';
 
@@ -62,8 +62,7 @@ const canvas = ref<HTMLCanvasElement | null>(null);
 let drawing = 0;
 const size = ref({ w: 640, h: 640 });
 
-function text(g: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, maxWidth: number): void {
-  const family = globalThis.getComputedStyle(g.canvas).fontFamily;
+function text(g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, s: string, x: number, y: number, size: number, maxWidth: number, family: string): void {
   let px = size;
   g.font = `900 ${px}px ${family}`;
   const w = g.measureText(s).width;
@@ -86,7 +85,16 @@ async function draw(): Promise<void> {
   const c = props.crop && frame ? { x: Math.round(frame.x * layers.width), y: Math.round(frame.y * layers.height), w: Math.round(frame.w * layers.width), h: Math.round(frame.h * layers.height) } : { x: 0, y: 0, w: layers.width, h: layers.height };
   size.value = { w: c.w, h: c.h };
   await nextTick();
-  const el = canvas.value;
+  let el = canvas.value;
+  if (!el || mine !== drawing) return;
+  const rect = el.getBoundingClientRect();
+  const target = canvasPixels(rect.width, rect.height, globalThis.devicePixelRatio);
+  if (!target) return;
+  if (size.value.w !== target.w || size.value.h !== target.h) {
+    size.value = target;
+    await nextTick();
+  }
+  el = canvas.value;
   const g = el?.getContext('2d');
   if (!el || !g || mine !== drawing) return;
   let rgba: Uint8ClampedArray<ArrayBuffer>;
@@ -96,28 +104,50 @@ async function draw(): Promise<void> {
     const shorts = view === 'shorts' || view === 'shortsHang';
     rgba = paintZones(layers, shorts ? [o.shorts.body, o.shorts.stripe, o.shorts.waist] : [o.socks.leg, o.socks.top, o.socks.foot]);
   }
-  g.putImageData(new ImageData(rgba, layers.width, layers.height), -c.x, -c.y, c.x, c.y, c.w, c.h);
+  // Слой и надписи остаются в исходных координатах; браузер один раз качественно уменьшает готовый предмет, а не CSS — уже выведенные крупные пиксели.
+  const source = new OffscreenCanvas(c.w, c.h);
+  const sg = source.getContext('2d');
+  if (!sg) return;
+  sg.putImageData(new ImageData(rgba, layers.width, layers.height), -c.x, -c.y, c.x, c.y, c.w, c.h);
   if (isShirt && props.back && box) {
-    g.setTransform(1, 0, 0, 1, -c.x, -c.y); // надпись в координатах слоя, холст обрезан
+    sg.setTransform(1, 0, 0, 1, -c.x, -c.y); // надпись в координатах слоя, холст обрезан
+    const family = globalThis.getComputedStyle(el).fontFamily;
     await el.ownerDocument.fonts.ready;
     if (mine !== drawing) return;
     const w = 1 / box.sx;
     const h = 1 / box.sy;
     const cx = box.x0 + w / 2;
     const ink = shirtInk(props.kit);
-    g.fillStyle = ink.fill;
-    g.strokeStyle = ink.outline;
-    g.lineJoin = 'round';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    if (props.back.name !== '') text(g, props.back.name.toUpperCase(), cx, box.y0 + h * 0.24, h * 0.11, w * 0.72);
-    if (props.back.number > 0) text(g, String(props.back.number), cx, box.y0 + h * 0.56, h * 0.4, w * 0.7);
+    sg.fillStyle = ink.fill;
+    sg.strokeStyle = ink.outline;
+    sg.lineJoin = 'round';
+    sg.textAlign = 'center';
+    sg.textBaseline = 'middle';
+    if (props.back.name !== '') text(sg, props.back.name.toUpperCase(), cx, box.y0 + h * 0.24, h * 0.11, w * 0.72, family);
+    if (props.back.number > 0) text(sg, String(props.back.number), cx, box.y0 + h * 0.56, h * 0.4, w * 0.7, family);
   }
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.clearRect(0, 0, el.width, el.height);
+  g.drawImage(source, 0, 0, el.width, el.height);
 }
 
 // сбой загрузки основы не роняет экран: форма просто не рисуется
 const safe = (): void => void draw().catch(() => undefined);
-onMounted(safe);
+let observer: ResizeObserver | null = null;
+onMounted(() => {
+  if (canvas.value) {
+    observer = new ResizeObserver(safe);
+    observer.observe(canvas.value);
+  }
+  globalThis.addEventListener('resize', safe); // DPR может смениться вместе с окном без изменения CSS-размера холста
+  safe();
+});
+onUnmounted(() => {
+  drawing++;
+  observer?.disconnect();
+  globalThis.removeEventListener('resize', safe);
+});
 watch(() => [props.kit, props.back?.name, props.back?.number, props.part, props.crop, JSON.stringify(props.deco)], safe);
 </script>
 

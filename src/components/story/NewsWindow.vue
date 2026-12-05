@@ -5,7 +5,7 @@
  * закрытие: на подписи «Дом · Esc» или «Музей · Esc»; `archive` — выпуск из архива Музея: внизу листа строка про архив вместо «Дальше».
  * Показывает хозяин (Дом — по очереди входа, Музей — по полке, стенд кадров — из фикстуры); сам ничего не читает и не пишет.
  */
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed } from 'vue';
 import { storyArtUrl } from '../../app/art/storyArt';
 import type { PaperView } from '../../app/story/paperView';
 import { ru } from '../../i18n/ru';
@@ -13,6 +13,7 @@ import { useStageWidth } from '../home/useStageWidth';
 import { isNarrowStage } from '../shell/stageScale';
 import KeyButton from '../kit/KeyButton.vue';
 import NewsSheet from './NewsSheet.vue';
+import { useLayerKeys } from '../panel/useLayerKeys';
 import { newsFoot, newsKey } from './news';
 
 const props = defineProps<{ view: PaperView; back: 'home' | 'museum'; color: string; archive?: boolean; foot?: 'close' | 'home'; moreLabel?: string }>();
@@ -36,8 +37,7 @@ function onKey(e: KeyboardEvent): void {
   e.stopPropagation();
   emit('close');
 }
-onMounted(() => globalThis.addEventListener('keydown', onKey, true));
-onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey, true));
+useLayerKeys(onKey);
 </script>
 
 <template>

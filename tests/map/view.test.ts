@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { clampSel, defaultSel, enterLesson, mapView, navigate, pickYard, type MapInput, type MapKey, type MapSel } from '../../src/engine/map';
-import { busFacing, leagueSheet, SHEET_LEFT_FROM, travelKey, travelOf, type SheetInput } from '../../src/engine/map';
+import { busFacing, leagueSheet, SHEET_LEFT_FROM, travelOf, type SheetInput } from '../../src/engine/map';
 import { alongPath } from '../../src/screens/map/geometry';
 import { isAway, lessonsOf, ROUNDS, stageOf } from '../../src/engine/home';
 import mapYard from '../../src/content/map-yard.json';
@@ -84,19 +84,8 @@ describe('К2 · «Ты здесь» только у cur', () => {
 });
 
 describe('К3 · автобус и матч только по Enter', () => {
-  it('К3 · переезд (Э2.08): Enter показывает автобус и плашку, второй Enter — в матч, Esc из переезда — на Дом', () => {
-    // Ловит: матч сразу с первого Enter (автобус пропущен), автобус без Enter (Esc/другая клавиша), Esc из переезда мимо Дома
-    expect(travelKey('idle', 'enter')).toEqual({ phase: 'travel', go: null });
-    expect(travelKey('travel', 'enter')).toEqual({ phase: 'travel', go: 'match' });
-    expect(travelKey('travel', 'escape')).toEqual({ phase: 'travel', go: 'home' });
-  });
-
-  it('К3 · холостое: другая клавиша — ничего; Esc вне переезда не уходит с Карты сам (окно и пузырь разбирает экран)', () => {
-    // Ловит: переезд или уход по любой клавише, Esc на обычной Карте — сразу на Дом
-    for (const phase of ['idle', 'travel'] as const) expect(travelKey(phase, 'other')).toEqual({ phase, go: null });
-    expect(travelKey('idle', 'escape')).toEqual({ phase: 'idle', go: null });
-  });
-
+  // Переезд по 065-Р170 (два Enter, Esc в переезде — на Дом) заменён 065-Р188 и 071-Р6: Enter — езда, конец езды — матч,
+  // Esc в езде — остаться на Карте. Те же поломки (матч без езды, езда без Enter, холостые клавиши) ловит tests/map/travel.test.ts (071 Т4).
   it('автобус на пути: точка по доле длины ломаной, направление — знак dx (flip), конец отрезка — его последняя точка', () => {
     // Ловит: доля считается по числу точек, а не по длине; автобус не разворачивается на обратном ходе; выход за конец
     const pts: [number, number][] = [[0, 0], [10, 0], [10, 30]];
@@ -156,6 +145,21 @@ describe('навигация ← → ↑ ↓', () => {
     const next = ROUNDS.find((r) => r >= 17)!;
     expect(v.nodes.filter((n) => n.flag === 'next').map((n) => n.stage)).toEqual([stageOf(next)]);
     expect(mapView({ ...i, end: true }).nodes.some((n) => n.flag === 'next')).toBe(false);
+  });
+});
+
+describe('золотая ступень при наведении (Э2.102)', () => {
+  it('Ловит: все уроки пройденного двора на ★★★ и порог 15★ дают золото; неполный двор, текущий и недобор — нет', () => {
+    // Ловит: карточка появляется по id кадра, без порога звёзд лиги, у текущего или не полностью золотого двора.
+    const stars = { 1: 3, 2: 3, 3: 2, 4: 1, 5: 2, 6: 1, 7: 2, 8: 1, 9: 0, 10: 1, 11: 2, 12: 1, 13: 0, 14: 1, 15: 2, 16: 1 };
+    const mid = mapView(input(17, { stars }));
+    expect(mid.nodes[0]).toMatchObject({ passed: true, full: 2, gold: true });
+    expect(mid.nodes[1]).toMatchObject({ passed: true, gold: false });
+    expect(mid.nodes[4]).toMatchObject({ passed: false, gold: false });
+    expect(mapView(input(3, { stars: { 1: 3, 2: 3 } })).nodes[0]?.gold).toBe(false);
+    expect(mapView(input(3, { stars: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 } })).nodes[1]?.gold).toBe(false);
+    const enough = mapView(input(6, { stars: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 } }));
+    expect(enough.nodes.slice(0, 2).map((n) => n.gold)).toEqual([true, true]);
   });
 });
 
@@ -223,5 +227,27 @@ describe('К30 · «Лист лиги» (068-Р17): сделано до урок
     const over = sheetAt(20, { ...SHEET, album: { have: 50, total: 39 }, rights: { have: -1, total: 8 } });
     expect(over.rows[1]).toMatchObject({ have: 39, left: 0, pct: 100 });
     expect(over.rows[3]).toMatchObject({ have: 0, left: 8, pct: 0 });
+  });
+});
+
+describe('сводка звёзд двора на Карте (24.11 п. 7, вариант В)', () => {
+  it('К31 · у каждого двора `stars` = сумма звёзд его уроков, `maxStars` = lessons.length * 3', () => {
+    // Ловит: неверная сводка ★ набрано/максимум на пройденных дворах; звёзды соседнего двора попадают в сумму; неверный максимум для дворов разной длины.
+    const stars = { 1: 3, 2: 2, 3: 1, 4: 3, 5: 2 };
+    const v = mapView(input(6, { stars }));
+    expect(v.nodes[0]).toMatchObject({ state: 'done', stars: 5, maxStars: lessonsOf(1).length * 3 });
+    expect(v.nodes[1]).toMatchObject({ state: 'done', stars: 6, maxStars: lessonsOf(2).length * 3 });
+    expect(v.nodes[2]).toMatchObject({ state: 'cur', stars: 0, maxStars: lessonsOf(3).length * 3 });
+    expect(v.nodes[3]).toMatchObject({ state: 'near', stars: 0, maxStars: lessonsOf(4).length * 3 });
+    expect(v.nodes[4]).toMatchObject({ state: 'fog', stars: 0, maxStars: lessonsOf(5).length * 3 });
+  });
+
+  it('К31 · пройденный двор со всеми ★★★ даёт stars === maxStars, без звёзд — 0 / maxStars', () => {
+    // Ловит: 0 звёзд даёт NaN/undefined; полный двор не совпадает с максимумом.
+    const all3 = Object.fromEntries(lessonsOf(1).map((n) => [n, 3]));
+    const v = mapView(input(6, { stars: all3 }));
+    expect(v.nodes[0]!.stars).toBe(v.nodes[0]!.maxStars);
+    expect(v.nodes[1]!.stars).toBe(0);
+    expect(v.nodes[1]!.maxStars).toBe(lessonsOf(2).length * 3);
   });
 });

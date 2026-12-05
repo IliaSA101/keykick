@@ -5,6 +5,7 @@
  */
 import { fill } from '../../app/home/texts';
 import type { ShopItem } from '../../app/shop/input';
+import CoinIcon from '../../components/kit/CoinIcon.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitTag from '../../components/kit/KitTag.vue';
 import { ru } from '../../i18n/ru';
@@ -47,13 +48,13 @@ const t = ru.shop;
           :state="locked ? 'off' : undefined"
           @click="$emit('buy', c.id)"
         >
-          {{ t.buy }} {{ c.price }}&nbsp;{{ t.coin }}
+          {{ t.buy }} {{ c.price }}&nbsp;<CoinIcon :size="14" />
         </KeyButton>
         <template v-else-if="c.state === 'save'">
-          <span class="price">{{ c.price }}&nbsp;{{ t.coin }}</span><span class="left">{{ fill(t.left, { n: c.left }) }}</span>
+          <span class="price">{{ c.price }}&nbsp;<CoinIcon :size="14" /></span><span class="left">{{ fill(t.left, { n: c.left }) }}</span>
         </template>
         <template v-else>
-          <span class="price off">{{ c.price }}&nbsp;{{ t.coin }}</span><span class="left">{{ fill(t.from, { n: c.from }) }}</span>
+          <span class="price off">{{ c.price }}&nbsp;<CoinIcon :size="14" /></span><span class="left">{{ fill(t.from, { n: c.from }) }}</span>
         </template>
       </div>
     </div>

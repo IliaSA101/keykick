@@ -8,18 +8,19 @@
 import { computed, inject, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { artUrl } from '../../art/assets';
+import { useHead } from '../../app/head/useHead';
 import { useHomeInput } from '../../app/home/useHomeInput';
-import { cupText, dreamText, fill } from '../../app/home/texts';
+import { cupText, fill } from '../../app/home/texts';
 import { sceneOf } from '../../app/home/scene';
 import { cupWonOf, museumDataOf } from '../../app/museum/provide';
 import { useNewsView, useNewsViews } from '../../app/story/useNewsView';
 import { K, offOf, sxOf, syOf } from '../../components/home/geometry';
 import { useStageWidth } from '../../components/home/useStageWidth';
 import ScreenHead from '../../components/league/ScreenHead.vue';
-import { clubDef, type Club } from '../../engine/club/section';
+import SceneFill from '../../components/home/SceneFill.vue';
 import NewsWindow from '../../components/story/NewsWindow.vue';
 import { emptyCup, type Cup } from '../../engine/cup';
-import { homeView, paperFreshMark, paperMarkOnHome } from '../../engine/home';
+import { paperFreshMark, paperMarkOnHome } from '../../engine/home';
 import { museumView, papersShelf } from '../../engine/museum';
 import { emptyStory, releasedPapers, type Story } from '../../engine/story';
 import MuseumCup from './MuseumCup.vue';
@@ -33,13 +34,13 @@ const router = useRouter();
 const stand = inject<(() => { bought?: string[] }) | null>('kk-museum-stand', null)?.() ?? null;
 const { input, data } = useHomeInput();
 const width = useStageWidth();
-const club = computed<Club>(() => data<Club>('club', clubDef.empty()));
-const view = computed(() => (input.value ? homeView(input.value) : null));
-const head = computed(() => (view.value ? dreamText(view.value) : null));
+const headData = useHead(input);
+const view = computed(() => headData.value?.view ?? null);
 const story = computed(() => data<Story>('story', emptyStory()));
 const cup = computed(() => data<Cup>('cup', emptyCup()));
 const cupWon = computed(() => cupWonOf(cup.value));
 const shelves = computed(() => museumView(stand?.bought ?? input.value?.bought ?? [], museumDataOf(cup.value, input.value?.cur ?? 0)));
+const videoLabel = computed(() => fill(t.video, { n: String(shelves.value.videos), of: String(shelves.value.videosOf) }));
 const released = computed(() => releasedPapers(story.value));
 /** Свежий — последний вышедший выпуск, пока он день выхода и до урока 31 (с 31 — метка на Стенгазете Дома, 049-Р37). */
 const fresh = computed(() => (input.value && paperFreshMark(input.value) ? (released.value.at(-1) ?? null) : null));
@@ -78,6 +79,8 @@ const tv = computed(() => {
 const screenBox = { left: `${TV.screen[0]}%`, top: `${TV.screen[1]}%`, width: `${TV.screen[2]}%`, height: `${TV.screen[3]}%` };
 const caption = computed(() => ({ left: `${sx(1600)}px`, top: `${syOf(838)}px` }));
 const sceneBox = computed(() => ({ left: `${offOf(width.value)}px`, width: `${1920 * K}px` }));
+const sceneInset = computed(() => Math.max(0, offOf(width.value)));
+const sceneSrc = computed(() => artUrl(cupWon.value ? 'albumMuseumGold' : 'albumMuseumIn'));
 
 function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape' && openN.value === null && !videoOn.value) void router.push('/home');
@@ -88,23 +91,24 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 
 <template>
   <main class="museum">
+    <SceneFill
+      :active="sceneInset > 0"
+      :src="sceneSrc"
+    />
     <img
       class="scene"
+      :class="{ 'scene-soft-edge': sceneInset > 0 }"
       :style="sceneBox"
-      :src="artUrl(cupWon ? 'albumMuseumGold' : 'albumMuseumIn')"
+      :src="sceneSrc"
       alt=""
     >
     <div class="scrim" />
     <ScreenHead
-      v-if="view && head"
       :title="ru.home.houses.museum"
-      :city="`«${club.name}»`"
-      :stars="`${view.stars.n}/${view.stars.of}`"
-      :fans="view.fans.n"
-      :coins="view.coins"
-      :dream-text="head.text"
-      :dream-pct="head.pct"
       :chips="[`${ru.frame.menu.home} · ${ru.kit.esc}`]"
+      :input="input"
+      :style="{ left: `${16 + sceneInset}px`, right: `${16 + sceneInset}px` }"
+      sub="club"
       @chip="router.push('/home')"
     />
 
@@ -185,6 +189,7 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 
       <button
         type="button"
+        :aria-label="videoLabel"
         class="tv"
         :class="{ off: shelves.videos === 0 }"
         :style="tv"
@@ -204,7 +209,7 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
         class="cap"
         :style="caption"
       >
-        <b>{{ fill(t.video, { n: String(shelves.videos), of: String(shelves.videosOf) }) }}</b>
+        <b>{{ videoLabel }}</b>
       </div>
     </template>
     <NewsWindow

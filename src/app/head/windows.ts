@@ -1,0 +1,74 @@
+/**
+ * Окна оболочки поверх экрана меню (068-Р17, 071-Р2/Р3): открытое окно берётся из адреса текущего экрана (`?win=sheet|club`:
+ * перезагрузка и «назад» не теряют окно, стенд кадров ставит его фикстурой), числа «Листа лиги» — из разделов сеанса.
+ * Подсчёт — в `engine/map/sheet.ts`. Одно окно за раз; Esc — убрать ключ из адреса, экран остаётся тем же.
+ */
+import { computed, inject, type ComputedRef } from 'vue';
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
+import { PACKS_YARD } from '../../engine/album/order';
+import { albumDef, type Album } from '../../engine/album/section';
+import { isScreen } from '../../engine/nav';
+import { GAMES } from '../../engine/learn/queue';
+import { learnDef, type Learn } from '../../engine/learn/section';
+import { bronzeCount } from '../../engine/learn/steps';
+import { leagueSheet, type LeagueSheet } from '../../engine/map';
+import { EMBLEM_FULL, emblemN } from '../../engine/school/medal';
+import type { School } from '../../engine/school/section';
+import type { useHomeInput } from '../home/useHomeInput';
+
+export type HeadWindow = 'sheet' | 'club';
+/** Окно из значения адреса или стенда; чужое — `null` (окна нет). */
+export const windowOf = (v: unknown): HeadWindow | null => (v === 'sheet' || v === 'club' ? v : null);
+
+/** Адрес с окном `name` (или без окна — `null`) поверх текущего: остальные ключи адреса остаются. Чистая — тест без роутера. */
+export function withWindow(query: LocationQueryRaw, name: HeadWindow | null): LocationQueryRaw {
+  const rest = { ...query };
+  delete rest.win;
+  return name === null ? rest : { ...rest, win: name };
+}
+
+/**
+ * Куда ведёт пункт меню «Клуб» (071-Р4, 1.1): с экранов Двора (Дом, Карта, Кубок, Путь клуба) — окно `?win=club` на текущем адресе, экран остаётся
+ * под ним; с самого `/club` и с экранов вне модели — `null` (адрес решает вызывающий). Остальные ключи адреса сохраняются. Чистая — тест без роутера.
+ */
+export function clubWindowTo(screen: string, route: { path: string; query: LocationQueryRaw }): { path: string; query: LocationQueryRaw } | null {
+  if (screen === 'club' || !isScreen(screen)) return null;
+  return { path: route.path, query: withWindow(route.query, 'club') };
+}
+
+/** Окно оболочки текущего экрана: какое открыто, открыть, закрыть. Стенд кадра (`kk-home-stand.win`) ставит окно сам. */
+export function useHeadWin(): { win: ComputedRef<HeadWindow | null>; open: (name: HeadWindow) => void; close: () => void } {
+  const route = useRoute();
+  const router = useRouter();
+  const stand = inject<(() => { win?: string } | null) | null>('kk-home-stand', null)?.() ?? null;
+  const win = computed(() => windowOf(stand?.win ?? route.query.win));
+  return {
+    win,
+    open: (name) => void router.push({ path: route.path, query: withWindow(route.query, name) }),
+    close: () => void router.replace({ path: route.path, query: withWindow(route.query, null) }),
+  };
+}
+
+/** Лист лиги: звёзды — из вида Дома (`hv.stars`), остальное — из разделов `album`, `school`, `learn`. */
+export function sheetOf(data: ReturnType<typeof useHomeInput>['data'], cur: number, stars: { n: number; of: number }): LeagueSheet {
+  return leagueSheet({
+    cur,
+    parts: {
+      stars: { have: stars.n, total: stars.of },
+      album: { have: data<Album>('album', albumDef.empty()).packs, total: PACKS_YARD },
+      emblem: { have: emblemN(data<School | null>('school', null)?.emblem ?? 0), total: EMBLEM_FULL },
+      rights: { have: bronzeCount(data<Learn>(learnDef.name, learnDef.empty())), total: GAMES.length },
+    },
+  });
+}
+
+/**
+ * Общее начало обработчика клавиш экрана под шапкой (071 Т1): открытое окно оболочки держит клавиши само,
+ * Esc (не удержанный — иначе удержание гонит Дом → дальше) — шаг назад по навигации. `true` — клавиша уже обработана.
+ */
+export function headKey(e: KeyboardEvent, win: HeadWindow | null, esc: () => void): boolean {
+  if (win) return true;
+  if (e.key !== 'Escape') return false;
+  if (!e.repeat) esc();
+  return true;
+}

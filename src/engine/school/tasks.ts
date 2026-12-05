@@ -66,7 +66,7 @@ const allowedKeys: Record<TaskAnswer['kind'], readonly string[]> = {
   integer: ['value'],
   fraction: ['num', 'den', 'mixed', 'reduced'],
   fields: ['fields', 'unordered'],
-  choice: ['options', 'correct'],
+  choice: ['options', 'pictures', 'correct'],
   multi: ['options', 'correct'],
   order: ['items'],
   text: ['accepted'],
@@ -169,7 +169,12 @@ export function parseAnswer(v: unknown, where: string): TaskAnswer {
 
     case 'choice': {
       const options = textList(r.options, 2, MAX_OPTIONS, `${where}.options`);
-      return { kind: 'choice', options, correct: index(r.correct, options.length, `${where}.correct`) };
+      const pictures = r.pictures === undefined
+        ? undefined
+        : Array.isArray(r.pictures) && r.pictures.length === options.length
+          ? r.pictures.map((x: unknown, i) => svgPicture(x, `${where}.pictures[${i}]`))
+          : (() => { throw new Error(`${where}.pictures: expected one picture per option`); })();
+      return { kind: 'choice', options, ...(pictures === undefined ? {} : { pictures }), correct: index(r.correct, options.length, `${where}.correct`) };
     }
 
     case 'multi': {

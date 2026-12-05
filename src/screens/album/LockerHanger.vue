@@ -7,6 +7,7 @@
  */
 import { computed } from 'vue';
 import { artUrl } from '../../art/assets';
+import { BOOT_SILVER } from '../../app/album/locker';
 import ShirtView from '../../components/club/ShirtView.vue';
 import type { KitDeco } from '../../engine/club/paint';
 import type { ClubKit } from '../../engine/club/section';
@@ -14,7 +15,7 @@ import { ru } from '../../i18n/ru';
 import HangerRig from './HangerRig.vue';
 import { BOOTS, HG, SHIRT, SHIRT_L, SHORTS, SOCKS } from './hangerGeo';
 
-const props = defineProps<{ cx: number; ox: number; rodEnd: number; kit: ClubKit; deco: KitDeco; back: { name: string; number: number }; name: string; boots: string }>();
+const props = defineProps<{ cx: number; ox: number; rodEnd: number; kit: ClubKit; deco: KitDeco; back: { name: string; number: number }; name: string; boots: string; silver?: boolean }>();
 const t = ru.album.locker;
 const scene = computed(() => artUrl('albumLockerIn'));
 /** Заплата стены: кусок той же сцены (200 px ниже), края растушёваны; `dy` — на сколько выше взят кусок. */
@@ -108,7 +109,7 @@ const part = (l: number, tp: number, w: number, h: number): Record<string, strin
           class="boots"
           :src="boots"
           alt=""
-          :style="{ left: `${80 - BOOTS.w / 2}px`, top: '296px', width: `${BOOTS.w}px`, height: `${BOOTS.h}px` }"
+          :style="{ left: `${80 - BOOTS.w / 2}px`, top: '296px', width: `${BOOTS.w}px`, height: `${BOOTS.h}px`, ...(silver ? { filter: BOOT_SILVER } : {}) }"
         >
       </span>
     </div>

@@ -4,7 +4,7 @@
  * Правил здесь нет: что считается голом — в движке; рекорд (больше голов, при равных — меньше время) и счётчик дня — `finishGame`.
  */
 import cfg from '../../content/base.json';
-import { wordLeft, type FreeState } from '../../engine/base/games/free';
+import { wordLeft, type FreeMiss, type FreeState } from '../../engine/base/games/free';
 import { isLetter } from '../../engine/typing/keymap';
 import { ru } from '../../i18n/ru';
 import { fill } from '../home/texts';
@@ -32,6 +32,15 @@ export const freeChar = (e: Parameters<typeof pressedChar>[0]): string | null =>
 
 /** Исход каждого удара серии: `true` — гол, `false` — мяч в стенку (общий ход с Вратарём — `seriesResults`). */
 export const freeResults = (res: readonly boolean[], prev: FreeState, next: FreeState): boolean[] => seriesResults(res, prev, next, next.goals > prev.goals);
+
+/** Подсказка сразу после промаха (067-Р286): нужная буква или истёкшее время. */
+export const freeMissText = (miss: FreeMiss): string => miss.reason === 'letter' ? fill(ru.base.free.miss.letter, { letter: miss.expected.toUpperCase() }) : ru.base.free.miss.time;
+
+/** Причины по номерам ударов: гол пропускается, поэтому подпись не съезжает к первому красному кружку. */
+export function freeMissReasons(results: readonly boolean[], misses: readonly FreeMiss[]): ('letter' | 'time' | undefined)[] {
+  let n = 0;
+  return results.map((goal) => goal ? undefined : misses[n++]?.reason);
+}
 
 /** Плашки «Твои клавиши» в порядке клавиатуры: сперва ряд ФЫВА ОЛДЖ слева направо, остальные буквы — как пришли; заглавные. */
 export const freeKeyList = (pool: readonly string[]): string[] => {
@@ -79,6 +88,8 @@ export interface FreeStand {
   seed?: number;
   /** Игра: исходы сыгранных ударов, сколько букв текущего слова набрано, время серии на табло, секунды. */
   results?: boolean[];
+  /** Причины промахов кадра итога, в порядке неудачных ударов. */
+  misses?: FreeMiss[];
   typed?: number;
   time?: number;
   end?: FunEnd;

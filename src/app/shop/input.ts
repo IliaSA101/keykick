@@ -49,3 +49,6 @@ export function buyPatch(have: { wallet: Wallet; shop: Shop }, id: string, cur: 
 
 /** Сумма в монетах с неразрывным пробелом: «30 монет» не рвётся на две строки. */
 export const coin = (n: number): string => `${n}${String.fromCharCode(160)}${ru.shop.coin}`;
+
+/** Разбивает строку с символом монеты `ru.shop.coin` на части для вставки `CoinIcon` (24.11 п. 5). */
+export const coinParts = (text: string): string[] => text.split(ru.shop.coin);

@@ -9,16 +9,25 @@ import { computed, inject, onMounted, onUnmounted, ref, shallowRef, watch } from
 import { useRouter } from 'vue-router';
 import cfg from '../../content/yard.json';
 import { useGoMatch } from '../../app/home/useGoMatch';
+import { closeCoachLine, coachLine, pauseFrom } from '../../app/home/coachLine';
+import { minuteLesson } from '../../app/coach/run';
+import { tipText } from '../../app/coach/tip';
+import { useCoach } from '../../app/coach/who';
+import { pathOfHouse } from '../../app/router/houseLock';
 import { useNav } from '../../app/nav/useNav';
+import { useHead } from '../../app/head/useHead';
+import { useHeadWin } from '../../app/head/windows';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { useComicView } from '../../app/story/useComicView';
 import { homePaperIsArchive } from '../../app/story/newsOf';
 import { useNewsView } from '../../app/story/useNewsView';
 import { useStoryEntry } from '../../app/story/useStoryEntry';
 import { newStepId, sceneOf, seedOf, stepGrew } from '../../app/home/scene';
-import { dreamText, mainText, cupText } from '../../app/home/texts';
+import { clearFestival, festivalOnEntry, stageFestival } from '../../app/home/celebrate';
+import { cupText, fill, mainText } from '../../app/home/texts';
 import { isNarrowStage } from '../../components/shell/stageScale';
 import { useStageWidth } from '../../components/home/useStageWidth';
+import { sceneInsetOf } from '../../components/home/geometry';
 import ScreenHead from '../../components/league/ScreenHead.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import CoachBubble from '../../components/panel/CoachBubble.vue';
@@ -26,20 +35,23 @@ import { coachWidth } from '../../components/panel/coachWidth';
 import HomeCards from '../../components/home/HomeCards.vue';
 import HomeHouses from '../../components/home/HomeHouses.vue';
 import HomeScene from '../../components/home/HomeScene.vue';
+import HomeTeam from '../../components/home/HomeTeam.vue';
 import ComicWindow from '../../components/story/ComicWindow.vue';
 import NewsWindow from '../../components/story/NewsWindow.vue';
 import StandCard from '../../components/story/StandCard.vue';
-import { crowdHue } from '../../engine/club/crowd';
-import { coachNameOf } from '../../engine/club/start';
+import { coachDef, type CoachKeys } from '../../engine/coach/section';
+import { dayDef, emptyDay, type Day } from '../../engine/day/section';
+import { formDef } from '../../engine/form/section';
+import type { FormState } from '../../engine/form/rank';
+import { seenDef, type Seen } from '../../engine/seen/section';
+import { decorOf } from '../../engine/club/decor';
 import type { ClubKit } from '../../engine/club/section';
-import { homeView, type HomeInput, type HouseId } from '../../engine/home';
+import { systemOpen, type HomeInput } from '../../engine/home';
 import { cupDef, type Cup } from '../../engine/cup';
 import { releasedPapers, storyDef, type ComicId, type Story } from '../../engine/story';
 import { ru } from '../../i18n/ru';
 
 const t = ru.home;
-/** Здания с экраном: ярлык открывает его, когда замок снят (Музей клуба, 067 Т11). */
-const HOUSE_ROUTES: Partial<Record<HouseId, string>> = { museum: '/museum', locker: '/locker' };
 const router = useRouter();
 const nav = useNav();
 /** Стенд кадров: семя, поставщики следующих волн, окна кадра. В игре — null (065-Р64). */
@@ -48,25 +60,30 @@ const stand = inject<(() => { seed?: number; over?: Partial<HomeInput>; peek?: b
 // --- размеры сцены: ширина в базовых px (1138 на 1920, 1024 на узком окне)
 const W = useStageWidth();
 const narrow = computed(() => isNarrowStage(W.value));
+const sceneInset = computed(() => sceneInsetOf(W.value));
 
 // --- вход правил из разделов сеанса (общий с Картой)
 const homeIn = useHomeInput(stand?.over);
-const { session, pack, player, data, input, lessonName } = homeIn;
-const view = computed(() => (input.value ? homeView(input.value) : null));
+const { session, pack, player, data, input, lessonName, today } = homeIn;
+const headData = useHead(input);
+const view = computed(() => headData.value?.view ?? null);
+const { win: headWin } = useHeadWin();
 const club = computed(() => data<{ name: string; city: string; kit?: ClubKit; coach?: string }>('club', { name: '', city: '' }));
-/** Цвета клуба у людей на трибуне (Р80): оттенок формы или null — спрайты как есть. */
-const hue = computed(() => crowdHue(club.value.kit));
+/** Форма клуба: цвета людей на трибуне (Р80) и убранства Дома (071 Т10); формы нет — как нарисовано. */
+const kit = computed(() => club.value.kit ?? null);
 
 // --- сцена и моушн М4 (ступень выросла с прошлого показа Дома)
 const seed = computed(() => stand?.seed ?? seedOf(player.value?.pid));
-const scene = computed(() => (input.value && view.value ? sceneOf(input.value, view.value, seed.value) : null));
+const scene = computed(() => (input.value && view.value ? sceneOf(input.value, view.value, seed.value, decorOf(kit.value)) : null));
+/** Праздник матча (071 Т7): ступень выросла — М4 играет и на новом входе (прошлый показ — ступенью ниже); праздник забран, пока Дом на экране. */
+const festStage = stageFestival();
 const shown = new Map<string, number>();
 const grow = ref(false);
 const prevBase = shallowRef('');
 watch(view, (v) => {
   const pid = player.value?.pid;
   if (!v || !pid || grow.value) return;
-  const prev = shown.get(pid) ?? null;
+  const prev = shown.get(pid) ?? (festStage ? v.stadium.built - 1 : null);
   if (stepGrew(prev, v.stadium.built)) {
     prevBase.value = scene.value?.base.replace(/base-\d+/, `base-${prev}`) ?? '';
     grow.value = true;
@@ -103,38 +120,72 @@ function read(): void {
 }
 
 // --- состояние окна: реплика тренера, «что построят», заглушка здания
+const who = useCoach();
 const coachOpen = ref(true);
 const coachText = ref('');
+/** Совет по щелчку на тренера — не реплика дня: закрытие в сохранение не пишется. */
+const isTip = ref(false);
+/** Закрыто в этой вкладке (запись не прошла — вторая вкладка без замка, 071-Р7): реплика не всплывает от пересчёта входа. */
+const closedHere = new Set<string>();
 const peek = ref(stand?.peek === true);
 const building = ref(false);
+const seen = computed(() => data<Seen>(seenDef.name, seenDef.empty()));
+/** Совет (Г.33): трудные клавиши из раздела `coach`, База открыта — с отсылкой к Минуте; иначе по уроку (071-Р13). */
+const tip = computed(() => {
+  const i = input.value;
+  return i ? tipText(data<CoachKeys>(coachDef.name, coachDef.empty()), data<FormState>(formDef.name, formDef.empty()), minuteLesson(pack.pack.value, i.cur), systemOpen('base', i)) : '';
+});
 watch(input, (i) => {
   if (!i) return;
-  coachText.value = stand?.coach === true ? t.coach.tip : i.pause5 ? t.coach.back : i.day === 1 && i.cur === 1 ? t.coach.day1 : i.day === 2 ? t.coach.day2 : '';
-  coachOpen.value = true;
+  const day1 = fill(t.coach.day1, { name: who.value.short });
+  isTip.value = stand?.coach === true;
+  coachText.value = isTip.value ? tip.value : i.pause5 ? t.coach.back : i.day === 1 && i.cur === 1 ? day1 : i.day === 2 ? t.coach.day2 : '';
+  // закрытую реплику не открываем заново (Г.31); совет стенда кадров — всегда; после паузы закрытие до её начала не считается
+  coachOpen.value = isTip.value || (!closedHere.has(coachText.value) && coachLine(seen.value, coachText.value, i.pause5 ? pauseFrom(data<Day>(dayDef.name, emptyDay()).last) : null));
 }, { immediate: true });
 const coachShown = computed(() => (coachOpen.value ? coachText.value : ''));
+/** Закрыть реплику (✕, Esc): в этой вкладке — сразу, в сохранение — день закрытия, если сеанс пишет (вторая вкладка — только в памяти). */
+function closeCoach(): void {
+  if (!coachOpen.value) return;
+  coachOpen.value = false;
+  if (isTip.value || stand !== null) return;
+  closedHere.add(coachText.value);
+  const patch = closeCoachLine(seen.value, coachText.value, today());
+  if (patch !== null && session.status.value === 'ok') session.save(patch);
+}
+/** Щелчок на тренера: совет на сегодня (нет клавиш — пузырь молчит). */
+function askTip(): void {
+  coachText.value = tip.value;
+  isTip.value = true;
+  coachOpen.value = tip.value !== '';
+}
 const { canPlay, go } = useGoMatch(session);
 const main = computed(() => (view.value ? mainText(view.value, lessonName) : null));
 const cup = computed(() => (view.value ? cupText(view.value) : null));
-const head = computed(() => (view.value ? dreamText(view.value) : null));
 
 function key(e: KeyboardEvent): void {
+  if (headWin.value) return; // окно оболочки («Лист лиги») держит Esc и Enter само
   if (paperN.value !== null || comicId.value !== null) return; // окно газеты и комикса ловят Enter и Esc сами (захват), Дом под ними молчит
   if (e.key === 'Escape') {
     if (e.repeat) return; // удержанная клавиша закрывает по одному слою, а не все сразу
     if (building.value) building.value = false;
     else if (peek.value) peek.value = false;
     else if (standOpen.value) standOpen.value = false;
-    else coachOpen.value = false;
+    else closeCoach();
   } else if (e.key === 'Enter' && !building.value && !(e.target instanceof HTMLButtonElement)) go();
 }
+// Награды задним числом (071 Т14): выданное при входе игрока — праздник «форма» (метка у Раздевалки); праздник итога не затираем, F5 не повторяет (выдано на диске).
+festivalOnEntry(session.takeEntryPrizes());
 onMounted(() => globalThis.addEventListener('keydown', key));
-onUnmounted(() => globalThis.removeEventListener('keydown', key));
+onUnmounted(() => {
+  globalThis.removeEventListener('keydown', key);
+  clearFestival();
+});
 </script>
 
 <template>
   <main
-    v-if="view && input && scene && main && cup && head"
+    v-if="view && input && scene && main && cup"
     class="home"
     :class="{ narrow }"
   >
@@ -146,21 +197,14 @@ onUnmounted(() => globalThis.removeEventListener('keydown', key));
       :width="W"
       :grow="grow"
       :prev-base="prevBase"
-      :hue="hue"
+      :kit="kit"
       @grown="grow = false"
     />
 
     <ScreenHead
-      :title="`«${club.name || t.defaultClub}»`"
-      :city="club.city || '—'"
-      :stars="`${view.stars.n}/${view.stars.of}`"
-      :fans="view.fans.n"
-      :coins="view.coins"
-      :dream-text="head.text"
-      :dream-pct="head.pct"
-      :chips="[t.leagueSheet]"
-      coins-link
-      @coins="router.push('/shop')"
+      :input="input"
+      league
+      :style="{ left: `${16 + sceneInset}px`, right: `${16 + sceneInset}px` }"
     />
 
     <HomeHouses
@@ -172,10 +216,14 @@ onUnmounted(() => globalThis.removeEventListener('keydown', key));
       :building="building"
       :new-step="newStep"
       :stand-open="standOpen"
-      @build="building = true"
       @stand="onStand"
-      @open="(house) => router.push(HOUSE_ROUTES[house] ?? '/home')"
+      @open="(house) => router.push(pathOfHouse(house))"
       @close-building="building = false"
+    />
+
+    <HomeTeam
+      :cur="input.cur"
+      :width="W"
     />
 
     <StandCard
@@ -190,13 +238,14 @@ onUnmounted(() => globalThis.removeEventListener('keydown', key));
       class="abs coach"
       :text="coachShown"
       :width="coachWidth(narrow)"
-      :name="coachNameOf(club.coach)"
-      @close="coachOpen = false"
-      @again="coachText = t.coach.tip; coachOpen = true"
+      :style="{ left: `${12 + sceneInset}px` }"
+      @close="closeCoach"
+      @again="askTip"
     />
 
     <HomeCards
       :main="main"
+      :main-kind="view.main.kind"
       :cup="cup"
       :width="W"
       :narrow="narrow"

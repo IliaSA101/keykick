@@ -61,6 +61,15 @@ export function miniEvent(prev: MiniState, next: MiniState): MiniEvent | null {
   return null;
 }
 
+/** Момент, когда выбранная тактика заметно сработала (067-Р285); Фланг вспыхивает на пасе крайнему (067-Р289). */
+export function tacticFlash(prev: MiniState, next: MiniState): 'wing' | 'press' | 'short' | 'counter' | null {
+  if (prev.tactic === 'wing' && !prev.prepared && next.prepared) return 'wing';
+  if (prev.tactic === 'press' && next.steals > prev.steals && next.steals % cfg.mini.stealsPerGoal === 0 && next.them === prev.them) return 'press';
+  if (prev.tactic === 'short' && next.foeAt > prev.foeAt) return 'short';
+  if (prev.tactic === 'counter' && next.steals > prev.steals && next.holder === next.team.length - 1 && next.passes >= cfg.mini.minPasses) return 'counter';
+  return null;
+}
+
 /** Гол (наш или соперника) замораживает часы матча на `GOAL_PAUSE_MS`; остальные события — нет. */
 export const pauseOf = (e: MiniEvent | null): number => (e === 'goal' || e === 'foeGoal' ? GOAL_PAUSE_MS : 0);
 

@@ -9,6 +9,7 @@
 import { computed, inject, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { fill } from '../../app/home/texts';
+import { useCoach } from '../../app/coach/who';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { frameRun, type SchoolStand } from '../../app/school/frame';
 import { matchPlayed, saveFail, tourGate } from '../../app/school/gate';
@@ -37,11 +38,14 @@ import TourResult from './TourResult.vue';
 import TrainerCard from './TrainerCard.vue';
 
 const t = ru.school.tour;
+const who = useCoach();
 const route = useRoute();
 const router = useRouter();
 const { session, data, pack, input, today, trainers } = useHomeInput();
 // кадр стенда (только в разработке): на каком шаге открыт тур; в игре поставщика нет
 const stand = inject<() => SchoolStand>('kk-school-stand', () => ({}));
+const frame = computed(() => stand().tour);
+const sideTitle = computed(() => frame.value?.example === true ? t.sideExample : fill(t.side, { n: String(run.value?.tour.n ?? '') }));
 const day = (): Day => data<Day>('day', emptyDay());
 const school = (): School => data<School>('school', emptySchool());
 /** Номер тура для «Реванша» из журнала (`?fix=n`); обычный тур — null. */
@@ -94,6 +98,8 @@ const wide = computed(() => run.value?.stage === 'etalon' || run.value?.stage ==
 const digits = computed(() => ['choice', 'multi', 'pictures'].includes(task.value?.answer.kind ?? ''));
 const coach = computed(() => (run.value ? coachHint(run.value) : null));
 const hintText = computed(() => (run.value?.hint ? ru.paper.hint[run.value.hint] : ''));
+/** Частный вердикт принят только для Э3.19; обычная игра и остальные кадры используют общий текст. */
+const missText = computed(() => stand().frameId === 'school-path.etalon' ? t.missOneField : t.miss);
 const rightCount = computed(() => (run.value?.tour.firsts ?? []).filter(Boolean).length);
 
 /** Тур кончился: итог пишем один раз (кассу зовёт `app/school/tour.ts`); вторая вкладка и отказ записи — итог только на экране. */
@@ -228,7 +234,7 @@ useTourKeys({
             v-if="run.stage === 'etalon'"
             class="miss"
           >
-            {{ t.miss }}
+            {{ missText }}
           </p>
         </template>
         <div
@@ -253,12 +259,12 @@ useTourKeys({
         v-if="!wide && !fest"
         class="card panel soft col"
       >
-        <h2>{{ fill(t.side, { n: String(run.tour.n) }) }}</h2>
+        <h2>{{ sideTitle }}</h2>
         <div class="coach">
           <template v-if="coach">
             <img
-              :src="artUrl('coachFace')"
-              :alt="ru.kit.coachName"
+              :src="artUrl(who.face)"
+              :alt="who.name"
             >
             <span>{{ coach }}</span>
           </template>
@@ -268,6 +274,7 @@ useTourKeys({
           bar
           :size="run.tour.tasks.length"
           :right="rightCount"
+          :thresholds="frame?.thresholds"
         />
         <NumberStrip
           :marks="marks"
@@ -317,7 +324,7 @@ useTourKeys({
 .kind { color: #6b6b76; font-size: 14px; }
 .warn { color: var(--paper-wrong); font-weight: 700; }
 .miss { padding: 10px 14px; border-radius: 8px; background: #fdeaea; color: var(--paper-wrong); font-weight: 800; }
-.col { position: absolute; right: 16px; top: 96px; width: 340px; height: 520px; box-sizing: border-box; }
+.col { position: absolute; right: 16px; top: 96px; width: 340px; height: 520px; box-sizing: border-box; display: flex; flex-direction: column; }
 @container (max-width: 1100px) {
   .sheet.left { width: calc(100% - 316px); }
   .col { width: 270px; }

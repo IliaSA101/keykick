@@ -6,7 +6,7 @@
 import { computed } from 'vue';
 import { RIVAL_TRIM } from '../../engine/club/rival';
 import { ru } from '../../i18n/ru';
-import { at, ballAt, PIECE_SCALE, SPOTS, VIEW, ZONE } from './miniGeo';
+import { at, ballAt, PIECE_SCALE, SPOTS, VIEW, WING_SPOTS, ZONE } from './miniGeo';
 import MiniTurf from './MiniTurf.vue';
 
 const props = defineProps<{
@@ -15,6 +15,8 @@ const props = defineProps<{
   team: readonly string[];
   holder: number;
   zone: boolean;
+  /** Фланг: после паса крайнему показать выдвижение до удара или отбора (067-Р289). */
+  prepared?: boolean;
   ours: string;
   ink: string;
   rival: string;
@@ -23,7 +25,7 @@ const props = defineProps<{
 }>();
 
 const spots = computed(() => SPOTS[props.team.length] ?? SPOTS[2]!);
-const our = computed(() => spots.value.our.map(at));
+const our = computed(() => (props.prepared ? (WING_SPOTS[props.team.length] ?? WING_SPOTS[2]!) : spots.value.our).map(at));
 const foes = computed(() => spots.value.rv.map(at));
 const carrier = computed(() => our.value[props.holder] ?? { x: 0, y: 0 });
 const ball = computed(() => ballAt(carrier.value));

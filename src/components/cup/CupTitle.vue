@@ -5,7 +5,7 @@
  * Esc держит экран итога (Дом). `narrow` — сцена уже 1100 базовых px (кадр Э5.40).
  */
 import { artUrl } from '../../art/assets';
-import { lookOf } from '../../app/album/locker';
+import { BOOT_ART, BOOT_SILVER, lookOf } from '../../app/album/locker';
 import { storyArtUrl } from '../../app/art/storyArt';
 import type { CupTitle } from '../../app/cup/title';
 import type { ClubKit } from '../../engine/club/section';
@@ -53,7 +53,8 @@ const looks = new Map(props.title.tiles.filter((x) => x.kitId !== null).map((x) 
           >
           <img
             v-else-if="tile.kind === 'boots'"
-            :src="artUrl('bootsBasic')"
+            :src="artUrl(BOOT_ART.cup)"
+            :style="{ filter: BOOT_SILVER }"
             alt=""
           >
           <ShirtView

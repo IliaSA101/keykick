@@ -18,7 +18,9 @@ export function rivalBodyOf(rival: Pick<Team, 'c1' | 'c2'>, kit: Pick<ClubKit, '
   return rivalColor(rival, kit);
 }
 
-/** Форма соперника в матче и на итоге: рисунок как у клуба, цвета — по `rivalBodyOf`. */
+/** Форма соперника в матче и на итоге: рисунок как у клуба, корпус — по `rivalBodyOf`, рукава и кант — второй цвет команды (Г11, Э5.28). */
 export function rivalKitOf(rival: Pick<Team, 'c1' | 'c2'>, kit: ClubKit): ClubKit {
-  return { pattern: kit.pattern, body: rivalBodyOf(rival, kit), sleeves: 'split', trim: RIVAL_TRIM };
+  const body = rivalBodyOf(rival, kit);
+  const second = body === rival.c1 ? rival.c2 : rival.c1;
+  return { pattern: kit.pattern, body, sleeves: second, trim: second };
 }

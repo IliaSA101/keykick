@@ -3,7 +3,7 @@
  * всё в журнал; на экран — всё, кроме безвредного. Среда и часы — снаружи, поэтому фабрика проверяется тестом.
  * Окно рисует тот, кто подписался через `setPresenter`; сбой раньше подписки не теряется — окно появится при подписке.
  */
-import { AGAIN_WINDOW_MS, crashStep, describeError, isHarmless, pushEvent, type EventKind, type EventRecord } from './log';
+import { AGAIN_WINDOW_MS, LOG_LIMIT, crashStep, describeError, isHarmless, pushEvent, type EventKind, type EventRecord } from './log';
 
 export interface CrashTarget {
   addEventListener(type: string, fn: (e: never) => void): void;
@@ -12,8 +12,8 @@ export interface CrashTarget {
 export interface CrashEnv {
   now: () => number;
   origin: string;
-  /** «На главную»: адрес Дома и перезагрузка (в игре — `location`, в тесте — заглушка). */
-  goHome: () => void;
+  /** «На главную»: время для метки вкладки, адрес Дома и перезагрузка (в игре — `location`, в тесте — заглушка). */
+  goHome: (at: number) => void;
 }
 
 export interface CrashView {
@@ -33,10 +33,19 @@ export function createCrash(env: CrashEnv) {
   let lastHomeAt: number | null = null;
   let presenter: ((v: CrashView) => void) | null = null;
   const saveHandlers: Array<(events: readonly EventRecord[]) => void> = [];
+  const eventHandlers: Array<(event: EventRecord) => void> = [];
+  /** Ошибки, накопленные до первой подписки хранилища; восстановленные записи сюда не входят — дублей в базе нет. */
+  let pending: EventRecord[] = [];
+
+  function append(rec: EventRecord): void {
+    log = pushEvent(log, rec);
+    if (eventHandlers.length === 0) pending = pushEvent(pending, rec);
+    else for (const fn of eventHandlers) fn(rec);
+  }
 
   function report(kind: EventKind, err: unknown, filename = ''): void {
     const d = describeError(err);
-    log = pushEvent(log, { t: env.now(), kind, ...d });
+    append({ t: env.now(), kind, ...d });
     if (isHarmless(d.text, filename, env.origin)) return;
     view = { step: crashStep(env.now(), lastHomeAt), events: log };
     presenter?.(view);
@@ -44,7 +53,7 @@ export function createCrash(env: CrashEnv) {
 
   /** Запись в журнал событий без окна сбоя: ребёнку не мешаем (отказ журнала матчей, 065-Р40). */
   function note(kind: EventKind, err: unknown): void {
-    log = pushEvent(log, { t: env.now(), kind, ...describeError(err) });
+    append({ t: env.now(), kind, ...describeError(err) });
   }
 
   return {
@@ -58,6 +67,20 @@ export function createCrash(env: CrashEnv) {
     crashed: (): boolean => view !== null,
     current: (): CrashView | null => view,
     events: (): readonly EventRecord[] => log,
+    /** Прошлые записи базы в начало журнала; текущие остаются новее, общий предел — 200. */
+    restore(previous: readonly EventRecord[]): void {
+      log = [...previous, ...log].slice(-LOG_LIMIT);
+      if (view) view = { ...view, events: log };
+    },
+    /** Дозапись каждой новой ошибки; первая подписка получает только накопленное в этом запуске, не восстановленное. */
+    onEvent(fn: (event: EventRecord) => void): void {
+      const first = eventHandlers.length === 0;
+      eventHandlers.push(fn);
+      if (!first) return;
+      const backlog = pending;
+      pending = [];
+      for (const event of backlog) fn(event);
+    },
     /** Подписка окна; сбой, случившийся раньше, показывается сразу. */
     setPresenter(fn: (v: CrashView) => void): void {
       presenter = fn;
@@ -66,9 +89,9 @@ export function createCrash(env: CrashEnv) {
     /** «На главную»: запоминаем время (повторный сбой скоро после — «Позови взрослого») и уходим. */
     goHome(): void {
       lastHomeAt = env.now();
-      env.goHome();
+      env.goHome(lastHomeAt);
     },
-    /** Время последнего «На главную» — для памяти между перезагрузками (запись в хранилище — задача Т11). */
+    /** Время последнего «На главную» — восстанавливается из sessionStorage после перезагрузки. */
     lastHomeAt: (): number | null => lastHomeAt,
     restoreLastHome(t: number | null): void {
       lastHomeAt = t;

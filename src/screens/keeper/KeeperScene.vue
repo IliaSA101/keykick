@@ -53,7 +53,7 @@ const kd = computed(() => KEEPER_SPRITES[props.pose]);
 const ball = computed(() => (props.target === null ? null : ballAt(props.flight, props.target)));
 const SIGN_D = 130 / 1.6875;
 const signK = SIGN_D / 164;
-const signAt = computed(() => ({ left: GATE_CX - 122 * signK, top: FEET - keeperH.value - 6 - 130 * signK - 86 * signK }));
+const signAt = computed(() => ({ left: GATE_CX - 230 * signK, top: FEET - keeperH.value - 6 - 130 * signK - 86 * signK }));
 const handY = GATE_PX.y0 - 34;
 </script>
 
@@ -108,8 +108,9 @@ const handY = GATE_PX.y0 - 34;
       <RecordSign
         v-if="sign !== null"
         class="sign"
+        game="keeper"
         :n="sign"
-        :style="{ left: `${signAt.left}px`, top: `${signAt.top}px`, width: `${244 * signK}px`, height: `${222 * signK}px` }"
+        :style="{ left: `${signAt.left}px`, top: `${signAt.top}px`, width: `${460 * signK}px`, height: `${222 * signK}px` }"
       />
 
       <template v-if="striker">

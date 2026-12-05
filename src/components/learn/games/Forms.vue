@@ -8,6 +8,7 @@
  */
 import { computed } from 'vue';
 import { artUrl, type ArtKey } from '../../../art/assets';
+import { useCoach } from '../../../app/coach/who';
 import { fingerName, kitLook, playerCard } from '../../../app/learn/formsMiss';
 import { kitColors } from '../../../engine/album/kit';
 import { FORMS_WHO, formAsk } from '../../../app/learn/view';
@@ -27,6 +28,7 @@ const t = ru.learn;
 const BACK: Record<FormsState['game'], ArtKey> = { squad: 'baseFieldGoals', board: 'learnArenaScoreboard', roster: 'learnArenaSheetBoard', pairs: 'learnArenaPairsBoard' };
 const task = computed(() => props.s.tasks[Math.min(props.s.round, props.s.tasks.length - 1)]!);
 const who = computed(() => FORMS_WHO[props.s.game]);
+const coach = useCoach();
 const answer = computed<TaskAnswer>(() => {
   const a = task.value.answer;
   if (a.kind === 'match' && task.value.refs === 'finger') return { ...a, left: a.left.map((id) => fingerName(id)) };
@@ -96,7 +98,7 @@ function rowInput(r: number, a: SelectAnswer): AnswerInput {
     <div class="ask">
       <img
         class="por"
-        :src="artUrl(who === 'ref' ? 'baseRefereeHead' : 'coachFace')"
+        :src="artUrl(who === 'ref' ? 'baseRefereeHead' : coach.face)"
         alt=""
       >
       <div>

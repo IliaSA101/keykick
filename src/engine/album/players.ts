@@ -33,6 +33,27 @@ export interface PlayerCard {
   kept: boolean;
 }
 
+/** Игрок списка (`players.json`) — единственный источник «кто и когда приходит» для Дома, Раздевалки и Мини-футбола (071 Т9, 071-Р80). */
+export type Mate = (typeof team.team)[number];
+
+/** Все игроки списка в порядке клавиатуры (Ф Ы В А | О Л Д Ж). */
+export const SQUAD: readonly Mate[] = team.team;
+
+/** Название позиции пальца из `match.json` («Левый мизинец»); чужой палец — он сам. */
+export const fingerName = (finger: string): string => cfg.squad.find((s) => s.finger === finger)?.name ?? finger;
+
+/** Игроки, пришедшие к уроку `cur` (`cur ≥ from`), в порядке клавиатуры. */
+export const arrivedAt = (cur: number): Mate[] => SQUAD.filter((p) => p.from <= cur);
+
+/** Урок, с которого приходит следующая группа; все пришли — `null`. */
+export const nextArrivalFrom = (cur: number): number | null => SQUAD.reduce<number | null>((m, p) => (p.from > cur && (m === null || p.from < m) ? p.from : m), null);
+
+/** Следующая группа: игроки, которые придут с ближайшего урока после `cur`; пусто — все пришли. */
+export const nextArrivals = (cur: number): Mate[] => {
+  const next = nextArrivalFrom(cur);
+  return next === null ? [] : SQUAD.filter((p) => p.from === next);
+};
+
 const RANKS = cfg.form.ranks;
 const MAX_RANK = RANKS.length;
 const pct1 = (x: number): number => Math.round(x * 1000) / 10;
@@ -41,7 +62,6 @@ const pct1 = (x: number): number => Math.round(x * 1000) / 10;
 const lo = (r: number): number => (r === 0 ? 0 : RANKS[r - 1]!);
 
 export function playersView(form: FormState, cur: number): PlayerCard[] {
-  const names = new Map(cfg.squad.map((s) => [s.finger, s.name]));
   return team.team.map((p) => {
     const f = form.fingers[p.finger];
     const w = f?.w ?? '';
@@ -53,7 +73,7 @@ export function playersView(form: FormState, cur: number): PlayerCard[] {
     return {
       finger: p.finger,
       key: p.key,
-      pos: names.get(p.finger) ?? p.finger,
+      pos: fingerName(p.finger),
       fig: p.fig,
       from: p.from,
       here: cur >= p.from,

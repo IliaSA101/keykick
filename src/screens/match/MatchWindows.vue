@@ -4,15 +4,15 @@
  * Только показ: состояние матча и кнопки приходят от экрана, наружу уходят действия (`act`, `start`, `second` …).
  * Своё состояние — шаг справки; открытие справки сбрасывает его на первый шаг.
  */
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitToggle from '../../components/kit/KitToggle.vue';
 import KitModal from '../../components/panel/KitModal.vue';
 import { soundOn, toggleSound } from '../../components/shell/sound';
-import type { RunningMatch } from '../../engine/match';
+import type { HalfTwoSource, RunningMatch } from '../../engine/match';
 import { ru } from '../../i18n/ru';
 import type { Overlay, UiAction } from '../../app/match/run';
-import { attacksText } from './view';
+import { matchFlow } from './view';
 import { nextAfter, type AfterGame, type BreakPlan } from '../../app/break/cards';
 import { gameName, mmss } from '../../app/learn/view';
 import { GAMES } from '../../engine/learn/queue';
@@ -22,6 +22,8 @@ const props = defineProps<{
   state: RunningMatch;
   overlay: Overlay;
   started: boolean;
+  /** Только кадр стенда: начальный шаг справки; в обычной игре проп не передан и начинается шаг 1. */
+  initialHelpStep?: 0 | 1 | 2 | 3 | 4 | undefined;
   /** Урок вступления: название, новые клавиши, совет тренера. */
   info: { name: string; keys: string; tip: string };
   /** Карточки перерыва (Э4.15–19) и слова над ними; пусто — сразу «Второй тайм». */
@@ -31,19 +33,36 @@ const props = defineProps<{
   /** Поверх открыта микроразминка (068-Р100, как Р84 для вступления): окно перерыва под ней скрыто, а не просвечивает. */
   covered?: boolean;
 }>();
-const emit = defineEmits<{ act: [UiAction]; start: []; second: []; learn: [id: string]; 'close-all': []; home: []; leave: [] }>();
+const emit = defineEmits<{ act: [UiAction]; start: []; second: [source: HalfTwoSource]; learn: [id: string]; 'close-all': []; home: []; leave: [] }>();
 
 const t = ru.match;
-const perHalf = (p: 'half1' | 'half2'): number => props.state.plan.filter((a) => a.phase === p).length;
+const flow = computed(() => matchFlow(props.state.plan));
 const rules = computed(() => {
   const r = props.state.rules;
   return [t.rules.goal, `${r.goalMax + 1}–${r.concedeMin - 1} ${t.rules.save}`, `${r.concedeMin} ${t.rules.concede}`];
 });
-const helpStep = ref(0);
+const helpStep = ref<number>(props.initialHelpStep ?? 0);
 const steps = ru.handsHelp.steps;
 const step = computed(() => steps[helpStep.value] ?? steps[0]);
-watch(() => props.overlay, (o) => void (o === 'help' && (helpStep.value = 0)));
-const placeName = ru.frame.menu.map;
+/** Первый opener живёт всю цепочку окон: промежуточное «Выйти» не должно запомнить body вместо него. */
+const opener = ref<HTMLElement | null>(null);
+watch(() => props.overlay, (o, previous) => {
+  if (o !== 'none' && previous === 'none') {
+    const active = globalThis.document.activeElement;
+    opener.value = active instanceof HTMLElement ? active : null;
+  }
+  if (o === 'help') helpStep.value = props.initialHelpStep ?? 0;
+});
+const focusOnClose = (): HTMLElement | null => (props.overlay === 'none' ? opener.value : null);
+function helpKey(e: KeyboardEvent): void {
+  if (props.overlay !== 'help' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  e.preventDefault();
+  const delta = e.key === 'ArrowRight' ? 1 : -1;
+  helpStep.value = Math.max(0, Math.min(steps.length - 1, helpStep.value + delta));
+}
+onMounted(() => globalThis.addEventListener('keydown', helpKey));
+onUnmounted(() => globalThis.removeEventListener('keydown', helpKey));
+const placeName = t.quit.place;
 /** «Ещё игра» после игры: первая карточка очереди, кроме сыгранной. */
 const nextId = computed(() => (props.after ? nextAfter(props.plan.cards, props.after.id) : null));
 /** Время «золота» игры для строки «до золота» (мм:сс). */
@@ -52,7 +71,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
 
 <template>
   <section
-    v-if="!started && overlay === 'none'"
+    v-show="!started && overlay === 'none'"
     class="card panel intro"
   >
     <div class="top">
@@ -70,7 +89,12 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
       </p>
     </div>
     <div class="flow">
-      <span>{{ t.intro.flowWarm }}</span><i>→</i><span>{{ t.intro.flowHalf1 }}: {{ attacksText(perHalf('half1')) }}</span><i>→</i><span>{{ t.intro.flowBreak }}</span><i>→</i><span>{{ t.intro.flowHalf2 }}: {{ attacksText(perHalf('half2')) }}</span>
+      <template
+        v-for="(part, i) in flow"
+        :key="i"
+      >
+        <i v-if="i > 0">→</i><span>{{ part }}</span>
+      </template>
     </div>
     <ul class="rules">
       <li
@@ -114,7 +138,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
   </section>
 
   <section
-    v-if="state.phase === 'break' && overlay === 'none' && covered !== true"
+    v-show="state.phase === 'break' && overlay === 'none' && covered !== true"
     class="card panel brk"
     :class="{ lite: plan.lead === null && !after }"
   >
@@ -158,7 +182,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
       <KeyButton
         primary
         :sub="t.break.secondKey"
-        @click="emit('second')"
+        @click="emit('second', $event.detail === 0 ? 'keyboard' : 'pointer')"
       >
         {{ t.break.second }}
       </KeyButton>
@@ -185,6 +209,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
     :title="t.pause.title"
     :lead="t.pause.lead"
     :note="t.pause.note"
+    :focus-on-close="focusOnClose"
     @close="emit('act', 'esc')"
   >
     <template #buttons>
@@ -206,7 +231,9 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
       <KitToggle
         :on="soundOn"
         @toggle="toggleSound"
-      />
+      >
+        {{ soundOn ? ru.sound.pauseOn : ru.sound.pauseOff }}
+      </KitToggle>
       <div style="margin-top: 2px">
         <KeyButton
           quiet
@@ -224,6 +251,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
     :lead="t.quit.lead"
     :width="520"
     :top="150"
+    :focus-on-close="focusOnClose"
     @close="emit('act', 'esc')"
   >
     <template #buttons>
@@ -246,10 +274,11 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
   <KitModal
     v-if="overlay === 'help'"
     :title="ru.handsHelp.title"
-    :lead="`${ru.handsHelp.step} ${helpStep + 1} ${ru.handsHelp.of} ${steps.length}`"
+    :lead="`${ru.handsHelp.step} ${helpStep + 1} ${ru.handsHelp.of} ${steps.length} · ${ru.handsHelp.matchPause}`"
     left
     :width="660"
     :top="90"
+    :focus-on-close="focusOnClose"
     @close="emit('act', 'esc')"
   >
     <div class="bars">

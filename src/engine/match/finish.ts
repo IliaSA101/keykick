@@ -5,6 +5,7 @@
  */
 import cfg from '../../content/match.json';
 import { PACKS_YARD } from '../album/order';
+import { grantDue, starsTotal } from '../album/prizes';
 import type { Album } from '../album/section';
 import type { CourseProgress, LessonMark } from '../course/reconcile';
 import { ruCourseDef } from '../course/section';
@@ -168,7 +169,7 @@ export function finishMatch(save: MatchSave, result: MatchResult, ctx: FinishCtx
   const done = mark?.done ?? (passed ? ctx.day : undefined);
   if (done !== undefined) next.done = done;
   const wasDone = mark?.done !== undefined || (mark?.stars ?? 0) > 0;
-  const moves = passed && !wasDone && ctx.next !== undefined && save.course.current === ctx.lessonId;
+  const moves = passed && ctx.next !== undefined && save.course.current === ctx.lessonId;
   const course: CourseProgress = { ...save.course, current: moves ? ctx.next! : save.course.current, lessons: { ...save.course.lessons, [ctx.lessonId]: next } };
 
   const pays = ctx.pays ?? true;
@@ -176,6 +177,9 @@ export function finishMatch(save: MatchSave, result: MatchResult, ctx: FinishCtx
   let purse = { wallet: paid.save.wallet, school: paid.save.school, stadium: paid.save.stadium, album: paid.save.album };
   // Пак — за первый проход урока (ТЗ-5.1); повтор и поражение — нет; Двор даёт 39 паков, дальше пака нет.
   if (passed && !wasDone && !(ctx.championship ?? false) && purse.album.packs < PACKS_YARD) purse = credit(purse, 'lesson-pack', 1).purse;
+
+  // Призовые за звёзды (071 Т14): порог могли пройти и до обновления игры — недостающее выдаётся здесь же; нечего выдавать — альбом тот же.
+  purse = { ...purse, album: grantDue(purse.album, starsTotal(course)).album };
 
   const view: ResultView = {
     verdict: result.verdict,

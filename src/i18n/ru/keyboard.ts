@@ -33,6 +33,7 @@ export const handsHelp = {
   title: 'Как держать руки',
   step: 'Шаг',
   of: 'из',
+  matchPause: 'матч на паузе',
   back: 'Назад',
   next: 'Дальше',
   done: 'Понятно!',

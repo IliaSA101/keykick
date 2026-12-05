@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { siteGate } from './site-gate.mjs';
 import { sitePlan } from './site-plan.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,6 +51,12 @@ try {
     if (!readFileSync(html, 'utf8').includes(`"${step.base}assets/`)) {
       throw new Error(`${step.name}: index.html не ссылается на ${step.base}assets/`);
     }
+  }
+  // Ворота оснастки (069 К2): в выпуске чанков кадра, постановки и отчёта нет, в next стенд кадра есть.
+  for (const step of plan) {
+    const assets = join(out, step.name, 'assets');
+    const errors = siteGate(step.channel, existsSync(assets) ? readdirSync(assets) : []);
+    if (errors.length > 0) throw new Error(`${step.name}: ${errors.join('; ')}`);
   }
   const rootStep = plan.find((s) => s.name === 'root');
   for (const step of plan) {

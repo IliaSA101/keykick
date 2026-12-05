@@ -71,6 +71,7 @@ const say = (): string => t.items[props.selected as keyof typeof t.items]?.say ?
         </span>
         <b class="name">{{ t.items[id as keyof typeof t.items].name }}</b>
         <span class="what">{{ t.items[id as keyof typeof t.items].what }}</span>
+        <span class="play">{{ t.items[id as keyof typeof t.items].play }}</span>
       </button>
     </div>
     <div class="foot">
@@ -100,6 +101,7 @@ h2 { margin: 0; font-size: 24px; line-height: 1.15; }
 .pic { position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 9px; background: #1f2242; }
 .name { font-size: 19px; line-height: 1.2; color: #fff; }
 .what { min-height: 2.5em; font-size: 14px; line-height: 1.25; color: var(--text-muted); }
+.play { min-height: 2.5em; font-size: 13px; line-height: 1.25; color: #fff; }
 /* закрытая: схема в силуэте, имя и строка приглушены; подпись тура — плашка поверх схемы */
 .shut .pic :deep(.scheme) { opacity: 0.35; filter: grayscale(1); }
 .shut .name, .shut .what { opacity: 0.6; }

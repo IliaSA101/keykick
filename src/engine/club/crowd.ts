@@ -15,7 +15,7 @@ const MIN_VAL = 0.25;
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /** HSV: оттенок в градусах 0…360, насыщенность и яркость 0…1. */
-function hsv(r: number, g: number, b: number): [number, number, number] {
+export function hsv(r: number, g: number, b: number): [number, number, number] {
   const max = Math.max(r, g, b);
   const d = max - Math.min(r, g, b);
   let h = 0;
@@ -27,7 +27,7 @@ function hsv(r: number, g: number, b: number): [number, number, number] {
   return [h * 60, max === 0 ? 0 : d / max, max];
 }
 
-function rgbOf(h: number, s: number, v: number): [number, number, number] {
+export function rgbOf(h: number, s: number, v: number): [number, number, number] {
   const f = (n: number): number => {
     const k = (n + h / 60) % 6;
     return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));

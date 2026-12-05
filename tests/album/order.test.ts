@@ -1,6 +1,7 @@
 /**
  * К6: порядок паков Двора и альбом (067 Т8, ТЗ-5.1, 5.2, 5.4; 049-Р3 Б′). У каждого теста строка «Ловит:».
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { albumView, grantPrize, markShown, pendingPack } from '../../src/engine/album/award';
 import { isCollected, KIT_IDS, packAt, PACKS_YARD, PARTS, PRIZE_IDS } from '../../src/engine/album/order';
@@ -11,7 +12,7 @@ import { closePack, packExit, packView } from '../../src/app/album/input';
 import { feetOf } from '../../src/app/home/team';
 import { kitOf, prizeOf } from '../../src/engine/album/kit';
 import { bootPairs, lockerView, lockerWear, neighbour } from '../../src/engine/album/locker';
-import { lookOf } from '../../src/app/album/locker';
+import { lookOf, wornLook } from '../../src/app/album/locker';
 import { playersView } from '../../src/engine/album/players';
 import { emptyForm } from '../../src/engine/form/rank';
 import { markShownTo } from '../../src/engine/album/award';
@@ -95,6 +96,13 @@ describe('К6: состав и порядок Двора (059: навсегда)
     expect(albumDef.check({ ...albumDef.empty(), packs: 40, shown: 40 })).toEqual(['packs']);
     expect(albumDef.check({ ...albumDef.empty(), prize: ['p-nope'] })).toEqual(['prize']);
     expect(albumDef.check({ ...albumDef.empty(), packs: 39, shown: 39, prize: ['p-turq'] })).toEqual([]);
+  });
+});
+
+describe('К6: видимое правило частей альбома (071 Т42, worklist 4.24)', () => {
+  it('Ловит: правило объявлено в i18n, но не выведено из того же ключа над силуэтами', () => {
+    const source = readFileSync(new URL('../../src/screens/album/LockerScreen.vue', import.meta.url), 'utf8');
+    expect(source).toMatch(/<p\s+class="pack-rule">\s*\{\{ t\.partsRule \}\}\s*<\/p>[\s\S]*?<ul class="grid g7">/);
   });
 });
 
@@ -290,5 +298,20 @@ describe('К6: игроки (067 Т13, ТЗ-5.11, 5.12)', () => {
     expect(by('Ы')).toMatchObject({ rank: 1, kept: false, next: 95 });
     expect(by('В')).toMatchObject({ rank: 2, kept: true, fill: 0, next: 97 });
     expect(by('А')).toMatchObject({ rank: 4, fill: 1, next: null, kept: true });
+  });
+});
+
+describe('К3.4: надетая форма с отделкой для матча и итога (072 Т2)', () => {
+  const club = prizeOf('p-turq')!.kit!;
+  it('К3.4: клубная форма без призовой — кант вехи только с 20 ★; «Звёздная» несёт свою отделку независимо от звёзд', () => {
+    // Ловит: матч рисует палитру клуба без вехи; кант появляется раньше 20 ★; призовая теряет свою отделку.
+    expect(wornLook({ worn: null }, club, 19)).toMatchObject({ kit: club, deco: {} });
+    expect(wornLook({ worn: null }, club, 20).deco).toEqual({ kant: true });
+    expect(wornLook({ worn: 'p-star1' }, club, 0).deco).toEqual(lookOf('p-star1', club).deco);
+    expect(Object.keys(wornLook({ worn: 'p-star1' }, club, 0).deco)).not.toEqual([]);
+  });
+  it('К3.4: неизвестный id (старое сохранение) — форма клуба, экран не ломается', () => {
+    // Ловит: исключение или пустая форма на неизвестном id.
+    expect(wornLook({ worn: 'нет-такой' }, club, 25)).toMatchObject({ kit: club, deco: { kant: true } });
   });
 });

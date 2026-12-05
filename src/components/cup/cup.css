@@ -43,7 +43,7 @@
   gap: 4px;
   margin-left: 2px;
 }
-/* подсказка «Tab ← →»: белый кант 60 % (kk-art р1: серо-лиловый на зелёном был бледным) */
+/* подсказка «Tab ← →»: белый кант 60 % (смотр р1: серо-лиловый на зелёном был бледным) */
 .ch-keys kbd {
   background: rgb(255 255 255 / 0.1);
   color: #fff;
@@ -133,7 +133,7 @@
 .ch-th,
 .ch-tr {
   display: grid;
-  grid-template-columns: 20px 1fr 46px 46px 46px 38px;
+  grid-template-columns: 20px minmax(0, 1fr) 46px 46px 46px 38px;
   gap: 0 5px;
   align-items: center;
   padding: 0 6px 0 4px;
@@ -186,13 +186,16 @@
   flex: none;
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5));
 }
+.ch-tm > span {
+  min-width: 0;
+}
 .ch-tm b {
   display: block;
   font-size: 15px;
   font-weight: 800;
   line-height: 1.1;
   color: #f4f8f1;
-  white-space: nowrap;
+  white-space: normal; /* одноимённый клуб — «двор на …»: имя переносится, а не наезжает на счёт */
 }
 .ch-tm small {
   display: block;

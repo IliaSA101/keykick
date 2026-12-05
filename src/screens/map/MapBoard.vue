@@ -4,21 +4,39 @@
  * флаг клуба и «Ты здесь» у узла текущего урока. Ничего не считает: узлы даёт `mapView`; клики и наведение — наверх.
  * Наведение — подсказка, не выбор (054-Р1). Туман и «следующий» двор не нажимаются (К1).
  */
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import MapFestive from './MapFestive.vue';
 import cfg from '../../content/map-yard.json';
 import { fill } from '../../app/home/texts';
 import YardGround from '../../components/home/YardGround.vue';
 import KitChip from '../../components/kit/KitChip.vue';
+import KitPanel from '../../components/kit/KitPanel.vue';
 import PlaceTag from '../../components/league/PlaceTag.vue';
-import type { MapView, YardNode } from '../../engine/map';
+import { stepAfter } from '../../engine/home/yard';
+import { rideAt, type BusView, type MapView, type YardNode } from '../../engine/map';
+import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
 import { gateOf, gateX as gateXOf, H, pointOf } from '../../components/home/yardGeometry';
-import { alongPath, joinRoute, legOf, smooth, yardAt } from './geometry';
+import { joinRoute, routeTo, smooth, yardAt } from './geometry';
 
-/** `travel` — идёт переезд (Э2.08): двор-цель и кто едет (`away` — наш автобус к ним, `incoming` — соперника к нам). */
-const props = defineProps<{ view: MapView; width: number; built: number; end: boolean; region: boolean; festive?: boolean; kitBody: string; hover: number | null; travel?: { stage: number; bus: 'away' | 'incoming' } | null; /** Открыто окно: «Ты здесь» и флаг клуба скрыты (Э2.11, Э2.30, Э2.31). */ hideHere?: boolean }>();
-const emit = defineEmits<{ pick: [stage: number]; hover: [stage: number | null] }>();
+/** `travel` — идёт переезд (Э2.08): двор-цель, кто едет (`away` — наш автобус к ним, `incoming` — соперника к нам) и где автобус: `t` мс от начала езды из `ms` (071-Р5). */
+const props = defineProps<{
+  view: MapView;
+  width: number;
+  built: number;
+  end: boolean;
+  region: boolean;
+  festive?: boolean;
+  kitBody: string;
+  hover: number | null;
+  /** Номер следующего двора в момент открытия из тумана (Э2.22); обычная Карта — null. */
+  opening?: number | null;
+  travel?: { stage: number; bus: 'away' | 'incoming'; t: number; ms: number } | null;
+  /** Открыто окно: «Ты здесь» и флаг клуба скрыты (Э2.11, Э2.30, Э2.31). */
+  hideHere?: boolean;
+}>();
+/** `home` — щелчок по «Нашему двору» (068-Р108, Г.45): экран ведёт на Дом. */
+const emit = defineEmits<{ pick: [stage: number]; hover: [stage: number | null]; home: [] }>();
 const t = ru.map;
 const base = import.meta.env.BASE_URL;
 
@@ -30,18 +48,23 @@ const road = computed(() => smooth(joinRoute(props.width, 0, allDone.value ? 11 
 const walked = computed(() => (allDone.value || cur.value > 1 ? smooth(joinRoute(props.width, 0, allDone.value ? 11 : cur.value - 1)) : ''));
 const ahead = computed(() => (allDone.value || cur.value + 1 >= 11 ? '' : smooth(joinRoute(props.width, cur.value + 1, 11))));
 
-/** Этот переезд: отрезок к двору золотым тем же пунктиром, без второй линии (макет `leg`). */
-const leg = computed(() => (props.travel ? legOf(props.width, props.travel.stage) : null));
-/** Автобус — на 60 % пути от нас к ним, к нам — на 35 % обратного пути от них (как кадр); спрайт 62 px, зеркало по ходу. */
+/** Этот переезд: полный путь от Нашего двора до выбранного золотым тем же пунктиром, без второй линии (макет `leg`). */
+const route = computed(() => (props.travel ? routeTo(props.width, props.travel.stage) : null));
+/** Низ спрайта автобуса — на линии пути чуть ниже точки (как у кадра: спрайт 62 px, верх на 44 px выше точки). */
+const BUS_FOOT = 14;
+const BUS_VIEWS = Object.keys(cfg.busWidth) as BusView[];
+/** Автобус едет по полному маршруту (`rideAt`): в гости — от нас к ним, к нам — от них к нам; ракурс и зеркало — по направлению пути (Э2.42). */
 const bus = computed(() => {
-  const l = leg.value;
-  if (!l || !props.travel) return null;
+  const r = route.value;
+  if (!r || !props.travel) return null;
   const incoming = props.travel.bus === 'incoming';
-  const at = incoming ? alongPath([...l].reverse(), 0.35) : alongPath(l, 0.6);
-  return { style: { left: `${at.x - 30}px`, top: `${at.y - 44}px` }, flip: at.dx < 0, incoming };
+  const at = rideAt(incoming ? [...r].reverse() : r, props.travel.t, props.travel.ms);
+  return { view: at.view, style: { left: `${at.x}px`, top: `${at.y + BUS_FOOT}px`, width: `${cfg.busWidth[at.view]}px` }, flip: at.flip, incoming };
 });
 
-const fogs = computed(() => yards.value.filter((q) => q.n.state === 'fog').map((q) => ({ stage: q.n.stage, c: pointOf(props.width, q.y.pic) })));
+const fogs = computed(() => yards.value
+  .filter((q) => q.n.state === 'fog' || (q.n.state === 'near' && q.n.stage === props.opening))
+  .map((q) => ({ stage: q.n.stage, c: pointOf(props.width, q.y.pic), part: q.n.state === 'near' })));
 const gate = computed(() => gateOf(props.width));
 const gateX = computed(() => gateXOf(props.width));
 const homeAt = computed(() => pointOf(props.width, cfg.home.at));
@@ -50,9 +73,29 @@ const cloudSrc = (i: number, j: number): string => `${base}art/map/cloud-${((i *
 
 const name = (n: YardNode): string => fill(t.yard, { street: n.street });
 const open = (n: YardNode): boolean => n.state === 'done' || n.state === 'cur';
+/** Наведение на «Наш двор»: подсказка, куда ведёт щелчок (как у дворов, 054-Р1); не выбор. */
+const homeHover = ref(false);
+const hovered = computed(() => yards.value.find((v) => v.n.stage === props.hover) ?? null);
+const GOLD_W = 240;
+/** Общее состояние наведения на золотой пройденный двор, не особый текст DEV-кадра. */
+const goldCard = computed(() => {
+  const q = hovered.value;
+  if (homeHover.value || !q?.n.gold) return null;
+  const last = q.n.lessons.at(-1)?.n ?? 0;
+  const step = stepAfter(last);
+  const cardLeft = props.width - 12 - (props.width > 1100 ? 360 : 300);
+  const left = Math.min(q.at[0], cardLeft - 12 - GOLD_W / 2) - GOLD_W / 2;
+  return {
+    style: { left: `${left}px`, bottom: `${H - q.at[1] + 35}px`, width: `${GOLD_W}px`, '--tail-x': `${q.at[0] - left}px` },
+    sum: fill(t.pickSum, { stars: '★★★', k: q.n.full, n: q.n.lessons.length, unit: ru.path.lessonForms.many }),
+    name: step === null ? t.goldOpening : fill(t.goldStep, { name: ru.home.steps[step] ?? '' }),
+    src: `${base}art/map/e2b-gold-${q.n.stage}.webp`,
+  };
+});
 const tip = computed(() => {
-  const q = yards.value.find((v) => v.n.stage === props.hover);
-  if (!q || !open(q.n)) return null;
+  if (homeHover.value) return { at: [homeAt.value[0], homeAt.value[1] - cfg.home.labelDy], lines: [t.hover[0], t.homeHover] };
+  const q = hovered.value;
+  if (!q || !open(q.n) || goldCard.value) return null;
   return { at: q.at, lines: [...(q.n.passed ? [fill(t.hoverStars, { k: q.n.full, n: q.n.lessons.length })] : []), ...t.hover] };
 });
 const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => q.n.here)?.at ?? null)));
@@ -92,8 +135,8 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
         class="walked"
       />
       <path
-        v-if="leg"
-        :d="smooth(leg)"
+        v-if="route"
+        :d="smooth(route)"
         class="leg"
       />
     </svg>
@@ -106,8 +149,9 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
         v-for="j in 2"
         :key="j"
         class="cloud"
+        :class="{ part: f.part }"
         :src="cloudSrc(f.stage - 1, j - 1)"
-        :style="{ left: `${f.c[0] + (j - 1 ? 34 : -40)}px`, top: `${f.c[1] + (j - 1 ? 12 : -16)}px`, width: `${150 - (j - 1) * 30}px` }"
+        :style="{ left: `${f.c[0] + (j - 1 ? 34 : -40) + (f.part ? (j - 1 ? 70 : -70) : 0)}px`, top: `${f.c[1] + (j - 1 ? 12 : -16)}px`, width: `${150 - (j - 1) * 30}px` }"
         alt=""
       >
     </template>
@@ -125,10 +169,15 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
     <PlaceTag
       kind="home"
       class="mid"
+      go
+      no-arrow
       :x="homeAt[0]"
       :y="homeAt[1] - cfg.home.labelDy"
       :name="t.homeName"
       :rows="[fill(t.homeBuilt, { n: built })]"
+      @click="emit('home')"
+      @mouseenter="homeHover = true"
+      @mouseleave="homeHover = false"
     />
 
     <template
@@ -146,25 +195,39 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
       <PlaceTag
         v-else
         class="mid"
-        :class="{ picked: view.sel.stage === q.n.stage, fest: festive && q.n.state === 'done' }"
+        :class="{ picked: view.sel.stage === q.n.stage || hover === q.n.stage, gold: hover === q.n.stage && q.n.gold, fest: festive && q.n.state === 'done' }"
         :kind="q.n.state"
         :go="open(q.n)"
         no-arrow
         :x="q.at[0]"
         :y="q.at[1]"
         :name="name(q.n)"
-        :mark="q.n.here && !hideHere ? t.here : ''"
+        :mark="q.n.state === 'near' && q.n.stage === opening ? ru.home.markNew : q.n.here && !hideHere ? t.here : ''"
         @click="emit('pick', q.n.stage)"
         @mouseenter="emit('hover', q.n.stage)"
         @mouseleave="emit('hover', null)"
       >
-        <span class="pips"><i
+        <span
+          v-if="q.n.state === 'done'"
+          class="ysummary"
+        ><i
+          class="ystar"
+          aria-hidden="true"
+        >★</i>{{ q.n.stars }}/{{ q.n.maxStars }}</span>
+        <span
+          v-else-if="q.n.state === 'cur'"
+          class="pips"
+        ><i
           v-for="l in q.n.lessons"
           :key="l.n"
           class="pip"
-          :class="[l.state, { ctl: l.control, fr: l.friendly }]"
+          :class="l.state"
           :title="fill(t.lessonShort, { n: l.n })"
-        /></span>
+        ><template v-if="l.state === 'ring'">★</template></i></span>
+        <span
+          v-else
+          class="ycount"
+        >{{ q.n.lessons.length }}&nbsp;{{ plural(q.n.lessons.length, ru.path.lessonForms) }}</span>
         <b
           v-if="q.n.flag !== 'none'"
           class="nflag"
@@ -210,15 +273,40 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
       <b><i v-if="region || end">←</i> {{ region || end ? t.gateOpen : t.gateBuilding }}</b><span>{{ t.gateAnnounce }}</span>
     </div>
 
-    <img
-      v-if="bus"
-      class="bus"
-      :class="{ flip: bus.flip, rival: bus.incoming }"
-      :src="`${base}art/map/bus-34.webp`"
-      :style="bus.style"
-      :alt="t.busAlt"
+    <template v-if="bus">
+      <!-- пять ракурсов лежат в разметке сразу, виден один: смена ракурса на ходу без подгрузки и мигания -->
+      <img
+        v-for="v in BUS_VIEWS"
+        v-show="v === bus.view"
+        :key="v"
+        class="bus"
+        :class="{ flip: bus.flip, rival: bus.incoming }"
+        :src="`${base}art/map/bus-${v}.webp`"
+        :style="bus.style"
+        :alt="t.busAlt"
+      >
+    </template>
+    <KitPanel
+      v-if="goldCard"
+      soft
+      class="pop tail goldcard"
+      :style="goldCard.style"
     >
-
+      <p class="lk">
+        <span class="ysum">{{ goldCard.sum }}</span>
+      </p>
+      <img
+        class="peek"
+        :src="goldCard.src"
+        width="216"
+        height="122"
+        alt=""
+      >
+      <b class="nm">{{ goldCard.name }}</b>
+      <p class="where">
+        {{ t.hover.join(' ') }}
+      </p>
+    </KitPanel>
     <div
       v-if="tip"
       class="tip"
@@ -272,12 +360,12 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
 .bus {
   position: absolute;
   z-index: 2;
-  width: 62px;
+  transform: translate(-50%, -100%); /* left/top — низ-центр спрайта: ракурсы разной высоты стоят колёсами на пути */
   pointer-events: none;
   filter: hue-rotate(118deg) saturate(1.1) drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
 }
 .bus.flip {
-  transform: scaleX(-1);
+  transform: translate(-50%, -100%) scaleX(-1);
 }
 .bus.rival {
   filter: hue-rotate(28deg) saturate(1.15) drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
@@ -316,5 +404,11 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
   transform: translateX(-50%);
   pointer-events: none;
   z-index: 4;
+}
+.goldcard {
+  pointer-events: none;
+}
+.goldcard .peek {
+  display: block;
 }
 </style>

@@ -14,11 +14,11 @@ export interface Notice {
 }
 
 /** Плашка для состояния: `ok` — нет плашки. `playerName` — имя игрока вкладки (нужно `busy`: «Миша уже играет в другой вкладке»). */
-export function noticeFor(status: ShellStatus, playerName: string): Notice | null {
+export function noticeFor(status: ShellStatus, playerName: string, breakError = false): Notice | null {
   const n = ru.frame.notice;
   switch (status) {
     case 'ok':
-      return null;
+      return breakError ? { status: 'quota', text: ru.breakScreen.saveError } : null;
     case 'busy':
       return { status, text: playerName === '' ? n.busyAnon : `${playerName} ${n.busyTail}`, hint: n.busyHint };
     case 'readonly':

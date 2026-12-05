@@ -83,6 +83,11 @@ describe('К2 Школа: экран журнала и сеанс тура (067 
     expect(journalView(medals(15)).expert).toMatchObject({ left: 0, done: true, pct: 100 });
   });
 
+  it('К13 068-Т8в: повтор с медалью не увеличивает счёт «Знатока», нумерованный тур без медали не учитывается', () => {
+    const school: School = { ...emptySchool(), tours: [entry(1, 'number', 1), entry(1, 'repeat', 3), entry(2, 'number', 0)] };
+    expect(journalView(school).expert).toMatchObject({ left: 14, pct: 7, done: false });
+  });
+
   // Ловит: «разобрано» не доходит до журнала; старая запись без miss получает «разобрать»; поле miss принимает не то (067-Р88)
   it('К2 Р88: «Разобрано» — по miss записи; повтор в нумерацию не входит; нет miss — старая запись; miss проверяется', () => {
     const tours = [1, 2, 3, 4, 5].map((n) => entry(n, kindOf(n).id, 1)).concat([entry(5, 'repeat', 0)]);

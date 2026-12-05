@@ -3,6 +3,7 @@
  * номер урока 1…32 (33 — Двор пройден), стрелки двигают только выбор и никогда не запускают матч (К3).
  * Макет-образец — `tools/mock-map/league.mjs` (`yardState`, `node`, `pickCard`).
  */
+import cfg from '../../content/yard.json';
 import { isAway, isControl, lessonsOf, ROUNDS, stageOf, streetName } from '../home/yard';
 
 export type YardState = 'done' | 'cur' | 'near' | 'fog';
@@ -49,6 +50,11 @@ export interface YardNode {
   /** Двор пройден: итог «на ★★★: k из n уроков». */
   passed: boolean;
   full: number;
+  /** Сводка звёзд двора для ярлыка пройденного двора (24.11 п. 7, вариант В): набрано и максимум. */
+  stars: number;
+  maxStars: number;
+  /** Все уроки пройденного двора на ★★★ и набран порог золота лиги: наведение показывает золотую ступень (Э2.102). */
+  gold: boolean;
 }
 
 export interface MapView {
@@ -111,6 +117,12 @@ export function pickYard(i: MapInput, sel: MapSel, stage: number): MapSel {
   return { stage, lesson: lessonOnEntry(stage, i) };
 }
 
+/** Выбор по щелчку на строку урока в окне двора (Г.48): только урок выбранного двора, сыгранный или текущий; чужой — выбор прежний. */
+export function pickLesson(i: MapInput, sel: MapSel, n: number): MapSel {
+  const next = { stage: sel.stage, lesson: n };
+  return valid(i, sel) && valid(i, next) ? next : sel;
+}
+
 /** Стрелки: ← → — двор, ↑ ↓ — урок двора; выбор не выходит за доступное (К1) и не запускает матч (К3). */
 export function navigate(i: MapInput, sel: MapSel, key: MapKey): MapSel {
   const from = clampSel(i, sel);
@@ -126,9 +138,13 @@ export const clampSel = (i: MapInput, sel: MapSel): MapSel => (valid(i, sel) ? s
 export function mapView(i: MapInput, sel: MapSel = defaultSel(i)): MapView {
   const s = clampSel(i, sel);
   const here = i.cur > LAST_LESSON ? null : i.cur;
+  const total = Object.values(i.stars).reduce((sum, n) => sum + n, 0);
   const nodes = Array.from({ length: STAGES }, (_, k): YardNode => {
     const stage = k + 1;
     const lessons = lessonsOf(stage).map((n) => lessonView(n, i));
+    const passed = i.end || i.cur > LAST_LESSON || stage < stageOf(i.cur);
+    const full = lessons.filter((l) => l.stars === 3).length;
+    const stars = lessons.reduce((sum, l) => sum + l.stars, 0);
     return {
       stage,
       street: streetName(k),
@@ -136,8 +152,11 @@ export function mapView(i: MapInput, sel: MapSel = defaultSel(i)): MapView {
       lessons,
       flag: flagOf(stage, i),
       here: here !== null && stageOf(here) === stage,
-      passed: i.end || i.cur > LAST_LESSON || stage < stageOf(i.cur),
-      full: lessons.filter((l) => l.stars === 3).length,
+      passed,
+      full,
+      stars,
+      maxStars: lessons.length * 3,
+      gold: passed && full === lessons.length && total >= cfg.gold.fromStars,
     };
   });
   return { nodes, here, sel: s, selLesson: lessonView(s.lesson, i), cupAfter: i.end ? null : (ROUNDS.find((r) => r >= i.cur) ?? null) };

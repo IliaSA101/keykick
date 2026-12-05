@@ -184,6 +184,7 @@
    1
   ],
   "after": false,
-  "correct": 660
+  "correct": 660,
+  "cpm": 15
  }
 }

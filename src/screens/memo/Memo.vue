@@ -44,7 +44,7 @@ const run = useFunRun({
   record: finishMemo,
   endUnit: true,
 });
-const { sections, today, phase, end, best, day, bestText, endText, toBase } = run;
+const { sections, today, phase, end, best, endText, startProps, toBase } = run;
 const club = computed(() => clubOf(sections.value));
 if (game.value === null) game.value = deal(stand === undefined ? Date.now() % 2147483647 : 0);
 
@@ -151,8 +151,8 @@ const recordText = computed(() => fill(t.record, { v: best.value === null ? k.no
         <FunStart
           v-if="phase === 'start'"
           :title="t.title"
-          :best="bestText"
-          :day="day"
+          :goal="t.goal"
+          v-bind="startProps"
           :hint="t.hint"
           @begin="run.begin"
         >
@@ -207,6 +207,7 @@ const recordText = computed(() => fill(t.record, { v: best.value === null ? k.no
       >
         <RecordSign
           class="sg"
+          game="memo"
           :n="end.score"
         />
         <b class="new">{{ ru.result.record.badge }}</b>
@@ -264,6 +265,6 @@ p { margin: 0; }
 .row { display: flex; gap: 10px; justify-content: center; }
 .row .ms { width: 43px; }
 .rr { display: flex; align-items: center; gap: 16px; }
-.sg { width: 97px; height: auto; flex: none; }
+.sg { width: 240px; height: auto; flex: none; }
 .new { font-size: 26px; font-weight: 800; color: #6fd89c; }
 </style>

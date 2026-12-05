@@ -61,7 +61,8 @@ const run = useFunRun({
   record: finishKeeper,
   endUnit: true,
 });
-const { sections, phase, end, day, bestText, endText, toBase } = run;
+const { sections, phase, end, best, endText, startProps, toBase } = run;
+const startText = computed(() => (best.value === null ? ru.base.recordNone : `${best.value.n} ${plural(best.value.n, ru.base.fun.keeper.startUnit)}`));
 const secs = computed(() => sectors(pool.value));
 
 // кадр стенда: серия «замерзла» на нужном ударе
@@ -132,8 +133,9 @@ const half = secs.value.length / 2;
       <FunStart
         v-if="phase === 'start'"
         :title="t.title"
-        :best="bestText"
-        :day="day"
+        :goal="t.goal"
+        v-bind="startProps"
+        :text="startText"
         @begin="run.begin"
       >
         <p class="lead">
@@ -156,7 +158,7 @@ const half = secs.value.length / 2;
           />
         </div>
         <p class="lead warn">
-          {{ t.aim }} <span class="nw"><KeyCap>{{ aim }}</KeyCap> {{ t.aimTail }}</span>
+          {{ t.aim }} <span class="keeper-aim"><KeyCap>{{ aim }}</KeyCap> {{ t.aimTail }}</span>
         </p>
         <small>{{ t.miss }}</small>
       </template>
@@ -192,7 +194,7 @@ p { margin: 0; }
 .res { font-size: 22px; }
 small { font-size: 12px; color: var(--text-muted); }
 .warn { color: #fff; background: rgb(111 216 156 / 0.18); border-radius: 8px; padding: 5px 8px; }
-.nw { white-space: nowrap; }
+.keeper-aim { white-space: nowrap; }
 .pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .pips i { height: 12px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.35); }
 .pips i.save { background: #6fd89c; border-color: #fff; }

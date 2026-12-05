@@ -3,9 +3,9 @@
  * Окно ролика Двора (068 Т9 и Т11, ТЗ-9.7): один файл `video/yard-title.mp4` (`app/art/storyArt.ts`), грузится только при показе окна. Общее для титула
  * Кубка (после победы в финале) и телевизора Музея. Esc и Enter закрывают («пропустить»), Esc не уходит дальше — экран под окном остаётся.
  */
-import { onBeforeUnmount, onMounted } from 'vue';
 import { yardTitleVideoUrl } from '../../app/art/storyArt';
 import KeyButton from '../kit/KeyButton.vue';
+import { useLayerKeys } from '../panel/useLayerKeys';
 
 const props = defineProps<{ label: string; aria: string; /** Ролик кончился — окно закрывается само (титул Кубка); телевизор Музея ждёт кнопку. */ autoClose?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
@@ -17,8 +17,7 @@ function onKey(e: KeyboardEvent): void {
   e.stopPropagation();
   emit('close');
 }
-onMounted(() => globalThis.addEventListener('keydown', onKey, true));
-onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey, true));
+useLayerKeys(onKey);
 </script>
 
 <template>

@@ -1,23 +1,5 @@
-<script lang="ts">
-/** Строка выбора: состояние — пройден (`done`), «за звёздами» (`ring`), текущий (`cur`); `sel` — выбрана стрелками (белая рамка). */
-export interface PickRow {
-  name: string;
-  sub: string;
-  stars: string;
-  state: 'done' | 'ring' | 'cur';
-  sel?: boolean;
-  /** Метка рядом с подписью («товарищеский»). */
-  tag?: string;
-  /** Подпись режима («режим: за звёздами»). */
-  mode?: string;
-  /** Ярлык «сегодня» во второй строке. */
-  today?: string;
-  /** Подпись кнопки «играть» во второй строке (значок ▶ ставит компонент). */
-  play?: string;
-}
-</script>
-
 <script setup lang="ts">
+import type { PickRow } from './pickRow';
 /**
  * Выбор из списка — `.panel.pop.tail.pickcard` (карточка уроков двора на карте): шапка с названием и «Закрыть Esc»,
  * строки двух колонок (название | звёзды), выбранная стрелками — с белой рамкой, внизу подсказка клавиш. Место — style снаружи.
@@ -29,7 +11,7 @@ import KitChip from '../kit/KitChip.vue';
 import KitTag from '../kit/KitTag.vue';
 
 const props = defineProps<{ title: string; sub: string; rows: PickRow[]; hint: string; /** Итог пройденного двора («на ★★★: 0 из 3 уроков»): ★★★ — на светлой плашке (ТАБУ 11.11). */ sum?: string }>();
-defineEmits<{ close: [] }>();
+defineEmits<{ close: []; /** Щелчок по строке: выбрать (то же, что стрелки). */ pick: [n: number]; /** «▶ играть» в выбранной строке: то же, что Enter на Карте. */ play: [n: number] }>();
 const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => p !== ''));
 </script>
 
@@ -60,16 +42,18 @@ const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => 
       </KeyButton>
     </div>
     <div
-      v-for="row in rows"
+      v-for="(row, i) in rows"
       :key="row.name"
       class="lrow"
       :class="[row.state, { sel: row.sel }]"
+      @click="$emit('pick', row.n ?? i)"
     >
       <span class="ln">
         <span class="line">{{ row.name }} <i
           v-if="row.state === 'ring'"
           class="ring-ic"
-        /></span>
+          aria-hidden="true"
+        >★</i></span>
         <span class="line"><span class="ln-sub">{{ row.sub }} <KitTag
           v-if="row.tag"
           kind="nt"
@@ -88,13 +72,17 @@ const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => 
           v-if="row.today"
           sm
           on
+          @click="$emit('pick', row.n ?? i)"
         >
           {{ row.today }}
         </KitChip>
         <span
           v-if="row.play"
           class="play"
-        ><KeyButton md>▶ {{ row.play }}</KeyButton></span>
+        ><KeyButton
+          md
+          @click="$emit('play', row.n ?? i)"
+        >▶ {{ row.play }}</KeyButton></span>
       </div>
     </div>
     <p class="hint">
@@ -104,6 +92,9 @@ const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => 
 </template>
 
 <style scoped>
+.lrow {
+  cursor: pointer;
+}
 .line {
   display: block;
   white-space: nowrap;

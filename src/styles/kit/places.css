@@ -78,6 +78,7 @@
   --pc: #fff;
   --pt: 100%;
   --pip-ink: #1b1f3a;
+  --pip-star: #c98a00;
   text-shadow: none;
 }
 .kb-place.cur b,
@@ -253,9 +254,10 @@
 :root {
   --map-pip-next: #6a7fb0;
 }
-/* ступени двора: точка на урок (placePips); контрольный — квадрат с белой каймой, товарищеский — белый центр, «за звёздами» — голубое кольцо */
+/* ступени двора (24.11 п. 7, вариант В): пройденный — ★ набрано/максимум, текущий — точки (сыгран / сегодня / ★ за звёздами / впереди), следующий — число уроков */
 .pips {
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 3px;
   margin: 3px 0 1px;
@@ -268,32 +270,53 @@
   background: var(--map-pip-next);
 }
 :root {
-  --pip-ink: #fff; /* цвет «сегодня» и кольца «контрольный» на тёмном ярлыке; на белом ярлыке «сегодня» (.kb-place.cur) — тёмный */
+  --pip-ink: #fff; /* цвет «сегодня» на тёмном ярлыке; на белом ярлыке «сегодня» (.kb-place.cur) — тёмный */
+  --pip-star: #ffe074; /* жёлтые звёзды на тёмных ярлыках — светло-жёлтые; на белом ярлыке (.kb-place.cur) — янтарные */
 }
-.pip.ctl {
-  border-radius: 2px;
-  box-shadow: 0 0 0 1.5px var(--pip-ink); /* ТАБУ 11.11: кольцо «контрольный» — белое; квадрат, а не круг — форма отличает от «сегодня» (круг с заливкой) */
-}
-.pip.done,
-.pip.ring {
+.pip.done {
   background: var(--map-point-done);
 }
 .pip.ring {
-  box-shadow: 0 0 0 2px var(--map-point);
+  display: inline-grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  border-radius: 0;
+  background: none;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--pip-star);
 }
 .pip.cur {
   background: var(--pip-ink); /* ТАБУ 11.11: «сегодня» — белая заливка (на белом ярлыке — тёмная) с мягким свечением */
   box-shadow: 0 0 6px var(--pip-ink);
 }
-.pip.fr::after {
-  content: '';
-  position: absolute;
-  inset: 2.5px;
-  border-radius: 50%;
-  background: #fff;
-}
 .pip em {
   display: none;
+}
+.ysummary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: 2px 0 1px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--text);
+}
+.ysummary .ystar {
+  font-style: normal;
+  color: var(--pip-star);
+}
+.ycount {
+  display: block;
+  margin: 2px 0 1px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-muted);
 }
 /* флажок Кубка у двора: справа сверху; big — ближайший */
 .nflag {

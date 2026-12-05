@@ -10,7 +10,7 @@ import pluginVue from 'eslint-plugin-vue';
 export default tseslint.config(
   // tools/*.mjs и служебные папки с точкой — скрипты вне tsconfig: их гоняют руками или хуками; tools/*.d.mts — их типы для тестов (проверяет vue-tsc).
   {
-    ignores: ['dist/**', 'node_modules/**', 'art-src/**', 'art-work/**', 'tools/**/*.mjs', 'tools/**/*.d.mts', '.*/**'],
+    ignores: ['dist/**', 'node_modules/**', 'art-src/**', 'art-work/**', 'docs/mockups/**/png/**', 'shots/**', 'test-results/**', 'seeloop-view/**', 'tools/**/*.mjs', 'tools/**/*.d.mts', '.*/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,

@@ -275,6 +275,8 @@
    1
   ],
   "after": false,
-  "series": "l"
+  "series": "l",
+  "cpm": 24,
+  "permille": 890
  }
 }

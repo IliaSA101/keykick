@@ -58,6 +58,7 @@ function shortOf(n: number): string {
       <button
         v-if="c.have && views[c.n]"
         type="button"
+        :aria-label="shortOf(c.n)"
         class="pm"
         :class="{ fresh: c.fresh }"
         @click="emit('open', c.n)"
@@ -93,6 +94,12 @@ function shortOf(n: number): string {
   font-size: 13px;
   line-height: 1.1;
   white-space: nowrap;
+}
+/* Растим цель вверх: внизу вплотную стоит четвёртая миниатюра газеты, её нажатие не перехватываем. */
+.bh button.kb-chip::before {
+  top: auto;
+  bottom: 0;
+  transform: translateX(-50%);
 }
 .bh button.kb-chip:focus-visible,
 .pm:focus-visible {

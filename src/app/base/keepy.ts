@@ -17,6 +17,14 @@ type Sections = Parameters<typeof baseOf>[0];
 /** Буквы над мячом — выученные клавиши урока (общее `lessonLetters`; имя оставлено для тестов Чеканки). */
 export const keepyKeys = lessonLetters;
 
+/** На старте — первые четыре буквы курса в общем порядке ряда ФЫВА ОЛДЖ. В игре остаются все выученные (`keepyKeys`). */
+export const keepyStartKeys = (keys: readonly string[]): string[] => {
+  const start = keys.slice(0, 4);
+  const homeRow = cfg.homeRow.filter((key) => start.includes(key));
+  const other = start.filter((key) => !cfg.homeRow.includes(key));
+  return [...homeRow, ...other];
+};
+
 /** Буква события: нажатая клавиша Чеканки по `code` (только буквы выученных, знаки и пробел не берём). */
 export const keepyChar = (e: Parameters<typeof pressedChar>[0]): string | null => pressedChar(e, isLetter);
 
@@ -26,9 +34,9 @@ export const keepyLives: number = cfg.keepy.lives;
 /** Сколько промахов ещё можно: «можно ещё N» и число целых мячей-«жизней». */
 export const keepyLeft = (misses: number, lives: number = keepyLives): number => Math.max(0, lives - misses);
 
-/** Строка «N промаха — …» с числом из контента: правило на старте и заголовок итога. */
-const missesLine = (line: string, lives: number): string => fill(line, { n: lives, unit: plural(lives, ru.learn.side.misses) });
-export const keepyRules = (lives: number = keepyLives): string[] => ru.base.keepy.rules.map((r) => missesLine(r, lives));
+/** Строка «N промаха — …» с числом из контента: в правиле первого старта три — словом по принятому тексту, в итоге — цифрой. */
+const missesLine = (line: string, lives: number, word = false): string => fill(line, { n: word && lives === 3 ? ru.base.keepy.three : lives, unit: plural(lives, ru.learn.side.misses) });
+export const keepyRules = (lives: number = keepyLives): string[] => ru.base.keepy.rules.map((r) => missesLine(r, lives, true));
 export const keepyOver = (lives: number = keepyLives): string => missesLine(ru.base.keepy.over, lives);
 
 /** Сколько мяч уже падает: 0 — только начал, 1 — упал. */

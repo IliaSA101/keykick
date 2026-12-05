@@ -25,8 +25,8 @@ export interface EnterFrame {
   /** Масштаб слоя Двора вокруг `origin`. */
   k: number;
   origin: Pt;
-  /** Слой Дома: масштаб, сдвиг левого верхнего угла (доли кадра) и прозрачность. */
-  home: { scale: number; dx: number; dy: number; opacity: number };
+  /** Слой Дома: масштаб, сдвиг левого верхнего угла (доли кадра), прозрачность и растушёвка краёв в процентах (061-Р23). */
+  home: { scale: number; dx: number; dy: number; opacity: number; soft: { x: number; y: number } };
   /** Ворота Района входят позже картинки (на 0,75 слой Двора ещё увеличен и ярлык лежал бы за кромкой). */
   gateOpacity: number;
   /** Плашка «Ты здесь»: стоит с t = 0 (054-Р10), на эталоне Э7.193–195 уступает место флагу и возвращается в конце. Сам флаг виден всегда. */
@@ -42,11 +42,12 @@ export function enterFrame(t: number): EnterFrame {
   const origin: Pt = [Math.max(0, (3 * YARD_FIELD[0] - HOME_FIELD[0]) / 2), (3 * YARD_FIELD[1] - HOME_FIELD[1]) / 2];
   const s = k / 3;
   const ease = smooth(u / 0.5);
+  const soft = clamp(u / 0.12);
   const at = (i: 0 | 1): number => origin[i] + k * (YARD_FIELD[i] - origin[i]) + (HOME_FIELD[i] - (origin[i] + 3 * (YARD_FIELD[i] - origin[i]))) * (1 - ease);
   return {
     k,
     origin,
-    home: { scale: s, dx: at(0) - s * HOME_FIELD[0], dy: at(1) - s * HOME_FIELD[1], opacity: 1 - smooth((u - 0.5) / 0.25) },
+    home: { scale: s, dx: at(0) - s * HOME_FIELD[0], dy: at(1) - s * HOME_FIELD[1], opacity: 1 - smooth((u - 0.5) / 0.25), soft: { x: 7 * soft, y: 9 * soft } },
     gateOpacity: Math.max(0, 4 * u - 3),
     hereOpacity: Math.max(1 - smooth(u / 0.15), smooth((u - 0.85) / 0.15)),
     hereDx: HERE_FROM[0] * (1 - u),

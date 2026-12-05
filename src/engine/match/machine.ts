@@ -7,7 +7,7 @@ import { planLesson } from '../plan';
 import { emptyStats, isDone, startLine, step as typeStep, type KeyPress, type TypingState, type TypingStats } from '../typing/typing';
 import { noPenalty, penaltyDue, penaltyScored } from './penalty';
 import { attackOutcome, snapshotRules } from './rules';
-import type { AttackLog, Effect, KeyEvent, MatchEvent, MatchState, Outcome, PenaltyAnswer, RunningMatch, Score, StartEvent, StepOut } from './types';
+import type { AttackLog, Effect, HalfTwoEvent, KeyEvent, MatchEvent, MatchState, Outcome, PenaltyAnswer, RunningMatch, Score, StartEvent, StepOut } from './types';
 import { isDraw, makeResult, totalOf } from './verdict';
 
 export const idleMatch: MatchState = { phase: 'idle' };
@@ -171,11 +171,11 @@ function onTick(state: RunningMatch, t: number): StepOut {
   return state.paused ? none(state) : none(withClock(state, t));
 }
 
-/** Enter «Второй тайм»: не раньше `breakMs` после свистка. Руки с клавиатуры ушли — первое неверное нажатие тайма прощается. */
-function onHalf2(state: RunningMatch, t: number): StepOut {
+/** Клик и касание начинают тайм сразу; Enter — не раньше `breakMs` после свистка. Первое неверное нажатие тайма прощается. */
+function onHalf2(state: RunningMatch, event: HalfTwoEvent): StepOut {
   if (state.paused || state.phase !== 'break') return none(state);
-  const s = withClock(state, t);
-  if (s.breakAt === null || t - s.breakAt < s.rules.breakMs) return none(s);
+  const s = withClock(state, event.t);
+  if (event.source !== 'pointer' && (event.repeat === true || s.breakAt === null || event.t - s.breakAt < s.rules.breakMs)) return none(s);
   return { state: startAttack({ ...s, breakAt: null }, s.at, true), effects: [{ kind: 'sound', sound: 'whistle' }] };
 }
 
@@ -205,7 +205,7 @@ export function step(state: MatchState, event: MatchEvent): StepOut {
     case 'tick':
       return onTick(state, event.t);
     case 'half2':
-      return onHalf2(state, event.t);
+      return onHalf2(state, event);
     case 'penalty':
       return onPenalty(state, event.t, event.answer);
     case 'key':

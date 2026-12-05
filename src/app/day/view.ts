@@ -38,7 +38,7 @@ const factText = (f: DayFact, form: 'head' | 'item', o: { club: string; lessonNa
   if (f.key === 'control') return fill(h.control, { name: o.lessonName(Number(p.n)) });
   if (f.key === 'letters') return fill(h.letters, { letters: lettersText(String(p.letters ?? '')) });
   if (f.key === 'stage') return fill(h.stage, { stage: ru.home.steps[String(p.id)] ?? '' });
-  if (f.key === 'medal') return fill(h.medal, { n: p.n ?? 0 });
+  if (f.key === 'medal') return fill(Number(p.left) === 0 ? h.medalDone : h.medal, { n: p.n ?? 0, left: p.left ?? 0 });
   if (f.key === 'record') return fill(h.record, { n: `${p.n ?? 0} ${ru.result.perMinute}` });
   if (f.key === 'stars') return fill(form === 'head' ? h.stars : t.strip.item.stars, p);
   return h.train;

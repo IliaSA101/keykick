@@ -28,6 +28,8 @@ const props = defineProps<{
   back: { name: string; num: string };
   /** Знак рекорда над Сашей: число; `null` — нет. */
   sign: number | null;
+  /** Короткая причина промаха над стенкой; `null` — не показывать. */
+  missText: string | null;
   /** Подпись внизу: подсказка на старте и в игре. */
   caption: boolean;
 }>();
@@ -40,7 +42,7 @@ const clip = computed(() => `M0 0H${sasha.value.w}V${sasha.value.h}H0Z M${KICK_B
 const ball = computed(() => (props.net ? NET : props.flight === null ? null : { ...arcAt(props.flight), r: ballRadius(props.flight) }));
 const arc = `M${ARC[0][0]} ${ARC[0][1]}C${ARC[1][0]} ${ARC[1][1]} ${ARC[2][0]} ${ARC[2][1]} ${ARC[3][0]} ${ARC[3][1]}`;
 const BALL = { w: 204, h: 427, cx: 34, cy: 183, r: 28.5 };
-const signW = (244 * SIGN.d) / 164;
+const signW = (460 * SIGN.d) / 164;
 </script>
 
 <template>
@@ -158,6 +160,26 @@ const signW = (244 * SIGN.d) / 164;
       />
     </template>
 
+    <g v-if="missText !== null">
+      <rect
+        x="245"
+        y="105"
+        width="310"
+        height="34"
+        rx="17"
+        fill="#0a0e24"
+        opacity=".88"
+      />
+      <text
+        x="400"
+        y="128"
+        text-anchor="middle"
+        fill="#ffffff"
+        font-size="18"
+        font-weight="800"
+      >{{ missText }}</text>
+    </g>
+
     <path
       v-if="flight !== null && !net"
       :d="arc"
@@ -237,8 +259,9 @@ const signW = (244 * SIGN.d) / 164;
     <RecordSign
       v-if="sign !== null"
       class="sign"
+      game="free"
       :n="sign"
-      :x="SIGN.x - (122 * SIGN.d) / 164"
+      :x="SIGN.x - (230 * SIGN.d) / 164"
       :y="SIGN.y - (86 * SIGN.d) / 164"
       :width="signW"
       :height="(222 * SIGN.d) / 164"

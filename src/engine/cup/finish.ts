@@ -7,12 +7,13 @@
  */
 import { grantPrizes } from '../album/award';
 import { PACKS_YARD } from '../album/order';
+import { PRIZES_TITLE } from '../album/prizes';
 import { whistle, type Rhythm, type WhistleSave } from '../match/finish';
 import { permille } from '../match/stars';
 import type { FormGrowth } from '../form/rank';
 import type { MatchResult, Score, Verdict } from '../match/types';
 import { charsPerMinute, type TypingStats } from '../typing/typing';
-import { credit, isPaid } from '../rewards/cash';
+import { credit, isPaid, type AlbumPurse } from '../rewards/cash';
 import { claimPack, recordKo, recordTour } from './section';
 import type { SeriesResult, Shot } from './series';
 import type { Cup, RoundKey } from './types';
@@ -20,7 +21,7 @@ import type { Cup, RoundKey } from './types';
 /** Призовые формы за события Кубка (ТЗ-8.7, `content/prizes.json`): выход из группы, полуфинал, титул. */
 export const PRIZE_GROUP = 'p-turq';
 export const PRIZE_SEMI = 'p-red';
-export const PRIZES_TITLE: readonly string[] = ['p-ystars', 'p-champ'];
+export { PRIZES_TITLE };
 
 /** Разделы, которые меняет свисток Кубка: общий свисток и раздел `cup` (курс не трогается). */
 export type CupSave = WhistleSave & { cup: Cup };
@@ -115,6 +116,32 @@ function record(cup: Cup, round: RoundKey, total: Score, series: SeriesResult | 
 const passedRound = (cup: Cup, round: RoundKey): boolean => (round === 'g1' || round === 'g2' || round === 'g3' ? cup.tours[Number(round.slice(1)) - 1]!.me !== null : cup.ko[round].won);
 
 /**
+ * Награды за раунд, записанный в `cup` (ТЗ-5.1, 8.7): пак за первый засчитанный раунд (касса `cup-pack`) и призовые формы — «Бирюза» за выход из группы,
+ * «белая с красными полосами» за полуфинал, две формы за титул. Одно место для свистка и для постановки прогресса в проверке (069): состояние, собранное
+ * постановкой, — ровно то, что выдала бы игра. Раунд не засчитан — ничего не выдаётся.
+ */
+export function awardRound<P extends AlbumPurse>(purse: P, cup: Cup, round: RoundKey): { purse: P; cup: Cup; pack: boolean; fresh: string[] } {
+  const passed = passedRound(cup, round);
+  let out = purse;
+  let next = cup;
+  let pack = false;
+  if (passed) {
+    const claim = claimPack(next, round);
+    next = claim.cup;
+    if (claim.first && out.album.packs < PACKS_YARD) {
+      out = credit(out, 'cup-pack', 1).purse;
+      pack = true;
+    }
+  }
+  const prizes: string[] = [];
+  if (round === 'g3' && passed) prizes.push(PRIZE_GROUP);
+  if (round === 'sf' && passed) prizes.push(PRIZE_SEMI);
+  if (next.title === 'gold') prizes.push(...PRIZES_TITLE);
+  const granted = grantPrizes(out.album, prizes);
+  return { purse: { ...out, album: granted.album }, cup: next, pack, fresh: granted.fresh };
+}
+
+/**
  * Свисток матча Кубка — звать один раз, после серии. `series` — исход серии при ничьей в плей-офф (`seriesResult`), иначе `null`; ничья плей-офф без серии — как поражение
  * (раунд заново). Звёзд нет, курс не меняется. Награды раунда — один раз: пак за первый засчитанный раунд (ТЗ-5.1, засчитанная ничья группы
  * тоже раунд — 7 паков Двора), «Бирюза» за выход из группы, «белая с красными полосами» за полуфинал, титул — кубок, нашивка, бутсы,
@@ -155,27 +182,13 @@ export function finishCup(save: CupSave, result: MatchResult, series: SeriesResu
   const passed = passedRound(cup, ctx.round);
   const paid = whistle(save, paying, { now: ctx.now, day: ctx.day, matchId: ctx.matchId, pays, ...(ctx.rhythm === undefined ? {} : { rhythm: ctx.rhythm }) });
   const facts: CupFact[] = [{ fact: 'round', round: ctx.round, passed, series: view.series === null ? null : view.series.won ? 'w' : 'l' }];
-  let album = paid.save.album;
-  let next = cup;
-  let pack = false;
-  if (passed) {
-    const claim = claimPack(next, ctx.round);
-    next = claim.cup;
-    if (claim.first && album.packs < PACKS_YARD) {
-      album = credit({ ...paid.save, album }, 'cup-pack', 1).purse.album;
-      pack = true;
-      facts.push({ fact: 'pack', round: ctx.round });
-    }
-  }
-  const prizes: string[] = [];
-  if (ctx.round === 'g3' && passed) prizes.push(PRIZE_GROUP);
-  if (ctx.round === 'sf' && passed) prizes.push(PRIZE_SEMI);
-  if (next.title === 'gold') prizes.push(...PRIZES_TITLE);
-  const granted = grantPrizes(album, prizes);
-  album = granted.album;
-  for (const id of granted.fresh) facts.push({ fact: 'kit', id });
+  const award = awardRound(paid.save, cup, ctx.round);
+  const album = award.purse.album;
+  const next = award.cup;
+  if (award.pack) facts.push({ fact: 'pack', round: ctx.round });
+  for (const id of award.fresh) facts.push({ fact: 'kit', id });
   if (next.title === 'gold') facts.push({ fact: 'patch' }, { fact: 'boots' }, { fact: 'stage', stage: 'open' }, { fact: 'title' });
   if (next.title === 'silver' && save.cup.title === null) facts.push({ fact: 'silver' });
   const out: CupSave = { ...paid.save, album, cup: next };
-  return { save: out, facts, view: { ...view, passed, correct: paid.correct, coins: paid.coins, fans: paid.fans, grew: paid.grew, pack, kits: granted.fresh, title: next.title } };
+  return { save: out, facts, view: { ...view, passed, correct: paid.correct, coins: paid.coins, fans: paid.fans, grew: paid.grew, pack: award.pack, kits: award.fresh, title: next.title } };
 }

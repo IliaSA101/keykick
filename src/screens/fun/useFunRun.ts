@@ -49,6 +49,8 @@ export function useFunRun(o: FunRunOptions) {
   const best = computed(() => bestOf(sections.value, o.id));
   const day = computed(() => dayLine(sections.value, today()));
   const bestText = computed(() => (o.texts === undefined ? bestLine(o.id, best.value) : o.texts.best(best.value)));
+  /** Общие данные старта (067 Т26): экран добавляет только заголовок, цель и свои правила. */
+  const startProps = computed(() => ({ best: best.value, text: bestText.value, day: day.value, today: today() }));
   const endText = computed(() => {
     if (o.texts === undefined || end.value === null) return endLine(o.id, end.value, session.status.value, o.endUnit === true);
     return o.texts.end(end.value, failWhy(session.status.value));
@@ -111,5 +113,5 @@ export function useFunRun(o: FunRunOptions) {
     globalThis.cancelAnimationFrame(raf);
   });
 
-  return { session, today, sections, phase, end, best, day, bestText, endText, clock, begin, finish, toBase, nextSeed };
+  return { session, today, sections, phase, end, best, day, bestText, endText, startProps, clock, begin, finish, toBase, nextSeed };
 }

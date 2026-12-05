@@ -124,6 +124,7 @@ globalThis.addEventListener('keydown', onEsc);
     <template v-if="step === 'new'">
       <KitModal
         :enter-delay="ENTER_DELAY"
+        sound-focus
         :dim-color="DIM"
         :title="ru.start.fresh.title"
         :lead="fromV1 ? ru.start.fresh.lead : ru.start.fresh.leadNew"
@@ -166,11 +167,11 @@ globalThis.addEventListener('keydown', onEsc);
         </div>
       </KitModal>
       <CoachBubble
-        v-if="bubble"
         class="bubble"
         :width="coachWidth(narrow)"
-        :text="ru.start.fresh.coachHello"
+        :text="bubble ? ru.start.fresh.coachHello : ''"
         @close="bubble = false"
+        @again="bubble = true"
       />
     </template>
 
@@ -185,6 +186,7 @@ globalThis.addEventListener('keydown', onEsc);
       <KitModal
         v-if="phase === 'ask'"
         :enter-delay="ENTER_DELAY"
+        sound-focus
         :dim-color="DIM"
         :title="ru.start.lost.title"
         :lead="ru.start.lost.lead"
@@ -202,6 +204,7 @@ globalThis.addEventListener('keydown', onEsc);
       <KitModal
         v-else-if="phase === 'check'"
         :enter-delay="ENTER_DELAY"
+        sound-focus
         :dim-color="DIM"
         :title="ru.start.lost.title"
         :lead="ru.start.lost.checked"
@@ -259,6 +262,7 @@ globalThis.addEventListener('keydown', onEsc);
       <KitModal
         v-else-if="phase === 'bad'"
         :enter-delay="ENTER_DELAY"
+        sound-focus
         :dim-color="DIM"
         :title="ru.start.lost.badTitle"
         :lead="why === 'newer' ? ru.start.lost.newerLead : ru.start.lost.badLead"
@@ -283,6 +287,7 @@ globalThis.addEventListener('keydown', onEsc);
       <KitModal
         v-else-if="phase === 'again'"
         :enter-delay="ENTER_DELAY"
+        sound-focus
         :dim-color="DIM"
         :title="ru.system.again.title"
         :lead="ru.start.fail.quota"
@@ -300,6 +305,7 @@ globalThis.addEventListener('keydown', onEsc);
       <KitModal
         v-else
         :enter-delay="ENTER_DELAY"
+        sound-focus
         :dim-color="DIM"
         :title="ru.start.lost.doneTitle"
         :lead="ru.start.lost.doneLead"
@@ -321,6 +327,7 @@ globalThis.addEventListener('keydown', onEsc);
     <ClubEditWindow
       v-else-if="step === 'club'"
       v-model:draft="draft"
+      first-run
       @save="go('coach')"
       @cancel="go('back')"
     />
@@ -329,6 +336,7 @@ globalThis.addEventListener('keydown', onEsc);
       v-else
       v-model="draft.coach"
       :busy="busy"
+      first-run
       :greet="step === 'greet'"
       @done="finish"
     />

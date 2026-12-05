@@ -5,13 +5,14 @@
  * ссылки Дома. Открывается мышью и с клавиатуры (Tab, Enter/Пробел), Esc и клик мимо закрывают; буквы набора кнопку не трогают
  * (в матче меню нет вовсе). Пока меню открыто, Esc гасится здесь и до окон экрана не доходит. Цвет — белый, фокус — белая обводка (ТАБУ).
  */
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useSession } from '../../app/save/session';
 import cfg from '../../content/support.json';
 import { playerMenu, type ParentLinkKind } from '../../engine/support';
 import { APP_VERSION } from '../../engine/save/envelope';
 import { ru } from '../../i18n/ru';
 import { clipName, oldVersionUrl } from './footer';
+import { usePopover } from './usePopover';
 
 const session = useSession();
 const name = computed(() => (session.player.value.kind === 'ok' ? session.player.value.env.name : ''));
@@ -20,33 +21,9 @@ const label = (k: ParentLinkKind): string => (k === 'telegram' ? ru.support.feed
 const version = APP_VERSION.split('.').slice(0, 2).join('.');
 const oldUrl = oldVersionUrl(import.meta.env.BASE_URL);
 
-const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const button = ref<HTMLButtonElement | null>(null);
-
-function close(back = false): void {
-  open.value = false;
-  if (back) button.value?.focus();
-}
-function onKey(e: KeyboardEvent): void {
-  if (e.key !== 'Escape') return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  close(true);
-}
-function onDown(e: Event): void {
-  if (!root.value?.contains(e.target as Node)) close();
-}
-function onFocusOut(e: FocusEvent): void {
-  if (e.relatedTarget instanceof Node && !root.value?.contains(e.relatedTarget)) close();
-}
-function bind(on: boolean): void {
-  const f = on ? globalThis.addEventListener : globalThis.removeEventListener;
-  f('keydown', onKey, true);
-  f('pointerdown', onDown, true);
-}
-watch(open, bind);
-onUnmounted(() => bind(false));
+const { open, close, onFocusOut } = usePopover(root, button);
 </script>
 
 <template>

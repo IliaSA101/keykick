@@ -7,6 +7,35 @@ import { enter } from '../../src/engine/players/entry';
 import { P } from '../fixtures/storageKit';
 import { browser, disk, withClub } from '../fixtures/sessionKit';
 
+describe('session.add: родитель добавляет без выбора игрока (071-Т65-Р7)', () => {
+  it('К13 (071-Т65-Р7) add в look: двойной вызов создаёт одного, без choose/tabPid и удержания замка', async () => {
+    // Ловит: родительский add выбирает новичка, занимает его замок или при двойном вызове создаёт двух игроков.
+    const { tab } = browser();
+    const mine = tab();
+    await mine.session.init({ look: true });
+    const first = mine.session.add({ name: 'Саша' });
+    expect(await Promise.all([first, mine.session.add({ name: 'Саша' })])).toEqual([{ ok: true, pid: 'p1' }, { ok: true, pid: 'p1' }]);
+    expect(mine.session.player.value).toEqual({ kind: 'none' });
+    expect(mine.session.tabPid.value).toBeUndefined();
+    expect(mine.store.tabPid()).toBeUndefined();
+    expect(mine.session.device.value).toMatchObject({ kind: 'ok', value: { players: [{ pid: 'p1', order: 0 }] } });
+    const free = await tab().store.hold('p1');
+    expect(free.kind).toBe('held');
+    if (free.kind === 'held') free.release();
+  });
+
+  it('К13 (071-Т65-Р7) add держит общий лимит четырёх и не выбирает игрока между вызовами', async () => {
+    // Ловит: обход лимита у parent-safe пути или случайный choose после первого добавления.
+    const { tab, mem } = browser();
+    const { session } = tab();
+    await session.init({ look: true });
+    for (const pid of ['p1', 'p2', 'p3', 'p4']) expect(await session.add({ name: pid })).toEqual({ ok: true, pid });
+    expect(await session.add({ name: 'Лишний' })).toEqual({ ok: false, why: 'limit' });
+    expect(mem.map.has(`${P}player.p5`)).toBe(false);
+    expect(session.player.value).toEqual({ kind: 'none' });
+  });
+});
+
 describe('session: сирота create (063-Р65)', () => {
   it('К8 (063-Р65) create: игрок записан, устройство не легло (quota) — файл-сирота; bin.settle кладёт его в корзину с днём «сегодня», список и первый игрок целы', async () => {
     // Ловит: сирота `create` (файл игрока без записи в списке и в корзине) остаётся на диске навсегда — родитель его не видит, и он ест квоту.

@@ -5,16 +5,15 @@
  * Первый вход на экран снимает метку «новое» (`markSeen`). Enter — «Играть» и «Ещё раз» (пока есть игры дня).
  */
 import { computed, inject, ref, shallowRef } from 'vue';
-import { finishKeepy, keepyChar, keepyInZone, keepyIsRecord, keepyKeys, keepyLeft, keepyLives, keepyOver, keepyProgress, keepyRules, type KeepyStand } from '../../app/base/keepy';
+import { finishKeepy, keepyChar, keepyInZone, keepyIsRecord, keepyKeys, keepyLeft, keepyLives, keepyOver, keepyProgress, keepyRules, keepyStartKeys, type KeepyStand } from '../../app/base/keepy';
 import { unitOf, whenText } from '../../app/base/run';
 import { fill } from '../../app/home/texts';
 import KitPanel from '../../components/kit/KitPanel.vue';
-import KeyButton from '../../components/kit/KeyButton.vue';
 import { fallMs, scoreKeepy, startKeepy, stepKeepy, type KeepyState } from '../../engine/base/games/keepy';
 import { ru } from '../../i18n/ru';
 import FunEndButtons from '../fun/FunEndButtons.vue';
 import FunHead from '../fun/FunHead.vue';
-import FunRecord from '../fun/FunRecord.vue';
+import FunStart from '../fun/FunStart.vue';
 import { useFunRun } from '../fun/useFunRun';
 import KeepyKeys from './KeepyKeys.vue';
 import KeepyLives from './KeepyLives.vue';
@@ -55,8 +54,9 @@ const run = useFunRun({
   },
   record: finishKeepy,
 });
-const { today, phase, end, best, day, bestText, endText, toBase } = run;
+const { today, phase, end, best, endText, startProps, toBase } = run;
 const pool = computed(() => keepyKeys(props.keys));
+const startKeys = computed(() => keepyStartKeys(pool.value));
 
 // кадр стенда: партия «замерзла» на нужном ходе
 if (stand?.phase === 'play') {
@@ -90,8 +90,14 @@ const misses = computed(() => game.value?.misses ?? 0);
       @out="toBase"
     />
     <KitPanel class="side">
-      <template v-if="phase === 'start'">
-        <h2>{{ ru.base.fun.keepy.name }}</h2>
+      <FunStart
+        v-if="phase === 'start'"
+        :title="ru.base.fun.keepy.name"
+        :goal="t.goal"
+        v-bind="startProps"
+        quiet
+        @begin="run.begin"
+      >
         <p class="lead">
           {{ t.lead }}
         </p>
@@ -106,20 +112,8 @@ const misses = computed(() => game.value?.misses ?? 0);
         <p class="k">
           {{ t.keys }}
         </p>
-        <KeepyKeys :keys="pool" />
-        <FunRecord
-          :text="bestText"
-          :day="day"
-        />
-        <KeyButton
-          primary
-          md
-          :sub="ru.kit.enter"
-          @click="run.begin"
-        >
-          {{ ru.learn.start.play }}
-        </KeyButton>
-      </template>
+        <KeepyKeys :keys="startKeys" />
+      </FunStart>
       <template v-else-if="phase === 'play'">
         <p class="k">
           {{ t.score }}

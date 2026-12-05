@@ -9,14 +9,16 @@ import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { baseCtxOf, baseScreen, coachDue, failWhy, firstOpen, seeCoach } from '../../app/base/run';
 import { useBase } from '../../app/base/useBase';
-import { dreamText, fill } from '../../app/home/texts';
+import { fill } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { breakCtx } from '../../app/learn/entry';
 import { artUrl } from '../../art/assets';
+import { insetOf } from '../../components/home/geometry';
+import SceneFill from '../../components/home/SceneFill.vue';
+import { useStageWidth } from '../../components/home/useStageWidth';
 import CoachBubble from '../../components/panel/CoachBubble.vue';
 import ScreenHead from '../../components/league/ScreenHead.vue';
 import LearnWindow from '../../components/learn/LearnWindow.vue';
-import { homeView } from '../../engine/home';
 import type { FunId } from '../../engine/base/open';
 import { rivalBodyOf } from '../../engine/club/rival';
 import { clubDef, type Club } from '../../engine/club/section';
@@ -33,6 +35,10 @@ import LearnList from './LearnList.vue';
 import RecordsBoard from './RecordsBoard.vue';
 
 const t = ru.base;
+const width = useStageWidth();
+/** Картинка Базы (1920×1080) по высоте 125 % сцены — 1422 базовых px; шире (2560×1080) по бокам — размытое продолжение (4.20/4.22, 071 М1.1). */
+const BG_W = (640 * 1.25 * 1920) / 1080;
+const off = computed(() => insetOf(width.value, BG_W));
 const router = useRouter();
 const route = useRoute();
 const { session, pack, input, data, today } = useHomeInput();
@@ -40,8 +46,6 @@ const clock = inject<(() => { now: number; day: string }) | null>('kk-home-clock
 const now = (): number => clock?.().now ?? Date.now();
 
 const sections = computed(() => (session.player.value.kind === 'ok' ? session.player.value.env.sections : undefined));
-const home = computed(() => (input.value ? homeView(input.value) : null));
-const head = computed(() => (home.value ? dreamText(home.value) : null));
 const club = computed(() => data<Club>('club', clubDef.empty()));
 /** Урок ребёнка (не больше 32) — один поиск на учебные и на панель «Минута тренера». */
 const courseLesson = computed(() => (input.value ? minuteLesson(pack.pack.value, input.value.cur) : null));
@@ -49,9 +53,9 @@ const courseLesson = computed(() => (input.value ? minuteLesson(pack.pack.value,
 const lesson = computed<{ n: number; keys: string } | null>(() => (input.value && pack.pack.value ? { n: Math.min(input.value.cur, 32), keys: courseLesson.value?.keys ?? '' } : null));
 /** Цвет фишек соперника в учебной игре — форма команды двора урока при форме клуба (067-Р216, как у BreakLearn и стенда). */
 const rivalBody = computed(() => (lesson.value ? rivalBodyOf(rivalOf(lesson.value.n), club.value.kit) : undefined));
-// кадр стенда (только в разработке): доска рекордов открыта сразу, Кубок сыгран (Штрафной открыт); в игре поставщика нет
+// кадр стенда (только в разработке): доска рекордов открыта сразу, Кубок сыгран (Штрафной открыт); в игре факт — из сохранения
 const stand = inject<() => { board?: boolean; cup?: boolean }>('kk-base-stand', () => ({}));
-const ctx = computed(() => (input.value ? baseCtxOf(input.value, today(), stand().cup === true) : null));
+const ctx = computed(() => (input.value ? baseCtxOf(input.value, today(), stand().cup) : null));
 const view = computed(() => {
   const l = lesson.value;
   const c = ctx.value;
@@ -125,17 +129,21 @@ const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.h
 
 <template>
   <main class="base">
-    <div class="bg" />
+    <SceneFill
+      :active="off > 0"
+      :src="artUrl('baseBgBase')"
+    />
+    <div
+      class="bg"
+      :class="{ 'scene-soft-edge': off > 0 }"
+      :style="{ left: `${off}px`, right: `${off}px` }"
+    />
+    <div class="band" />
     <ScreenHead
-      v-if="home && head"
       :title="board ? `${ru.home.houses.base} · ${t.recordsSuffix}` : ru.home.houses.base"
-      :city="`«${club.name}»`"
-      :stars="`${home.stars.n}/${home.stars.of}`"
-      :fans="home.fans.n"
-      :coins="home.coins"
-      :dream-text="head.text"
-      :dream-pct="head.pct"
       :chips="[chip]"
+      :input="input"
+      sub="club"
       @chip="board ? (board = false) : router.push('/home')"
     />
     <template v-if="view">
@@ -227,9 +235,9 @@ const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.h
   .base :deep(.kb-head h1) { font-size: 19px; }
   .base :deep(.kb-stats) { gap: 6px; margin-left: 8px; }
 }
-.bg { position: absolute; inset: 0; background: #1a1f2a v-bind("`url('${artUrl('baseBgBase')}')`") center bottom / auto 125% no-repeat; }
-/* строка экрана — интерфейс, а не сцена: под ней тёмная полоса, чтобы текст читался на любом фоне */
-.bg::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 86px; background: linear-gradient(rgb(21 20 58 / 0.94) 0 80%, rgb(21 20 58 / 0)); }
+.bg { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: #1a1f2a v-bind("`url('${artUrl('baseBgBase')}')`") center bottom / auto 125% no-repeat; }
+/* строка экрана — интерфейс, а не сцена: под ней тёмная полоса на всю ширину окна, чтобы текст читался на любом фоне */
+.band { position: absolute; left: 0; right: 0; top: 0; height: 86px; pointer-events: none; background: linear-gradient(rgb(21 20 58 / 0.94) 0 80%, rgb(21 20 58 / 0)); }
 .body { position: absolute; left: 16px; right: 16px; top: 96px; bottom: 28px; display: flex; flex-direction: column; gap: 6px; }
 .hd { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .hd h2 { margin: 0; font-size: 20px; line-height: 1.2; text-shadow: 0 1px 5px rgb(8 8 24 / 0.85); }

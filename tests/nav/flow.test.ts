@@ -4,6 +4,7 @@
  * У каждого теста строка «Ловит:» — какую поломку он видит.
  */
 import { describe, expect, it } from 'vitest';
+import { clubWindowTo } from '../../src/app/head/windows';
 import { NAV, advance, navigate, openAt, parseAddress, start, formatAddress } from '../../src/engine/nav';
 import { CITY, DISTRICT, ctxOf, menu, play } from './helpers';
 
@@ -242,5 +243,19 @@ describe('К5 адрес и два игрока', () => {
     const moved = { ...kid, league: 'district' as const, homeSteps: 2 };
     const r = navigate(moved, start(kid).state, menu('home'), 0);
     expect(r.view.league).toBe('district');
+  });
+});
+
+describe('К5 «Клуб» — окно поверх экрана (071 Т3, 071-Р4)', () => {
+  it.each(['home', 'map', 'cup', 'path'])('К5 с экрана «%s» меню «Клуб» даёт ?win=club этого же экрана', (screen) => {
+    // Ловит: «Клуб» с Карты и с Дома открывает разное (окно на Карте, экран /club на остальных).
+    expect(clubWindowTo(screen, { path: `/${screen}`, query: {} })).toEqual({ path: `/${screen}`, query: { win: 'club' } });
+  });
+
+  it('К5 край: ключи адреса остаются, чужое окно заменяется; с самого /club и с экранов вне модели окна нет — решает адрес', () => {
+    // Ловит: потерянную лигу Карты (?league=…) при открытии окна; два окна разом; окно поверх окна-экрана /club.
+    expect(clubWindowTo('map', { path: '/map', query: { league: 'district', win: 'sheet' } })).toEqual({ path: '/map', query: { league: 'district', win: 'club' } });
+    expect(clubWindowTo('club', { path: '/club', query: {} })).toBeNull();
+    expect(clubWindowTo('school', { path: '/school', query: {} })).toBeNull();
   });
 });

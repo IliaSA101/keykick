@@ -4,7 +4,6 @@
  * Выпуск в итоге дня помечается показанным при открытии (С2), как на входе в Дом.
  */
 import { computed, ref, shallowRef, type ComputedRef, type Ref } from 'vue';
-import { coachNameOf } from '../../engine/club/start';
 import type { Club } from '../../engine/club/section';
 import type { AfterMatch } from '../../engine/day/flow';
 import { factsOfLog, noteMatch, type DayLog } from '../../engine/day/log';
@@ -51,7 +50,7 @@ export interface ResultDayDeps {
 
 export interface ResultDay {
   /** Строка тренера над итогом: текст и имя, или `null`. */
-  coach: ComputedRef<{ text: string; name: string } | null>;
+  coach: ComputedRef<{ text: string } | null>;
   /** Итог дня открыт: полоса или выпуск (номер). */
   strip: Ref<StripView | null>;
   paper: Ref<number | null>;
@@ -79,14 +78,13 @@ export function useResultDay(d: ResultDayDeps): ResultDay {
   const warm = ref(false);
   const summary = ref(false);
   const paper = ref<number | null>(null);
-  const name = coachNameOf(d.club().coach);
 
   const coach = computed(() => {
-    if (warmed.value) return { text: ru.day.coach.warmed, name };
+    if (warmed.value) return { text: ru.day.coach.warmed };
     if (line === null) return null;
     // числа «устали» посчитаны на свистке; нет записи (saved: false) — «0 %» не показываем, строку берём без чисел
     const norm = d.rhythm?.tired ?? null;
-    return { text: coachText(line, { days: d.day().days, next: d.next(), ...(norm === null ? {} : norm) }), name };
+    return { text: coachText(line, { days: d.day().days, next: d.next(), ...(norm === null ? {} : norm) }) };
   });
   /** Итог дня решается один раз, при открытии: выпуск помечается показанным и сохранение меняет `story` — пересчёт дал бы полосу вместо выпуска. */
   const strip = shallowRef<StripView | null>(null);

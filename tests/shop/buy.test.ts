@@ -1,15 +1,28 @@
 /**
  * К6: покупка в Лавке (067 Т8, ТЗ-3.6, 3.9). У каждого теста строка «Ловит:».
  */
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import yardText from '../../src/content/packs/ru.yard/text.ru.json';
 import yard from '../../src/content/yard.json';
 import { walletDef } from '../../src/engine/rewards/section';
+import { REWARD_SOURCES } from '../../src/engine/rewards/sources';
 import { buy, type BuySave } from '../../src/engine/shop/buy';
 import { shopDef } from '../../src/engine/shop/section';
 import { buyPatch, shopView } from '../../src/app/shop/input';
 
 const save = (coins: number, bought: string[] = []): BuySave => ({ wallet: { ...walletDef.empty(), coins }, shop: { bought } });
 const sticker = yard.catalog[0]!;
+
+type Kid = 'weak' | 'mid' | 'sharp';
+interface ModelRow { earned: number; coins: number; bought: string[]; newly: string[]; miles: number[] }
+interface KidsModel {
+  M: Record<Kid, Record<number, ModelRow>>;
+  dayOf: (kid: Kid, cur: number) => number;
+}
+const modelPath = pathToFileURL(join(import.meta.dirname, '../../tools/a5-econ/model.mjs')).href;
+const kidsModel = (await import(/* @vite-ignore */ modelPath)) as unknown as KidsModel;
 
 describe('К6: покупка', () => {
   it('К6: куплено — монеты списаны ровно на цену, вещь в `bought`', () => {
@@ -108,5 +121,64 @@ describe('К6: экран Лавки (067 Т12)', () => {
     const again = buyPatch({ ...have, ...first.patch! }, sticker.id, 30);
     expect(again).toEqual({ ok: 'owned', patch: null });
     expect(buyPatch(save(1), sticker.id, 30).patch).toBeNull();
+  });
+});
+
+describe('ТЗ-3.7, 3.8: содержимое каталога Двора', () => {
+  it('11 позиций на 1160: убранство 840, бутсы 320; первая вещь ≤ 60, имена позиций не совпадают со ступенями', () => {
+    // Ловит: потерянную или лишнюю позицию, сдвиг суммы каталога, дорогой первый шаг лиги и позицию с именем ступени.
+    const boots = yard.catalog.filter((item) => item.id.startsWith('boots-'));
+    expect(yard.catalog).toHaveLength(11);
+    expect(new Set(yard.catalog.map((item) => item.id)).size).toBe(11);
+    expect(yard.catalog.reduce((sum, item) => sum + item.price, 0)).toBe(1160);
+    expect(boots.reduce((sum, item) => sum + item.price, 0)).toBe(320);
+    expect(yard.catalog.filter((item) => !boots.includes(item)).reduce((sum, item) => sum + item.price, 0)).toBe(840);
+    expect(sticker.price).toBeLessThanOrEqual(60);
+    const stages = new Set(Object.values(yardText.stages).map((name) => name.toLocaleLowerCase('ru')));
+    expect(yard.catalog.filter((item) => stages.has(item.name.toLocaleLowerCase('ru'))).map((item) => item.id)).toEqual([]);
+  });
+});
+
+describe('ТЗ-5.3: паки не входят в торговлю', () => {
+  it('источники паков меняют только альбом; в каталоге нет паков и цены за них', () => {
+    // Ловит: награду паком, записанную как источник монет, или продажу пака через общий каталог Лавки.
+    const packs = REWARD_SOURCES.filter((source) => source.id === 'lesson-pack' || source.id === 'cup-pack');
+    expect(packs.map((source) => source.id)).toEqual(['lesson-pack', 'cup-pack']);
+    expect(packs.every((source) => source.pays === 'album.packs')).toBe(true);
+    expect(yard.catalog.filter((item) => /(?:^|-)pack(?:-|$)/.test(item.id) || /пак/i.test(item.name))).toEqual([]);
+  });
+});
+
+describe('ТЗ-3.11, 4.6: принятая модель трёх детей', () => {
+  it('доход за Двор остаётся в ±10 % от модели, а остаток после каждой покупки неотрицателен', () => {
+    // Ловит: подмену итогового дохода слабого, среднего с переигровками или точного; жадную покупку, уводящую кошелёк в минус.
+    const expected: Record<Kid, number> = { weak: 1380, mid: 1300, sharp: 1020 };
+    for (const kid of ['weak', 'mid', 'sharp'] as const) {
+      const rows = Object.values(kidsModel.M[kid]);
+      const earned = kidsModel.M[kid][33]!.earned;
+      expect(earned, kid).toBeGreaterThanOrEqual(expected[kid] * 0.9);
+      expect(earned, kid).toBeLessThanOrEqual(expected[kid] * 1.1);
+      expect(rows.every((row) => row.coins >= 0), kid).toBe(true);
+      expect(kidsModel.M[kid][33]!.coins, kid).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('цепочка покупок по игровым дням: пауза между ними не длиннее предела теста — 5 дней', () => {
+    // Ловит: провал в темпе покупок, который сумма дохода и полный каталог по отдельности не замечают.
+    for (const kid of ['weak', 'mid', 'sharp'] as const) {
+      const days = [...new Set(Object.entries(kidsModel.M[kid])
+        .filter(([, row]) => row.newly.length > 0)
+        .map(([cur]) => kidsModel.dayOf(kid, Number(cur))))].sort((a, b) => a - b);
+      expect(days.length, kid).toBeGreaterThan(3);
+      for (let i = 1; i < days.length; i++) expect(days[i]! - days[i - 1]! - 1, `${kid}: ${days[i - 1]} → ${days[i]}`).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('вехи звёзд к концу Двора: слабый — 2, средний — 3–4, точный — 6', () => {
+    // Ловит: сдвиг цепочки звёзд, из-за которого ребёнок получает не тот темп наград при неизменном доходе.
+    expect(kidsModel.M.weak[33]!.miles).toHaveLength(2);
+    expect(kidsModel.M.mid[33]!.miles.length).toBeGreaterThanOrEqual(3);
+    expect(kidsModel.M.mid[33]!.miles.length).toBeLessThanOrEqual(4);
+    expect(kidsModel.M.sharp[33]!.miles).toHaveLength(6);
   });
 });

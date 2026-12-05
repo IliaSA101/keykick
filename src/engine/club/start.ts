@@ -10,6 +10,8 @@ import type { Envelope } from '../save/envelope';
 import { isObj, summarize } from '../save/snapshot';
 import { BACK_NAME_MAX, CITY_MAX, NAME_MAX, NUMBER_MAX, type Club, type ClubKit } from './section';
 import { yellowWithBlue } from './paint';
+import { cleanText, foldText } from './text';
+export { cleanText } from './text';
 
 /** Палитры своего клуба (9 расцветок, лист Э2К.36); жёлтое с синим на форме отбрасывается (ТАБУ, В1). */
 export const PALETTES: readonly ClubKit[] = clubs.palettes.filter((p) => !yellowWithBlue(p));
@@ -66,19 +68,11 @@ export function defaultDraft(rnd: () => number): Draft {
   };
 }
 
-/** Строка без лишних пробелов, не длиннее `max` знаков. */
-export function cleanText(s: string, max: number): string {
-  return s.replace(/\s+/g, ' ').trim().slice(0, max);
-}
-
-// «ё» и «е» не различаем (\u0451 → \u0435): ребёнок печатает «орел»
-const fold = (s: string): string => s.toLowerCase().replaceAll('\u0451', '\u0435');
-
 /** Подсказки города по началу набора («орел» → «Орёл»); пустой набор — нет подсказок. */
 export function cityHints(typed: string, limit = 5): string[] {
-  const t = fold(cleanText(typed, CITY_MAX));
+  const t = foldText(cleanText(typed, CITY_MAX));
   if (t === '') return [];
-  return clubs.cities.filter((c) => fold(c).startsWith(t)).slice(0, limit);
+  return clubs.cities.filter((c) => foldText(c).startsWith(t)).slice(0, limit);
 }
 
 /** Название — обязательно; номер, если задан, 1–99. Остальное — по желанию. */

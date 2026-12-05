@@ -5,11 +5,12 @@
 // Чистые части — selectPacks, findClosedInDist, firstScreenBytes — проверяет tests/packs/build.test.ts.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** Предел первого экрана: 1,5 МБ (059-В8, спека 062). */
 export const FIRST_SCREEN_LIMIT = 1.5 * 1024 * 1024;
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.json': 'application/json; charset=utf-8' };
 
 /**

@@ -6,6 +6,7 @@
  * Цвет пикселя: base = цвет зоны · затемнение; итог = base + (1 − base) · блик. Узор считается в долях рамки корпуса.
  * Возвращено из снесённого движка форм v2 (060 Т0) только в части футболки спереди и сзади: шорты, гетры, бутсы — волна Коллекции.
  */
+import cfg from '../../content/decor-repaint.json';
 import type { ClubKit } from './section';
 
 /** Пиксели слоёв в формате ImageData: 4 байта на пиксель, альфа слоя не используется. */
@@ -14,6 +15,13 @@ export interface KitLayers {
   height: number;
   zones: Uint8ClampedArray;
   shade: Uint8ClampedArray;
+}
+
+/** Буфер холста по фактическому экранному размеру; скрытый холст не рисуем, неизвестный DPR считаем единицей. */
+export function canvasPixels(cssWidth: number, cssHeight: number, dpr: number): { w: number; h: number } | null {
+  if (!Number.isFinite(cssWidth) || !Number.isFinite(cssHeight) || cssWidth <= 0 || cssHeight <= 0) return null;
+  const scale = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
+  return { w: Math.max(1, Math.round(cssWidth * scale)), h: Math.max(1, Math.round(cssHeight * scale)) };
 }
 
 /** Рамка корпуса: узор считается в её долях (u — вправо, v — вниз). `mirror` — вид сзади: левая половина узора оказывается справа. */
@@ -182,9 +190,25 @@ export function hasRed(kit: ClubKit): boolean {
   });
 }
 
-/** Тон вех по расцветке: `white` — золото канта коснулось бы синего (`yellowWithBlue`) или в форме есть красный/бордо. */
+/** Серебро звёзд вехи на синих палитрах (071-Р15, слово владельца 20.11 «серебро у синих»): серое, без синего и жёлтого. */
+export const KANT_SILVER = '#c3c9d4';
+
+/** Синее семейство формы: синий, бирюзовый и фиолетовый (049-Р10, ТЗ-4.7 — «как синий»), хотя бы одним цветом формы (оттенок 176…300°). */
+export function isBluish(kit: ClubKit): boolean {
+  return [kit.body, kit.alt, kit.sleeves === 'split' ? undefined : kit.sleeves, kit.trim].some((c) => {
+    const h = c === undefined ? null : hue(c);
+    return h !== null && h >= cfg.bluish.from && h <= cfg.bluish.to;
+  });
+}
+
+/** Тон вех по расцветке: `white` — золото канта коснулось бы синего (`yellowWithBlue`), форма синего семейства или в ней есть красный/бордо. */
 export function milestoneTone(kit: ClubKit): 'gold' | 'white' {
-  return yellowWithBlue({ ...kit, trim: KANT_GOLD }) || hasRed(kit) ? 'white' : 'gold';
+  return yellowWithBlue({ ...kit, trim: KANT_GOLD }) || isBluish(kit) || hasRed(kit) ? 'white' : 'gold';
+}
+
+/** Цвет звезды вехи (071-Р15): золото — на остальных, серебро — на синем семействе; у красной звезды нет вовсе (`hasRed`). */
+export function starTrim(kit: ClubKit): string {
+  return isBluish(kit) ? KANT_SILVER : milestoneTone(kit) === 'gold' ? KANT_GOLD : KANT_WHITE;
 }
 
 /** Цвет канта вехи для формы. */
@@ -269,7 +293,7 @@ export function decorate(out: Uint8ClampedArray, layers: KitLayers, kit: ClubKit
   const half = bw * 0.1;
   const rim = Math.max(2, bw * 0.022);
   const gain = kit.pattern === 'chevron' ? 0.6 : 1;
-  const mark = hexToRgb(milestoneTone(kit) === 'gold' ? KANT_GOLD : KANT_WHITE);
+  const mark = hexToRgb(starTrim(kit));
   const marks: StarSpot[] = !front && deco.stars !== undefined && !hasRed(kit) ? (deco.stars === 2 ? [{ u: 0.4, v: 0.07, r: 0.05 }, { u: 0.6, v: 0.07, r: 0.05 }] : [{ u: 0.5, v: 0.07, r: 0.05 }]) : [];
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {

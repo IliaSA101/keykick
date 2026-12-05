@@ -5,11 +5,12 @@
  */
 import art from '../../content/home-art.json';
 import yard from '../../content/home-yard.json';
+import type { DecorLook } from '../../engine/club/decor';
 import type { HomeInput } from '../../engine/home';
 import { createRandom } from '../../engine/random';
 import type { HomeView } from '../../engine/home/view';
 import { scoreboardBuilt } from '../../engine/home/stadium';
-import { teamOf } from './team';
+import { lockerOf, teamOf } from './team';
 
 export type Box = [number, number, number, number];
 /** Картинка в кадре 1920×1072: левый верх `x, y`, размер `w, h`; `clip` — до какой высоты видна (ноги за бортом). */
@@ -22,6 +23,8 @@ export interface Piece {
   h: number;
   flip?: boolean;
   clip?: number;
+  /** CSS-фильтр слоя: тень пары на полке, серебро кубковой пары (071 Т8). */
+  filter?: string;
 }
 export interface Scene {
   base: string;
@@ -107,12 +110,19 @@ function crowd(places: Place[], n: number, pool: { file: string; w: number; h: n
 /** Кадр Двора для ступени `built` (нет такого — первый): Дом, врезка Музея и догрузка графики берут основу отсюда. */
 export const baseOf = (built: number): string => art.bases.find((b) => b.n === built)?.file ?? art.bases[0]!.file;
 
-/** Слои сцены по виду Дома. */
-export function sceneOf(i: HomeInput, v: HomeView, seed: number): Scene {
+/** Слои убранства, которым форма клуба меняет цвет (071 Т10: зелёное → оттенок клуба, золото → серебро у синих): флаги, углы, сиденья, золото, вещи, вывеска. */
+export const isDecorFile = (file: string): boolean => /art\/home\/(flags-|corner-|seats-|gold-|item-|sign\.)/.test(file);
+
+/** Слой золота ступеней, где на флагах нарисована звезда: у красных и бордовых палитр звёзд нет (ТАБУ: красное со звездой — нет). */
+const FLAG_STAR_GOLD = 8;
+
+/** Слои сцены по виду Дома; `look` — вид убранства по форме клуба (`decorOf`), нет — как нарисовано. */
+export function sceneOf(i: HomeInput, v: HomeView, seed: number, look: DecorLook | null = null): Scene {
   const built = v.stadium.built;
   const under: Piece[] = [];
   const over: Piece[] = [];
   const put = (z: string, p: Piece): void => void (z === 'under' ? under : over).push(p);
+  under.push(...lockerOf(i.bought, i.boots)); // Раздевалка без бутс и свои пары — под всеми накладками (071 Т8)
   // порядок — как в макете (`compose_layers.compose`, 068-Р87): сиденья — в основу, под всё; накладки ступени (угловые флажки, арка, флаги клуба)
   // — до золота, чтобы золотые флажки и звезда на флагах легли поверх белых и синих; арка (на ней — синий флаг основы) ниже флагов клуба
   // (023-Р30, макет `h-done`, 068 Т9-4); растяжка звёздного сектора — после золота
@@ -124,7 +134,7 @@ export function sceneOf(i: HomeInput, v: HomeView, seed: number): Scene {
   if (arch) over.push(piece('arch', arch.file, arch.box as Box));
   const flags = art.overlays.flags.find((f) => f.n === built);
   if (flags) over.push(piece('flags', flags.file, flags.box as Box));
-  for (const g of art.golds) if (g.n === built && v.stadium.golds.includes(g.k)) put(g.z, piece(`gold${g.k}`, g.file, g.box as Box));
+  for (const g of art.golds) if (g.n === built && v.stadium.golds.includes(g.k) && !(g.k === FLAG_STAR_GOLD && look?.star === false)) put(g.z, piece(`gold${g.k}`, g.file, g.box as Box));
   if (i.cur > 18 && v.stadium.sector) over.push(piece('sector', art.overlays.sector.file, art.overlays.sector.box as Box));
   const shield = shieldOf(i.cur, i.extras.emblemN ?? 0);
   if (shield) over.push(shield);
@@ -165,7 +175,7 @@ export function sceneOf(i: HomeInput, v: HomeView, seed: number): Scene {
   }
   const base = baseOf(built);
   const ghost = v.stadium.ghost ? (art.ghosts.find((g) => g.n === built)?.file ?? null) : null;
-  return { base, ghost, under, people, over, team: teamOf(i.cur, i.bought, built) };
+  return { base, ghost, under, people, over, team: teamOf(i.cur, i.bought, built, true, i.boots) };
 }
 
 /** Ступень выросла после прошлого показа Дома (моушн М4): `prev` — сколько ступеней видели; не видели — не играем. */

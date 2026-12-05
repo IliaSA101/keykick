@@ -35,6 +35,12 @@ export type SaveErr = 'conflict' | 'quota' | 'denied' | 'readonly';
 export type Saved = Done<SaveErr> | { ok: false; err: 'invalid'; why: string[] };
 export type BinErr = 'absent' | 'exists' | 'quota' | 'denied' | 'busy';
 
+/** Сырая существующая копия кольца; чтение не открывает и не мигрирует конверт (071-Т65-Р7). */
+export interface RawCopy {
+  slot: 1 | 2 | 3;
+  raw: string;
+}
+
 export interface StoreOptions {
   /** `prefix(major, channel)` из `engine/release/keys.ts`. */
   prefix: string;
@@ -50,6 +56,8 @@ export interface Store {
   loadDevice(): DeviceLoaded;
   saveDevice(device: Device, expectRev: number | null): Saved;
   loadPlayer(pid: string): PlayerLoaded;
+  /** Сырой конверт игрока как лежит: первичная проверка перед замком без миграции, копий и карантина. */
+  peekPlayer(pid: string): Got<string>;
   /**
    * `expectRev` — `rev`, с которым игрок был загружен; `null` — игрока ещё нет на диске (создание).
    * Перед записью: игрок не только для чтения, разделы прошли `check`, на диске тот же `rev`.
@@ -61,6 +69,8 @@ export interface Store {
    * Чужой `pid` в конверте — `invalid`; нет места даже после уступки старших копий — `quota`.
    */
   putCopy(pid: string, env: Envelope): Done<CopyErr | 'invalid'>;
+  /** Существующие сырые c1…c3 игрока, без открытия, миграции, карантина и записи (071-Т65-Р7). */
+  readCopies(pid: string): Got<RawCopy[], 'denied'>;
   /** Сырые версии из карантина владельца (pid игрока или `device`), свежая первой: в выгрузку полем `quarantine` (063-Р10). */
   quarantined(owner: string): string[];
   /** Замок игрока. Занят другой вкладкой — запись этого игрока отказывает `readonly`, пока замок не взят. */

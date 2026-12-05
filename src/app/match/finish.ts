@@ -11,6 +11,7 @@ import { ruCourseDef } from '../../engine/course/section';
 import { afterMatch, type AfterMatch } from '../../engine/day/flow';
 import { dayDef } from '../../engine/day/section';
 import { type Story } from '../../engine/story/section';
+import type { CelebrateFacts } from '../../engine/story';
 import { formDef } from '../../engine/form/section';
 import { stadiumDef } from '../../engine/home/section';
 import { schoolDef } from '../../engine/school/section';
@@ -34,13 +35,15 @@ export interface FinishDeps {
   save(patch: Record<string, unknown>): { ok: boolean };
   /** Раздел `story` игрока: нужен строке тренера и итогу дня (068 Т8); нет — ритма в итоге нет. */
   readStory?(): Story;
+  /** Праздник по разнице разделов до и после матча (071 Т7); нет — праздника нет. */
+  celebrate?(before: MatchSave, after: MatchSave): CelebrateFacts;
   journal: { put(matchId: string, rec: { seed: number; events: readonly MatchEvent[]; cpm?: number }): Promise<unknown> };
 }
 
 /** Что свисток дописывает в запись по ритму дня: строка тренера в `story`, отметка долга итога в `day` (068-Р64, Р70). */
 export const rhythmPatch = (r: AfterMatch | undefined): Record<string, unknown> => ({ ...(r === undefined || r.line === null ? {} : { story: r.story }), ...(r?.day === undefined ? {} : { day: r.day }) });
 
-export type Finished = { kind: 'none' } | { kind: 'repeat' } | { kind: 'done'; view: ResultView; saved: boolean; rhythm?: AfterMatch };
+export type Finished = { kind: 'none' } | { kind: 'repeat' } | { kind: 'done'; view: ResultView; saved: boolean; rhythm?: AfterMatch; celebrate?: CelebrateFacts };
 
 export function finishRun(run: Run, ctx: FinishCtx, deps: FinishDeps): Finished {
   if (!isWhistle(run) || run.state.result === null) return { kind: 'none' };
@@ -51,6 +54,7 @@ export function finishRun(run: Run, ctx: FinishCtx, deps: FinishDeps): Finished 
   // в «Застрял» (помощь «с запасом» и «с тренером») карточка строки не покажет — не считаем и не помечаем (068-Р64)
   const rhythm = deps.readStory !== undefined && ctx.stage !== undefined ? afterMatch(before.day, done.save.day, deps.readStory(), ctx.day, ctx.stage, kindOf(done.view) !== 'stuck', undefined, isComeback(before.day.last, ctx.now)) : undefined;
   const saved = deps.save({ ...matchPatch(done.save), ...rhythmPatch(rhythm) }).ok;
+  const celebrate = deps.celebrate?.(before, done.save);
   void deps.journal.put(ctx.matchId, { seed: run.start.seed, events: run.events, cpm: done.view.cpm }); // скорость — для ставки учебных игр (067 Т17)
-  return { kind: 'done', view: done.view, saved, ...(rhythm === undefined ? {} : { rhythm }) };
+  return { kind: 'done', view: done.view, saved, ...(rhythm === undefined ? {} : { rhythm }), ...(celebrate === undefined ? {} : { celebrate }) };
 }

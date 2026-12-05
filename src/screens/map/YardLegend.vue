@@ -1,16 +1,19 @@
 <script setup lang="ts">
 /**
- * Легенда точек-уроков под окном уроков двора (Э2.11/.36): что значат белая точка, белый центр, квадрат и кольцо.
- * Стоит справа от портрета тренера; точки — те же `.pip`, что на ярлыках дворов.
+ * Легенда точек-уроков под окном уроков двора (24.11 п. 7, вариант В): сыгран, сегодня, за звёздами (звезда вместо кольца).
+ * Тип матча показывается в окне двора и карточке урока, не на точке. Стоит справа от портрета тренера.
  */
 import { ru } from '../../i18n/ru';
 
-const t = { ...ru.map.legend, cur: ru.map.today, fr: ru.map.friendly, ctl: ru.map.control };
+const t = { ...ru.map.legend, cur: ru.map.today };
 </script>
 
 <template>
   <div class="ylegend">
-    <i class="pip done" />{{ t.done }} <i class="pip cur" />{{ t.cur }} <i class="pip fr" />{{ t.fr }} <i class="pip ctl" />{{ t.ctl }} <i class="pip ring" />{{ t.ring }}
+    <i class="pip done" />{{ t.done }} <i class="pip cur" />{{ t.cur }} <i
+      class="pip ring"
+      aria-hidden="true"
+    >★</i>{{ t.ring }}
   </div>
 </template>
 
@@ -30,10 +33,5 @@ const t = { ...ru.map.legend, cur: ru.map.today, fr: ru.map.friendly, ctl: ru.ma
 }
 .ylegend .pip {
   margin-left: 6px;
-}
-/* образец «контрольный» — как .pip.ctl в kit: белое кольцо на синем, не золотое (ТАБУ 11.11) */
-.ylegend .pip.ctl {
-  background: var(--map-pip-next);
-  box-shadow: 0 0 0 1.5px #fff;
 }
 </style>

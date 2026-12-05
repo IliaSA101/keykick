@@ -4,5 +4,10 @@
  * Когда поставщик появится, он вносит своё поле сюда; сборку входа (`input.ts`) это не меняет.
  */
 import type { HomeExtras } from '../../engine/home';
+import { festivalFresh } from './celebrate';
 
-export const providedExtras = (): HomeExtras => ({});
+/** Поставщики: праздник после матча (071 Т7) — метки «новое» на зданиях; пустой — поля нет. */
+export function providedExtras(): HomeExtras {
+  const fresh = festivalFresh();
+  return fresh.length === 0 ? {} : { fresh };
+}

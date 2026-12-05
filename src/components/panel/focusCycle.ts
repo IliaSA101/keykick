@@ -13,6 +13,12 @@ export function cycleIndex(count: number, current: number, back: boolean): numbe
 export const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Общий цикл фокуса верхнего слоя: модалка и popover не копируют обход DOM. Внешние элементы добавляются только явным opt-in хозяина. */
+export function cycleFocus(root: HTMLElement | null, e: KeyboardEvent, outside: HTMLElement[] = []): void {
+  const list = [...(root ? [...root.querySelectorAll<HTMLElement>(FOCUSABLE)] : []), ...outside];
+  list[cycleIndex(list.length, list.indexOf(globalThis.document.activeElement as HTMLElement), e.shiftKey)]?.focus();
+}
+
 /** Сколько мс после открытия окна Enter не засчитывается (быстрый двойной Enter не пролетает цепочку окон, 063 Т6а). */
 export const ENTER_DELAY = 400;
 

@@ -7,6 +7,7 @@
  * так наша пара 1/8, 1/4, полуфинала и финала — тот же двор, что у Дома и Карты (023-Р35а), а «Рассвет» — в половине сетки, где нас нет (038-Р6).
  * Чистые функции: Vue, DOM, часов и `Math.random` нет.
  */
+import { fnv1a } from '../save/hash';
 import { KO_RIVAL_GROUPS, TEAMS } from './teams';
 import type { Cup, TableRow, Tour } from './types';
 
@@ -17,11 +18,7 @@ export const LETTERS: readonly string[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H
 export const TOURS = 3;
 
 /** Семя Кубка из id игрока (068-Р4): FNV-1a, беззнаковое 32 бита. */
-export function seedOf(id: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
-  return h >>> 0;
-}
+export const seedOf = (id: string): number => fnv1a(id);
 
 /** Целое 0…n−1 — функция семени и ключа (без состояния, порядок вызовов не важен). */
 export function rnd(seed: number, key: string, n: number): number {

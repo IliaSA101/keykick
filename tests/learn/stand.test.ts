@@ -4,11 +4,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import { isFormsPlay } from '../../src/app/learn/run';
-import { endPrimary } from '../../src/app/learn/view';
+import { endOf, endPrimary } from '../../src/app/learn/view';
 import { rivalBodyOf } from '../../src/engine/club/rival';
 import { rivalOf } from '../../src/engine/cup/teams';
 import { learnStandOf } from '../../src/screens/dev/learnStand';
-import type { FrameFixture } from '../../src/screens/dev/frameSession';
+import { loadStandFixture } from '../../src/screens/frame/frameFixture';
+import type { FrameFixture } from '../../src/screens/frame/frameSession';
 
 const files = import.meta.glob<FrameFixture>('../fixtures/accepted/learn-*.json', { eager: true, import: 'default' });
 const all = Object.entries(files).map(([path, fx]) => [path.replace(/^.*\/|\.json$/g, ''), fx] as const);
@@ -59,6 +60,26 @@ describe('К4: стенд учебных игр 1–8 (067 Т17, Т18)', () => {
     const fx = files['../fixtures/accepted/learn-arrows.end.json']!;
     expect(endPrimary(learnStandOf(fx)!.flow.place)).toBe('second');
     expect(endPrimary(learnStandOf({ ...fx, learn: { ...fx.learn!, place: 'base' } })!.flow.place)).toBe('again');
+  });
+
+  it('К13 Р142: Э8.25/.26 — две верные связи, затем правый указательный ошибочно на Ж вместо О, четвёртая строка свободна', () => {
+    // Ловит: оснастка сначала связывает три строки верно, а промах ставит на четвёртой и на уже занятую клавишу А.
+    const st = learnStandOf(files['../fixtures/accepted/learn-pairs.play.json']!)!;
+    const play = st.flow.play!;
+    expect(isFormsPlay(play) && play.s.input.kind === 'match' ? play.s.input.value : []).toEqual([3, 0, 1, null]);
+    expect(play.s.misses).toBe(1);
+    expect(st.miss).toMatchObject({ kind: 'formsLink', text: 'Неверная линия: правый указательный — на О, не на Ж' });
+  });
+
+  it('К13 Р93/Р144: Э8.27 — итог повтора на Базе после золота, прежний рекорд 0:48 и ноль монет', async () => {
+    // Ловит: DEV-фикстура возвращает перерыв или серебро до игры — вместо рекорда появляются монеты и «Второй тайм».
+    const fx = (await loadStandFixture('learn-pairs.end'))!;
+    const st = learnStandOf(fx)!;
+    expect(fx.route).toBe('/base');
+    expect(st.flow.place).toBe('base');
+    expect(st.before).toEqual({ step: 3, best: 48000 });
+    expect(endOf(st.flow, st.before)).toMatchObject({ tier: 3, coins: 0, ms: 44000, best: 44000, record: true, goldRepeat: true, was: 48000 });
+    expect(endPrimary(st.flow.place)).toBe('again');
   });
 
   it('К13 Р166: кадр «Пар» — четыре пальца кадра (мизинец и указательный левой, указательный и мизинец правой), «Отбора» — игроки В, А, О; ставка игр 5–8 на старте — +3', () => {

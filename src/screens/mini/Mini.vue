@@ -7,7 +7,7 @@
  */
 import { computed, inject, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { clubOf, isRecord, lessonLetters } from '../../app/base/play';
-import { clockAt, finishMini, freezeClock, freshClock, lineupOf, matchLeft, matchLength, miniChar, miniEvent, miniRanks, miniResult, pauseOf, scoreMini, startMatch, tacticKey, tacticsOf, type MiniEvent, type MiniStand } from '../../app/base/mini';
+import { clockAt, finishMini, freezeClock, freshClock, lineupOf, matchLeft, matchLength, miniChar, miniEvent, miniRanks, miniResult, pauseOf, scoreMini, startMatch, tacticFlash, tacticKey, tacticsOf, type MiniEvent, type MiniStand } from '../../app/base/mini';
 import { fill, rivalName } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { ENTER_DELAY } from '../../components/panel/focusCycle';
@@ -38,6 +38,7 @@ const letters = computed(() => lessonLetters(props.keys));
 const game = shallowRef<MiniState | null>(stand?.state ?? null);
 const now = ref(stand?.now ?? 0);
 const event = ref<MiniEvent | null>(null);
+const tacticPulse = shallowRef<{ id: 'wing' | 'press' | 'short' | 'counter'; at: number } | null>(null);
 /** Часы матча с заморозкой на гол (067-Р52): арифметика — в `app/base/mini`. */
 let clock = freshClock();
 /** Выбор тактики перед матчем (067-Р22): открыт, пока ребёнок выбирает; выбор помним до выхода с экрана (в сохранение не пишем). Зерно и время открытия — для «На матч». */
@@ -53,6 +54,8 @@ function advance(inp: { kind: 'tick' } | { kind: 'key'; key: string }, real: num
   if (frozen) return;
   now.value = at;
   const next = stepMini(s, inp, at);
+  const flash = tacticFlash(s, next);
+  if (flash !== null) tacticPulse.value = { id: flash, at };
   const ev = miniEvent(s, next);
   if (ev !== null) event.value = ev;
   else if (inp.kind === 'key') event.value = null;
@@ -70,6 +73,7 @@ const run = useFunRun({
     pickedAt = at;
     game.value = null;
     event.value = null;
+    tacticPulse.value = null;
     picking.value = true;
     return null;
   },
@@ -77,7 +81,7 @@ const run = useFunRun({
   press: (ch, at) => advance({ kind: 'key', key: ch }, at),
   record: finishMini,
 });
-const { session, sections, phase, end, best, day, bestText, endText, toBase } = run;
+const { session, sections, phase, end, best, bestText, endText, startProps, toBase } = run;
 
 /** Тактики, открытые турами «Школы»; выбранная — ребёнка, а если её нет среди открытых, первая открытая. */
 const openIds = computed(() => tacticsOf(sections.value));
@@ -90,6 +94,7 @@ function launch(seed: number, at: number): number | null {
   game.value = startMini({ keys: letters.value, cur: props.lesson, ranks: miniRanks(sections.value, letters.value), streak, tactic }, seed, at);
   now.value = at;
   event.value = null;
+  tacticPulse.value = null;
   clock = freshClock();
   return game.value.over ? 0 : null; // выученных клавиш на команду нет — играть нечем: сразу итог без серии
 }
@@ -136,6 +141,10 @@ const foeName = computed(() => rivalName(rival.value.street));
 const score = computed(() => `${game.value?.us ?? 0} : ${game.value?.them ?? 0}`);
 const partners = computed(() => team.value.filter((_, i) => i !== holder.value));
 const hint = computed(() => (event.value !== null ? t.events[event.value] : atGoal.value ? t.atGoal : t.hint));
+const flashText = computed(() => {
+  const pulse = tacticPulse.value;
+  return pulse !== null && now.value - pulse.at < 1600 ? t.tactic.flash[pulse.id] : null;
+});
 const carrierKey = computed(() => (team.value[holder.value] ?? '').toUpperCase());
 const recordText = computed(() => fill(ru.base.memo.record, { v: best.value === null ? k.noBestShort : bestText.value }));
 const result = computed(() => (game.value === null ? 'lose' : miniResult(game.value)));
@@ -188,8 +197,8 @@ const streakNow = computed(() => end.value?.score ?? 0);
       >
         <FunStart
           :title="title"
-          :best="bestText"
-          :day="day"
+          :goal="fill(t.goal, { time: matchLength() })"
+          v-bind="startProps"
           quiet
           @begin="run.begin"
         >
@@ -218,7 +227,9 @@ const streakNow = computed(() => end.value?.score ?? 0);
               {{ c.toUpperCase() }}
             </KeyCap>
           </p>
-          <small>{{ fill(t.foe, { rival: foeName }) }}</small>
+          <template #note>
+            <small>{{ fill(t.foe, { rival: foeName }) }}</small>
+          </template>
         </FunStart>
       </KitPanel>
     </div>
@@ -234,10 +245,18 @@ const streakNow = computed(() => end.value?.score ?? 0);
           :team="team"
           :holder="holder"
           :zone="atGoal"
+          :prepared="game.prepared"
           :ours="club.kit.body"
           :ink="ink"
           :rival="rivalColor"
         />
+        <p
+          v-if="flashText"
+          class="tactic-flash"
+          role="status"
+        >
+          {{ flashText }}
+        </p>
       </div>
       <KitPanel
         soft
@@ -302,6 +321,7 @@ const streakNow = computed(() => end.value?.score ?? 0);
       >
         <RecordSign
           class="sg"
+          game="mini"
           :n="end.score"
         />
         <b class="new">{{ ru.result.record.badge }}</b>
@@ -330,7 +350,8 @@ const streakNow = computed(() => end.value?.score ?? 0);
 .row { position: absolute; left: 16px; right: 16px; top: 98px; display: grid; gap: 16px; align-items: stretch; }
 .row.play { grid-template-columns: 1fr var(--pw); }
 .row.start { grid-template-columns: 524px 1fr; height: 476px; }
-.field { aspect-ratio: 800 / 476; overflow: hidden; border-radius: 18px; background: #1f2242; box-shadow: inset 0 0 0 1.5px var(--border), 0 10px 22px rgb(0 0 0 / 0.35); }
+.field { position: relative; aspect-ratio: 800 / 476; overflow: hidden; border-radius: 18px; background: #1f2242; box-shadow: inset 0 0 0 1.5px var(--border), 0 10px 22px rgb(0 0 0 / 0.35); }
+.tactic-flash { position: absolute; z-index: 2; left: 50%; top: 14px; transform: translateX(-50%); max-width: calc(100% - 28px); box-sizing: border-box; padding: 8px 16px; border-radius: 18px; background: #1d7a43; color: #fff; font-size: 16px; font-weight: 800; text-align: center; white-space: nowrap; }
 .start .field { aspect-ratio: auto; }
 .side { position: relative; box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; opacity: 0.95; overflow: hidden; }
 h2 { margin: 0; font-size: 20px; font-weight: 800; }
@@ -350,7 +371,7 @@ small { font-size: 12px; color: var(--text-muted); }
 .over { position: absolute; left: 50%; top: 100px; width: 640px; transform: translateX(-50%); box-sizing: border-box; padding: 22px 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; opacity: 0.95; }
 .over h2 { font-size: 26px; line-height: 1.2; }
 .rr { display: flex; align-items: center; gap: 16px; }
-.sg { width: 97px; height: auto; flex: none; }
+.sg { width: 240px; height: auto; flex: none; }
 .new { font-size: 26px; font-weight: 800; color: #6fd89c; }
 .btns { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 6px; }
 .btns > :first-child { align-self: stretch; }

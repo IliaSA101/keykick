@@ -1241,7 +1241,7 @@
   {
     "id": "t-expr-field",
     "no": 72,
-    "text": "Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле? Впиши числа в окошки выражения.",
+    "text": "Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?",
     "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-30 -22 180 126\" width=\"180\" height=\"126\"><rect x=\"0\" y=\"0\" width=\"144\" height=\"96\" fill=\"#f3f8f1\"/><rect x=\"24\" y=\"0\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"72\" y=\"0\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"120\" y=\"0\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"0\" y=\"24\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"48\" y=\"24\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"96\" y=\"24\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"24\" y=\"48\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"72\" y=\"48\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"120\" y=\"48\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"0\" y=\"72\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"48\" y=\"72\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"96\" y=\"72\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><path d=\"M0 0 V96 M24 0 V96 M48 0 V96 M72 0 V96 M96 0 V96 M120 0 V96 M144 0 V96 M0 0 H144 M0 24 H144 M0 48 H144 M0 72 H144 M0 96 H144\" fill=\"none\" stroke=\"#1f1f1f\" stroke-width=\"1\"/><rect x=\"0\" y=\"0\" width=\"144\" height=\"96\" fill=\"none\" stroke=\"#1f1f1f\" stroke-width=\"2\"/><path d=\"M-12 47 L-19 57 H-8 M-12 47 V62 M63 -14 L56 -4 H67 M63 -14 V1 M70 -6 H78 M74 -10 V-2 M81 -12 C82 -18 90 -18 90 -12 C90 -8 83 -5 81 -1 H91\" fill=\"none\" stroke=\"#1f1f1f\" stroke-width=\"2\"/></svg>",
     "answer": {
       "kind": "expr",
@@ -1262,6 +1262,20 @@
       ]
     },
     "hint": "Длина — это ширина и ещё 2 клетки.",
+    "solution": "Длина — это ширина и ещё 2 клетки: 4 + 2 = 6. Площадь — длина на ширину: 4 × 6 = 24.",
+    "verified": true,
+    "level": 2
+  },
+  {
+    "id": "t-expr-field-long",
+    "no": 77,
+    "text": "Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?\n\nТренер разметил поле мелом: сначала провёл границу, потом поставил в углах четыре флажка. Каждый флажок стоит ровно на пересечении линий.\n\nЧерез поле будут бегать по очереди три команды, и каждая занимает свою часть клеток. Первой достаётся одна клетка в ширину по всей длине поля.\n\nВторая команда занимает всё остальное, кроме полосы для судей: она шире на 2 клетки, чем полоса первой. Не считай клетки по одной — составь выражение.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-30 -22 180 126\" width=\"180\" height=\"126\"><rect x=\"0\" y=\"0\" width=\"144\" height=\"96\" fill=\"#f3f8f1\"/><rect x=\"24\" y=\"0\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"72\" y=\"0\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"120\" y=\"0\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"0\" y=\"24\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"48\" y=\"24\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"96\" y=\"24\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"24\" y=\"48\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"72\" y=\"48\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"120\" y=\"48\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"0\" y=\"72\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"48\" y=\"72\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><rect x=\"96\" y=\"72\" width=\"24\" height=\"24\" fill=\"#e6efe3\"/><path d=\"M0 0 V96 M24 0 V96 M48 0 V96 M72 0 V96 M96 0 V96 M120 0 V96 M144 0 V96 M0 0 H144 M0 24 H144 M0 48 H144 M0 72 H144 M0 96 H144\" fill=\"none\" stroke=\"#1f1f1f\" stroke-width=\"1\"/><rect x=\"0\" y=\"0\" width=\"144\" height=\"96\" fill=\"none\" stroke=\"#1f1f1f\" stroke-width=\"2\"/><path d=\"M-12 47 L-19 57 H-8 M-12 47 V62 M63 -14 L56 -4 H67 M63 -14 V1 M70 -6 H78 M74 -10 V-2 M81 -12 C82 -18 90 -18 90 -12 C90 -8 83 -5 81 -1 H91\" fill=\"none\" stroke=\"#1f1f1f\" stroke-width=\"2\"/></svg>",
+    "answer": {
+      "kind": "expr",
+      "parts": [null, "×", "(", null, "+ 2", ")", "=", null],
+      "values": [4, 4, 24]
+    },
     "solution": "Длина — это ширина и ещё 2 клетки: 4 + 2 = 6. Площадь — длина на ширину: 4 × 6 = 24.",
     "verified": true,
     "level": 2

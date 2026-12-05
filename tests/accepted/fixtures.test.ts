@@ -2,19 +2,33 @@
  * К-Г (065 Т4): фикстуры стенда кадров валидны — разделы проходят проверку реестра сборки, сеанс в памяти открывается
  * и отдаёт игрока без обращения к хранилищу браузера. Сами фикстуры пишет `node tools/accepted/states.mjs`.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { frameRun, type FrameMatch } from '../../src/app/match/frame';
 import { buildStart } from '../../src/app/match/run';
 import { SECTIONS } from '../../src/app/save/sections';
 import { courseLessons, dictionary } from '../course/yard';
 import { journalView } from '../../src/app/school/journal';
+import { frameRun as schoolFrameRun } from '../../src/app/school/frame';
+import { tasks as schoolTasks } from '../../src/app/school/tasks';
+import { correctInput, seedFromText } from '../../src/engine/school/answers';
+import { parseTasks } from '../../src/engine/school/tasks';
 import type { School } from '../../src/engine/school/section';
+import { tourPlan } from '../../src/engine/school/tour';
 import { deviceRow } from '../../src/engine/parent/repair';
 import { lessonLetters } from '../../src/app/base/play';
 import { lineupOf } from '../../src/app/base/mini';
 import { wordsFor } from '../../src/engine/base/games/free';
 import { remind } from '../../src/engine/save/remind';
-import { frameSession, type FrameFixture } from '../../src/screens/dev/frameSession';
+import { CODES, frameOf } from '../../src/screens/frame/frameCode';
+import { indexCodes } from '../../src/screens/frame/frameIndex';
+import { frameSession, type FrameFixture } from '../../src/screens/frame/frameSession';
+import { loadFixture, loadStandFixture } from '../../src/screens/frame/frameFixture';
+import { cupResultProps } from '../../src/screens/frame/cupResult';
+import { cupFrameResult } from '../../src/app/cup/frame';
+import { cupRead } from '../../src/app/cup/run';
 import { MIN_DOT, MIN_TEXT, findSmall, formatSmall, type Scan } from '../../tools/textScan.mjs';
 
 const files = import.meta.glob<FrameFixture>('../fixtures/accepted/*.json', { eager: true, import: 'default' });
@@ -25,6 +39,23 @@ describe('К-Г: фикстуры стенда кадров', () => {
     const screens = new Set(all.map(([, fx]) => fx.screen));
     for (const s of ['home', 'map', 'match', 'coach-minute']) expect(screens.has(s), s).toBe(true);
     expect(all.length).toBeGreaterThan(60);
+  });
+
+  it('К4 Г11: стенд передаёт точность и скорость фикстуры в настоящий свисток Э5.28 и Э5.35', async () => {
+    // Ловит: cpm/permille есть в JSON и в cupFrameResult, но FrameStand выкидывает их при сборке props — живой кадр 100 % / 800.
+    for (const [id, cpm] of [['cup-match.group-loss', 16], ['cup-match.series-loss', 24]] as const) {
+      const fx = all.find(([name]) => name === id)?.[1];
+      if (fx === undefined) throw new Error(`нет фикстуры ${id}`);
+      const frame = cupResultProps(fx);
+      if (frame === null) throw new Error(`${id}: нет cupFrame итога`);
+      const session = await frameSession(fx);
+      const player = session.player.value;
+      if (player.kind !== 'ok') throw new Error(`${id}: игрок не открыт`);
+      const fin = cupFrameResult(cupRead(player.env.sections), frame, fx.clock.now, fx.clock.day);
+      // 90 верных не делятся на целые ошибки ровно при 890 промилле: карточка округляет 891 до тех же 89 %.
+      expect(fin?.view.cpm).toBe(cpm);
+      expect(Math.round((fin?.view.acc ?? 0) / 10)).toBe(89);
+    }
   });
 
   it.each(all)('%s: имя файла = id, коды и маршрут заданы', (id, fx) => {
@@ -55,6 +86,18 @@ describe('К-Г: фикстуры стенда кадров', () => {
   });
 });
 
+describe('071 Т60: DEV-фокус Раздевалки', () => {
+  it('Ловит: wear-0 теряет «Изумруд», wear-05 — «Клубнику», а accepted-фикстура или обычный locker.17 получают DEV-состояние', async () => {
+    // Ловит: кадры «Надеть» открываются без выбранной карточки; постановка стенда протекает в исходную фикстуру и соседний кадр без фокуса.
+    const expected = { 'locker.wear-0': 'emerald', 'locker.wear-05': 'strawberry' } as const;
+    for (const [id, picked] of Object.entries(expected)) {
+      expect((await loadFixture(id))?.locker, id).toBeUndefined();
+      expect((await loadStandFixture(id))?.locker, id).toEqual({ picked });
+    }
+    expect((await loadStandFixture('locker.17'))?.locker).toBeUndefined();
+  });
+});
+
 describe('К4 (065-Р187): Карта — кадр с выбранным двором открывает окно уроков', () => {
   const fx = (id: string): FrameFixture => files[`../fixtures/accepted/${id}.json`]!;
 
@@ -65,10 +108,29 @@ describe('К4 (065-Р187): Карта — кадр с выбранным дво�
     expect(cur).toBe('ru.yard.longer-words');
     for (const [id, f] of all) if (f.screen === 'map' && id !== 'map.pick') expect(f.mapPick, id).toBeUndefined();
   });
+
+  it('Ловит: Э2.102 и Э2.22 теряют состояние взаимодействия между генератором и DEV-стендом', () => {
+    // Ловит: фикстуры повторяют map.view/map.st3 без наведения на двор 1 и открытия следующего двора.
+    expect(fx('map.hover-done').mapHover).toBe(1);
+    expect(fx('map.open').mapOpen).toBe(true);
+    for (const [id, f] of all) {
+      if (f.screen === 'map' && id !== 'map.hover-done') expect(f.mapHover, id).toBeUndefined();
+      if (f.screen === 'map' && id !== 'map.open') expect(f.mapOpen, id).toBeUndefined();
+    }
+  });
 });
 
 describe('К13: матч каждой фикстуры стенда строится', () => {
-  const matches = all.filter(([, fx]) => (fx.match as Partial<FrameMatch> | undefined)?.spec !== undefined);
+  const matches = all.filter(([id]) => id.startsWith('match.'));
+
+  it.each(matches)('К13 %s: обязательный полный FrameMatch не исключается из проверки', (_id, fx) => {
+    // Ловит: неполная фикстура без seed/started/spec молча выпадает из выборки, а стенд падает (Г.7).
+    const m = fx.match as Partial<FrameMatch> | undefined;
+    expect(m, 'match').toBeDefined();
+    expect(Number.isInteger(m?.seed), 'seed').toBe(true);
+    expect(typeof m?.started, 'started').toBe('boolean');
+    expect(typeof m?.spec?.outcomes, 'spec.outcomes').toBe('string');
+  });
 
   it('есть фикстуры с ходом матча, в том числе перерыв (Э1.16, 29, 30)', () => {
     expect(matches.length).toBeGreaterThan(30);
@@ -94,6 +156,42 @@ describe('К13: матч каждой фикстуры стенда строит
       const run = frameRun(buildStart(courseLessons.find((l) => l.n === m.lesson)!, m.seed, dictionary), m.spec);
       expect(run.state.phase, k).toBe('break');
     }
+  });
+});
+
+describe('К4.2: принятые задачи пяти кадров пенальти', () => {
+  const match = (id: string): FrameMatch => files[`../fixtures/accepted/${id}.json`]!.match as FrameMatch;
+  const task = (id: string) => {
+    const raw = match(id).show?.task;
+    expect(typeof raw, id).toBe('object');
+    return parseTasks([raw])[0]!;
+  };
+
+  it('К4.2 Э1.18/.19/.31: одиночный выбор половины — четыре рисунка, один верный Б', () => {
+    for (const id of ['match.penalty', 'match.penalty-goal', 'match.penalty-2']) {
+      const t = task(id);
+      expect(t.text, id).toBe('На каком рисунке закрашена ровно половина клеток?');
+      expect(t.answer, id).toMatchObject({ kind: 'choice', correct: 1 });
+      expect(t.answer.kind === 'choice' ? t.answer.pictures : []).toHaveLength(4);
+      expect(correctInput(t.answer), id).toEqual({ kind: 'choice', value: 1 });
+    }
+    expect(match('match.penalty-goal').show?.verdict).toBe('goal');
+  });
+
+  it('К4.2 Э1.20/.21: настоящая соединялка место ↔ команда; в конце три связи и прокрутка', () => {
+    for (const id of ['match.penalty-long', 'match.penalty-long-end']) {
+      const t = task(id);
+      expect(t.text, id).toContain('Какое место заняла каждая команда?');
+      expect(t.text, id).toContain('Соедини место и команду:');
+      expect(t.answer, id).toEqual({
+        kind: 'match',
+        left: ['1 место', '2 место', '3 место', '4 место', '5 место', '6 место'],
+        right: ['Звезда', 'Сокол', 'Прогресс', 'Ракета', 'Двор на Лесной', 'Молния'],
+        pairs: [2, 4, 5, 0, 3, 1],
+      });
+    }
+    expect(match('match.penalty-long').show?.input).toBeUndefined();
+    expect(match('match.penalty-long-end').show).toMatchObject({ scrollEnd: true, input: { kind: 'match', value: [2, 4, null, null, null, 1] } });
   });
 });
 
@@ -146,7 +244,7 @@ describe('К14 (063-Р62, Р63): фикстуры плашки напомина�
 
   it('К12 (063-Р65) broken-player: Миша в списке, а файл не читается — here() держит его в stuck с именем из обрывка; Саша открыт', async () => {
     // Ловит: кадр «не открывается» собирается без битого игрока (стенд показывает здорового Мишу) или теряет имя.
-    const { s } = await open('parent.broken-player');
+    const { s } = await open('parent.broken');
     const h = s.transfer.here();
     expect(h.players.map((p) => p.name)).toEqual(['Саша']);
     expect(h.stuck).toEqual([{ pid: 'p2', kind: 'broken', name: 'Миша' }]);
@@ -154,7 +252,7 @@ describe('К14 (063-Р62, Р63): фикстуры плашки напомина�
 
   it('К12 (063-Р65) broken-player: «Начать заново» оставляет Мишу с тем же pid и именем, Саша и список устройства не тронуты, корзина пуста, чужого игрока не появилось', async () => {
     // Ловит: фикстура ведёт себя не как ручная порча — restart создаёт игрока с другим pid или именем «Игрок», выкидывает Сашу из устройства, уводит Мишу в корзину.
-    const { s } = await open('parent.broken-player');
+    const { s } = await open('parent.broken');
     await s.init(); // страница зовёт init второй раз — состояние то же
     const before = s.transfer.here();
     expect(await s.bin.settle('2026-11-18')).toBe(false); // ParentBin при показе: сирот и оборванных удалений нет
@@ -202,6 +300,93 @@ describe('К2 Школа (067 Т14): фикстуры журнала и тура
     expect(view('school-hub.hub-sch1')).toMatchObject({ nowN: 1 });
     expect(view('school-hub.hub-end')).toMatchObject({ emblem: 10 });
     expect(school('school-hub.hub-end').tours.filter((t) => t.kind !== 'repeat')).toHaveLength(30);
+  });
+
+  it('К13 071-Т53 Э3.12: после тура 30 повтор не ждёт, несмотря на повтор в устаревшем макете', () => {
+    // Ловит: постановку конца журнала подгоняют под старый макет «каждые 6» вместо расписания 5/6/7 (067-Р84).
+    expect(school('school-hub.hub-end').tours.filter((t) => t.kind === 'repeat').map((t) => t.n)).toEqual([5, 11, 18, 23, 29]);
+    expect(view('school-hub.hub-end')).toMatchObject({ nowN: 31, due: false });
+  });
+
+  it('К13 071-Т49 Э3.19: DEV-фикстура закрепляет t-expr-field, неверный ответ 4,3,20 и эталон 4,4,24', () => {
+    // Ловит: стенд снова берёт задачу плана и общий wrongSample — на принятом кадре вместо 4,3,20 появляется другой ответ.
+    const fx = files['../fixtures/accepted/school-path.etalon.json']!;
+    const frame = fx.school?.tour;
+    expect(frame).toMatchObject({ taskId: 't-expr-field', mine: { kind: 'expr', value: ['4', '3', '20'] } });
+    if (frame === undefined) throw new Error('нет состояния тура Э3.19');
+    const plan = tourPlan(school('school-path.etalon'), schoolTasks, 2, seedFromText(fx.clock.day));
+    if (plan === null) throw new Error('не собран план тура Э3.19');
+    const run = schoolFrameRun(plan, frame, schoolTasks);
+    expect(run.missed?.task.id).toBe('t-expr-field');
+    expect(run.missed?.mine).toEqual({ kind: 'expr', value: ['4', '3', '20'] });
+    expect(run.missed?.etalon.input).toEqual({ kind: 'expr', value: ['4', '4', '24'] });
+  });
+
+  it('К13 071-Т57 Э3.39/.40: DEV-тур закрепляет вторую задачу t-expr-field и разрешает её реплику', () => {
+    // Ловит: стенд снова берёт задачу плана либо гасит hint из-за уже сыгранного вида, хотя кадр показывает первую подсказку вида.
+    const fx = files['../fixtures/accepted/school-task.tour-b2.json']!;
+    const frame = fx.school?.tour;
+    expect(frame).toMatchObject({ taskId: 't-expr-field', hint: true, firsts: [true] });
+    if (frame === undefined) throw new Error('нет состояния тура Э3.39');
+    const plan = tourPlan(school('school-task.tour-b2'), schoolTasks, 2, seedFromText(`${fx.clock.day}:`));
+    if (plan === null) throw new Error('не собран план тура Э3.39');
+    const run = schoolFrameRun(plan, frame, schoolTasks);
+    expect(run.tour.i).toBe(1);
+    expect(run.tour.tasks[run.tour.i]?.id).toBe('t-expr-field');
+    expect(run.tour.hint).toBe(true);
+    expect(run.tour.tasks[run.tour.i]?.hint).toBe('Длина — это ширина и ещё 2 клетки.');
+  });
+
+  it('К13 071-Т57 Э3.41: DEV-тур закрепляет длинную задачу по id, с четырьмя абзацами и чертежом', () => {
+    // Ловит: long снова выбирает самую длинную задачу банка вместо принятого условия поля из генератора tour-b.mjs.
+    const fx = files['../fixtures/accepted/school-task.tour-b2-long.json']!;
+    const frame = fx.school?.tour;
+    expect(frame).toMatchObject({ taskId: 't-expr-field-long', firsts: [true] });
+    expect(frame).not.toHaveProperty('long');
+    if (frame === undefined) throw new Error('нет состояния тура Э3.41');
+    const plan = tourPlan(school('school-task.tour-b2-long'), schoolTasks, 2, seedFromText(`${fx.clock.day}:`));
+    if (plan === null) throw new Error('не собран план тура Э3.41');
+    const run = schoolFrameRun(plan, frame, schoolTasks);
+    const task = run.tour.tasks[run.tour.i];
+    expect(task?.id).toBe('t-expr-field-long');
+    expect(task?.text.split('\n\n')).toEqual([
+      'Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?',
+      'Тренер разметил поле мелом: сначала провёл границу, потом поставил в углах четыре флажка. Каждый флажок стоит ровно на пересечении линий.',
+      'Через поле будут бегать по очереди три команды, и каждая занимает свою часть клеток. Первой достаётся одна клетка в ширину по всей длине поля.',
+      'Вторая команда занимает всё остальное, кроме полосы для судей: она шире на 2 клетки, чем полоса первой. Не считай клетки по одной — составь выражение.',
+    ]);
+    expect(task?.figure).toBeDefined();
+  });
+
+  it('К13 071-Т57 Э3.42: DEV-тур несёт 12 верных из 16, текущую 17-ю, пример и пороги 20/25/30', () => {
+    // Ловит: кадр на 30 вопросов теряет принятые исходы, задачу, название примера или особые пороги из-за общих правил тура из пяти.
+    const fx = files['../fixtures/accepted/school-task.tour-b2-many.json']!;
+    const frame = fx.school?.tour;
+    expect(frame).toMatchObject({ taskId: 't-expr-field', example: true, thresholds: [20, 25, 30], size: 30 });
+    if (frame === undefined) throw new Error('нет состояния тура Э3.42');
+    const plan = tourPlan(school('school-task.tour-b2-many'), schoolTasks, 2, seedFromText(`${fx.clock.day}:`));
+    if (plan === null) throw new Error('не собран план тура Э3.42');
+    const run = schoolFrameRun(plan, frame, schoolTasks);
+    expect(run.tour.i).toBe(16);
+    expect(run.tour.tasks).toHaveLength(30);
+    expect(run.tour.firsts).toEqual(Array.from({ length: 16 }, (_, i) => i < 12));
+    expect(run.tour.firsts.slice(12)).toEqual([false, false, false, false]);
+    expect(run.tour.tasks[run.tour.i]?.id).toBe('t-expr-field');
+  });
+
+  it.each(['school-path.etalon', 'school-task.tour-b2', 'school-task.tour-b2-long', 'school-task.tour-b2-many'])('К13 071-Т57 Э3.19/.39/.41/.42 %s: закреплённый id встречается один раз', (id) => {
+    // Ловит: постановка taskId копирует уже выбранную задачу на текущий шаг, оставляя её и на прежнем месте.
+    const fx = files[`../fixtures/accepted/${id}.json`]!;
+    const frame = fx.school?.tour;
+    if (frame === undefined) throw new Error(`нет состояния тура ${id}`);
+    const seed = seedFromText(id === 'school-path.etalon' ? fx.clock.day : `${fx.clock.day}:`);
+    const plan = tourPlan(school(id), schoolTasks, 2, seed);
+    if (plan === null) throw new Error(`не собран план тура ${id}`);
+    const run = schoolFrameRun(plan, frame, schoolTasks);
+    const ids = run.tour.tasks.map((task) => task.id);
+    expect(new Set(ids).size, id).toBe(ids.length);
+    const pinAt = run.stage === 'etalon' ? run.tour.i - 1 : run.tour.i;
+    expect(ids[pinAt], id).toBe(frame.taskId);
   });
 
   it('К2 Э3.20, Э3.22: итог тура n — журнал до тура n−1, исходы кадра: серебро 4 из 5, золото 5 из 5', () => {
@@ -269,5 +454,56 @@ describe('К22 (067-Р261): кадры «старт» Мини-футбола и
     const words = wordsFor(keysOf(11), f.seed!, dictionary.words).slice(0, 3);
     expect(words).toHaveLength(3);
     expect(words.every((w) => w.length >= 2)).toBe(true);
+  });
+});
+
+describe('К1 (069-Р3): ссылка `#/f/<код>` находит кадр по полю codes фикстур', () => {
+  it('К1 индекс tests/fixtures/codes.json совпадает с полем codes каждой фикстуры', () => {
+    // Ловит: фикстуру, пересобранную без `node tools/accepted/states.mjs` — ссылка из карточки смотра вела бы на старый код или в никуда.
+    const dir = resolve(import.meta.dirname, '../fixtures/accepted');
+    const fromFiles: Record<string, unknown> = {};
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
+      fromFiles[f.replace(/\.json$/, '')] = (JSON.parse(readFileSync(resolve(dir, f), 'utf8')) as { codes: unknown }).codes;
+    }
+    expect(JSON.parse(readFileSync(resolve(dir, '../codes.json'), 'utf8'))).toEqual(fromFiles);
+  });
+
+  it('К1 код → id однозначен, кроме списка повторов', () => {
+    // Ловит: новую фикстуру с чужим кодом доски — ссылка из карточки смотра открыла бы не тот кадр.
+    expect(CODES.repeats).toEqual(['Э2.83']);
+    expect(CODES.byCode.size).toBeGreaterThan(300);
+  });
+
+  it('К1 каждый код фикстуры открывает свою фикстуру (повтор — первую по id), ширина — с листа', () => {
+    // Ловит: потерю кода при разборе `codes` (ссылка падала бы на `no fixture`).
+    for (const [id, fx] of all) {
+      for (const [width, code] of Object.entries(fx.codes)) {
+        if (/\s/.test(code)) continue; // «кадра на листе нет» — не код
+        const hit = frameOf(code);
+        expect(CODES.repeats.includes(code) ? hit.id <= id : hit.id === id, `${code}: ${hit.id} ≠ ${id}`).toBe(true);
+        if (/^\d+$/.test(width) && hit.id === id) expect(hit.width).toBe(Number(width));
+      }
+    }
+  });
+
+  it('К1 id вместо кода — как есть; неизвестный код — тот же параметр (стенд напишет `no fixture`)', () => {
+    expect(frameOf('home.mid')).toEqual({ id: 'home.mid' });
+    expect(frameOf('Э9.99')).toEqual({ id: 'Э9.99' });
+    expect(frameOf('Э5.43').id).toBe('cup-awards.r-replay-end');
+  });
+
+  it('К1 повтор — первая по id при любом порядке файлов; фраза «кадра нет» кодом не считается', () => {
+    const idx = indexCodes({ b: { '1920': 'X.1' }, a: { '1920': 'X.1', '1024': 'X.2' }, c: { Р65: 'кадра на листе нет' } });
+    expect(idx.byCode.get('X.1')).toEqual({ id: 'a', width: 1920 });
+    expect(idx.repeats).toEqual(['X.1']);
+    expect(idx.byCode.size).toBe(2);
+  });
+
+  it('К1 tools/accepted/next-link.mjs даёт тот же кадр, что стенд; кода нет — undefined', async () => {
+    // Ловит: расхождение правил «код → кадр» у стенда и у ссылки в карточку смотра.
+    const link = (await import(/* @vite-ignore */ pathToFileURL(resolve(import.meta.dirname, '../../tools/accepted/next-link.mjs')).href)) as { nextLink: (c: string) => { id: string; width?: number; url: string } | undefined };
+    expect(link.nextLink('Э5.43')).toEqual({ code: 'Э5.43', id: 'cup-awards.r-replay-end', width: 1920, url: 'https://iliasa101.github.io/keykick/next/#/f/Э5.43' });
+    expect(link.nextLink('Э9.99')).toBeUndefined();
+    for (const code of CODES.byCode.keys()) expect(link.nextLink(code)?.id).toBe(CODES.byCode.get(code)!.id);
   });
 });

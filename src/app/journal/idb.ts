@@ -1,21 +1,9 @@
 /** Единственное место, где журнал касается IndexedDB (065-Р14). Браузерная проверка — e2e, не юнит-тест. */
 import type { JournalEntry } from '../../engine/journal';
+import { done, wrap } from '../persistence/idb';
 import type { JournalDb } from './store';
 
 const STORE = 'matches';
-
-const wrap = <T>(req: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error('idb'));
-  });
-
-const done = (t: IDBTransaction): Promise<void> =>
-  new Promise((res, rej) => {
-    t.oncomplete = () => res();
-    t.onerror = () => rej(t.error ?? new Error('idb tx'));
-    t.onabort = () => rej(t.error ?? new Error('idb abort'));
-  });
 
 /** `null` — IndexedDB нет (приватный режим, старый браузер); фабрику даёт вызывающий: журнал тогда молчит. */
 export function openIdb(factory: IDBFactory | null | undefined, dbName: string): Promise<JournalDb | null> {

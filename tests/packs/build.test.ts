@@ -6,11 +6,12 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import packsPlugin, { FIRST_SCREEN_LIMIT, findClosedInDist, firstScreenBytes, packIndex, selectPacks } from '../../tools/packs.mjs';
 
-const REAL = new URL('../../src/content/packs/', import.meta.url).pathname;
-const FIXTURE = new URL('../fixtures/packs/', import.meta.url).pathname;
+const REAL = fileURLToPath(new URL('../../src/content/packs/', import.meta.url));
+const FIXTURE = fileURLToPath(new URL('../fixtures/packs/', import.meta.url));
 
 const tmps: string[] = [];
 function tmp(): string {

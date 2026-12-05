@@ -124,10 +124,15 @@ export interface TickEvent {
   t: number;
 }
 
-/** Enter «Второй тайм» в перерыве; раньше `breakMs` после свистка — без действия (065-Р4). */
+export type HalfTwoSource = 'keyboard' | 'pointer';
+
+/** «Второй тайм» в перерыве: задержка `breakMs` защищает только клавиатуру; старые события без источника — Enter (065-Р4, 4.14). */
 export interface HalfTwoEvent {
   type: 'half2';
   t: number;
+  source?: HalfTwoSource;
+  /** Автоповтор удержанного Enter не считается новым действием. */
+  repeat?: boolean;
 }
 
 /** Ответ на пенальти; вне фазы `penalty` не действует. */

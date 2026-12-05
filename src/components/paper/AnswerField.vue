@@ -5,7 +5,7 @@
  * Только показ и ввод: значение живёт у вызывающего (`v-model`), проверку делает движок (`engine/school/answers.ts`).
  * После ответа (`locked`) поле не меняется; `reveal` — подсветить верные варианты (эталонный ответ).
  */
-import { computed, type Component } from 'vue';
+import { computed, onMounted, ref, type Component } from 'vue';
 import { moveItem, type AnswerInput, type TaskAnswer } from '../../engine/school/answers';
 import { ru } from '../../i18n/ru';
 import ExprField from './ExprField.vue';
@@ -18,15 +18,20 @@ import SelectField from './SelectField.vue';
 const FIELD_COMPONENT: Record<ComponentField, Component> = { select: SelectField, match: MatchField, expr: ExprField };
 
 /** digits — выбор одного и галочки с цифрами-клавишами (Школа, 067-Р7); без него — буквы А, Б, В (пенальти, не трогаем). */
-const props = defineProps<{ answer: TaskAnswer; modelValue: AnswerInput; locked?: boolean; reveal?: boolean; digits?: boolean }>();
+const props = defineProps<{ answer: TaskAnswer; modelValue: AnswerInput; locked?: boolean; reveal?: boolean; digits?: boolean; autofocus?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [AnswerInput] }>();
 const t = ru.paper;
+const root = ref<HTMLElement | null>(null);
+// Только монтирование нового поля: ввод и нажатия других кнопок фокус не перехватывают.
+onMounted(() => {
+  if (props.autofocus === true) root.value?.querySelector<HTMLElement>('input:not([readonly]):not([disabled]), select:not([disabled]), button:not([disabled])')?.focus();
+});
 
 /** Поле по виду ответа — одна таблица `FIELD_OF`: ветки шаблона идут по ней, а не по виду напрямую. */
 const field = computed(() => FIELD_OF[props.answer.kind]);
 const own = computed<Component | null>(() => (isComponentField(field.value) ? FIELD_COMPONENT[field.value] : null));
 /** Цифры-клавиши: у «картинок» — всегда нужен PictureField (без `digits` — с буквами), у выбора одного и галочек — когда `digits`. */
-const pictureField = computed(() => props.answer.kind === 'pictures' || (props.digits === true && field.value === 'options'));
+const pictureField = computed(() => props.answer.kind === 'pictures' || (props.answer.kind === 'choice' && props.answer.pictures !== undefined) || (props.digits === true && field.value === 'options'));
 
 const input = computed(() => props.modelValue);
 const set = (v: AnswerInput): void => {
@@ -61,6 +66,7 @@ const setWord = (e: Event): void => {
 
 <template>
   <div
+    ref="root"
     class="field"
     :data-kind="answer.kind"
   >

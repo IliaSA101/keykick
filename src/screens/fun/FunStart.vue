@@ -1,24 +1,71 @@
 <script setup lang="ts">
 /**
- * Старт игры на интерес в боковой панели (Мемори, Вратарь; кадры Э4.31, Э4.37): заголовок, правила (слот), блок рекорда,
- * подсказка и «Играть». Корней несколько — дети встают прямо в колонку панели игры, раскладку (gap, ширину) задаёт она.
+ * Старт игры на интерес в боковой панели. Без рекорда — прежние полные правила (слот). С рекордом (067-Р284) —
+ * одна строка цели, крупный рекорд и «Как играть»: кнопка раскрывает те же полные правила вместо компактного блока.
+ * Корней несколько — дети встают прямо в колонку панели игры, раскладку (gap, ширину) задаёт она.
  */
+import { ref, useId } from 'vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
+import type { FunRecord as FunRecordData } from '../../engine/base/section';
 import { ru } from '../../i18n/ru';
 import FunRecord from './FunRecord.vue';
 
-defineProps<{ title: string; best: string; day: { n: number; of: number }; hint?: string; /** Без строки «монет за игру нет» (Мини-футбол: на кадре Э4.21 её нет). */ quiet?: boolean }>();
+defineProps<{
+  title: string;
+  goal: string;
+  best: FunRecordData | null;
+  text: string;
+  day: { n: number; of: number };
+  today: string;
+  hint?: string;
+  /** Без строки «монет за игру нет» (Мини-футбол: на кадре Э4.21 её нет). */
+  quiet?: boolean;
+}>();
 defineEmits<{ begin: [] }>();
+
+const showRules = ref(false);
+const rulesId = useId();
 </script>
 
 <template>
   <h2>{{ title }}</h2>
-  <slot />
+  <template v-if="best === null">
+    <slot />
+    <slot name="note" />
+  </template>
+  <template v-else>
+    <p
+      v-if="!showRules"
+      class="goal"
+    >
+      {{ goal }}
+    </p>
+    <button
+      type="button"
+      class="kb-chip rules"
+      :aria-expanded="showRules"
+      :aria-controls="rulesId"
+      @click="showRules = !showRules"
+    >
+      {{ ru.base.fun.howTo }}
+    </button>
+    <slot name="note" />
+    <div
+      v-if="showRules"
+      :id="rulesId"
+      class="full"
+    >
+      <slot />
+    </div>
+  </template>
   <FunRecord
-    :text="best"
+    v-if="best === null || !showRules"
+    :best="best"
+    :text="text"
     :day="day"
+    :today="today"
   />
-  <small v-if="!quiet">{{ hint }} {{ ru.base.fun.noCoins }}</small>
+  <small v-if="!quiet && (best === null || showRules)">{{ hint }} {{ ru.base.fun.noCoins }}</small>
   <div class="btns">
     <KeyButton
       primary
@@ -33,6 +80,9 @@ defineEmits<{ begin: [] }>();
 
 <style scoped>
 h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.goal { margin: 0; font-size: 15px; line-height: 1.35; }
+.rules { align-self: flex-start; margin: 10px 0 2px; }
+.full { display: flex; flex-direction: column; gap: 8px; }
 small { font-size: 11px; color: var(--text-muted); }
 .btns { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 6px; }
 .btns > :first-child { align-self: stretch; }

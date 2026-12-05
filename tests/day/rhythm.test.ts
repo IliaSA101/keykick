@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { coachLine, markCoachLine, tiredNorm } from '../../src/engine/day/advice';
-import { addAcc, addTyped, dayDef, emptyDay, playedMatch, type Day } from '../../src/engine/day/section';
+import { ACTIVITY_KINDS, addAcc, addActivity, addTyped, dayDef, emptyDay, playedMatch, type Day, type DayHistory } from '../../src/engine/day/section';
 import { daySummary, summaryDue } from '../../src/engine/day/summary';
 import { warmupAt, warmupAtBreak, warmupDone, warmupDoneAtBreak, warmupDue } from '../../src/engine/day/warmup';
 import { useMatchWarmup } from '../../src/app/day/useMatchWarmup';
@@ -74,6 +74,35 @@ describe('раздел day v2', () => {
     expect(d.series).toEqual({ lessonId: 'B', day: D1, n: 1 });
     d = addAcc(addAcc(d, D1, 'A', 3, 900), D2, 'A', 3, 900);
     expect(d.series).toEqual({ lessonId: 'A', day: D2, n: 1 });
+  });
+});
+
+describe('К13 (071-Т65-Р6) фактическая история активности', () => {
+  const row = (day: string): DayHistory => ({ day, ms: [0, 0, 0, 0], acc: [], late: false });
+  it('К13 дельты идут в свою категорию, часы 21+ дают late, записи сортируются и ограничены 14', () => {
+    // Ловит: перепутанный порядок «печать/Школа/учебное/развлечения», потерю late, обратную хронологию и рост истории сверх 14.
+    let d = addActivity(emptyDay(), D2, 'school', 2000, 21);
+    d = addActivity(addActivity(d, D1, 'print', 1000, 20), D2, 'fun', 3000, 22);
+    expect(ACTIVITY_KINDS).toEqual(['print', 'school', 'study', 'fun']);
+    expect(d.history).toEqual([{ ...row(D1), ms: [1000, 0, 0, 0] }, { ...row(D2), ms: [0, 2000, 0, 3000], late: true }]);
+    for (let n = 14; n >= 1; n -= 1) d = addActivity(d, `2026-12-${String(n).padStart(2, '0')}`, 'study', 1, 12);
+    expect(d.history).toHaveLength(14); expect(d.history?.[0]?.day).toBe('2026-12-01'); expect(d.history?.at(-1)?.day).toBe('2026-12-14');
+    expect(addActivity(d, 'не-день', 'print', 10, 22)).toBe(d); expect(addActivity(d, D1, 'print', Number.NaN, 22)).toBe(d);
+  });
+  it('К13 addAcc пишет точности дня по порядку, не трогая окна acc/series; нулевая дельта не создаёт день', () => {
+    // Ловит: точность попадает не в тот день или переписывает прошлые матчи; общее окно и серия теряются; пустые дни задолняются.
+    let d = addAcc(emptyDay(), D2, 'b', 4, 930); d = addAcc(d, D1, 'a', 3, 912.6); d = addAcc(d, D2, 'b', 4, 910);
+    expect(d.history?.map((h) => [h.day, h.acc])).toEqual([[D1, [913]], [D2, [930, 910]]]);
+    expect(d.acc).toEqual({ '3': [913], '4': [930, 910] }); expect(d.series).toEqual({ lessonId: 'b', day: D2, n: 1 });
+    expect(addAcc(d, D1, 'a', 3, Number.NaN).history?.[0]?.acc).toEqual([913, 0]);
+    const quiet = addActivity(emptyDay(), D1, 'print', -1, 22); expect(quiet.history).toBeUndefined(); expect(quiet.typedMs).toBe(0);
+  });
+  it('К13 check отвергает NaN/отрицательные/лишние ms, обратный порядок и больше 14 дней', () => {
+    // Ловит: битая история молча проходит сохранение; перепутанные даты и лишние категории искажают родительскую сводку.
+    for (const ms of [[Number.NaN, 0, 0, 0], [-1, 0, 0, 0], [0, 0, 0]]) expect(dayDef.check({ ...emptyDay(), history: [{ ...row(D1), ms }] })).toContain('history:ms');
+    expect(dayDef.check({ ...emptyDay(), history: [row(D2), row(D1)] })).toContain('history:order');
+    expect(dayDef.check({ ...emptyDay(), history: Array.from({ length: 15 }, (_, n) => row(`2026-12-${String(n + 1).padStart(2, '0')}`)) })).toContain('history:limit');
+    expect(dayDef.check({ ...emptyDay(), history: [{ ...row(D1), acc: [1001] }] })).toContain('history:acc');
   });
 });
 
@@ -374,9 +403,19 @@ describe('068-Т8: после матча — строка тренера и ит
     it('К78 medal: медаль тура дня из раздела «Школа» — старше звёзд, младше рекорда; вчерашняя, без медали и тур-повтор — нет', () => {
       // Ловит: медаль за любой тур; вчерашняя медаль в сегодняшней полосе; медаль выше рекорда.
       const base = noteMatch(null, D1, { newStars: 3, recordCpm: null, passedLesson: null });
-      expect(strip(base, tour({})).v.head).toBe('Медаль тура 4 — Знаток всё ближе');
+      expect(strip(base, tour({})).v.head).toBe('Медаль тура 4 — до Знатока Двора ещё 14');
       expect(strip(noteMatch(null, D1, { newStars: 1, recordCpm: 90, passedLesson: null }), tour({})).v.head).toBe('Рекорд дня: 90 знаков в минуту');
       for (const o of [{ day: D2 }, { medal: 0 }, { kind: 'repeat' }]) expect(strip(base, tour(o)).s.head.key).toBe('stars');
+    });
+
+    it('К105 медаль: остаток считается по турам с медалью, не по номеру; повтор не считается, на 15-й — звание', () => {
+      // Ловит: «ещё 11» у тура 4 вместо 14; тур-повтор уменьшает остаток; после звания обещан ещё один тур.
+      const base = noteMatch(null, D1, { newStars: 3, recordCpm: null, passedLesson: null });
+      const previous = Array.from({ length: 9 }, (_, i) => ({ n: i + 1, kind: 'logic', medal: 2, first: 3, day: D1 }));
+      const ten = { ...schoolDef.empty(), tours: [...previous, { n: 10, kind: 'repeat', medal: 2, first: 3, day: D1 }, { n: 10, kind: 'logic', medal: 2, first: 3, day: D1 }] };
+      expect(strip(base, ten).v.head).toBe('Медаль тура 10 — до Знатока Двора ещё 5');
+      const fifteen = { ...schoolDef.empty(), tours: Array.from({ length: 15 }, (_, i) => ({ n: i + 1, kind: 'logic', medal: 2, first: 3, day: D1 })) };
+      expect(strip(base, fifteen).v.head).toBe('Медаль тура 15 — ты Знаток Двора!');
     });
 
     it('К93 пункты — теми же строками, что заголовки, «Пройден» — последним (068-Р93, story §3)', () => {
@@ -414,6 +453,7 @@ describe('068-Т8: после матча — строка тренера и ит
     expect(v.items.at(-1)?.startsWith(v.passedLead)).toBe(true); // Э6.36: зачин «Пройден:» выделяет полоса, пункт начинается с него
     expect(v.passedLead).toBe('Пройден:');
     expect(v.tomorrow).toBe('Завтра — урок 18 «урок-18»');
+    expect(ru.day.act.warmup).toBe('Физминутка'); // 068-Р104: отдых не путается с фазой «Разминка»
   });
 });
 

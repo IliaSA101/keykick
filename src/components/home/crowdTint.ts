@@ -1,15 +1,17 @@
 /**
- * Перекрашенные спрайты людей (065 Т7в, Р80): картинка → canvas → байты → `recolorCrowd` (движок) → адрес картинки в памяти.
- * Одно перекрашивание на пару «файл, оттенок»; без печи и новых файлов в `public/art`.
+ * Перекрашенные картинки Дома (065 Т7в, Р80; 071 Т10): картинка → canvas → байты → чистая перекраска движка → адрес картинки в памяти.
+ * Одна перекраска на пару «способ, файл»: люди — `recolorCrowd` по оттенку формы, убранство — `repaintDecor` по виду убранства.
+ * Без печи и новых файлов в `public/art`.
  */
 import { recolorCrowd } from '../../engine/club/crowd';
+import { lookKey, repaintDecor, type DecorLook } from '../../engine/club/decor';
 
 const cache = new Map<string, Promise<string>>();
 
-/** Адрес перекрашенного спрайта; не вышло (нет canvas, картинка не загрузилась) — исходный адрес. */
-export function tintedSprite(src: string, hue: number): Promise<string> {
-  const key = `${hue}|${src}`;
-  let p = cache.get(key);
+/** Адрес перекрашенной картинки; `key` — способ перекраски (для кэша); не вышло (нет canvas, картинка не загрузилась) — исходный адрес. */
+export function repaintedSprite(src: string, key: string, paint: (data: Uint8ClampedArray) => void): Promise<string> {
+  const id = `${key}|${src}`;
+  let p = cache.get(id);
   if (!p) {
     p = new Promise<string>((done) => {
       const img = new Image();
@@ -21,14 +23,20 @@ export function tintedSprite(src: string, hue: number): Promise<string> {
         if (!cx) return done(src);
         cx.drawImage(img, 0, 0);
         const px = cx.getImageData(0, 0, cv.width, cv.height);
-        recolorCrowd(px.data, hue);
+        paint(px.data);
         cx.putImageData(px, 0, 0);
         done(cv.toDataURL('image/png'));
       };
       img.onerror = (): void => done(src);
       img.src = src;
     });
-    cache.set(key, p);
+    cache.set(id, p);
   }
   return p;
 }
+
+/** Болельщик, команда, щит: оттенок формы. */
+export const tintedSprite = (src: string, hue: number): Promise<string> => repaintedSprite(src, `h${hue}`, (d) => recolorCrowd(d, hue));
+
+/** Убранство: зелёное → оттенок клуба, золото → серебро у синего семейства. */
+export const decorSprite = (src: string, look: DecorLook): Promise<string> => repaintedSprite(src, `d${lookKey(look)}`, (d) => repaintDecor(d, look));

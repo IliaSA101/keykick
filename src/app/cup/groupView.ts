@@ -3,7 +3,7 @@
  * остальные группы, дорожка. Чистые функции: тексты — `ru.cup.screen`, соперник и «где играем» — слова Дома (`ru.home`).
  * Данные чужих групп и счёт — только из модели, своих чисел экран не считает.
  */
-import { TEAMS, anchorOf, type CupView, type GroupView, type KoRound, type RoundKey } from '../../engine/cup';
+import { TEAMS, anchorOf, nameClash, type CupView, type GroupView, type KoRound, type RoundKey, type Team } from '../../engine/cup';
 import type { StoryArtKey } from '../art/storyArt';
 import { fill, rivalName } from '../home/texts';
 import { plural } from '../../i18n/plural';
@@ -27,7 +27,27 @@ export interface GroupScreen { status: string; rules: string; after: number[]; r
 /** Улица двора команды в родительном падеже («Заречной»); неизвестный id — пусто. */
 export const streetOf = (id: string): string => TEAMS.find((t) => t.id === id)?.street ?? '';
 const cap = (t: string): string => (t === '' ? t : t[0]!.toUpperCase() + t.slice(1));
-export const nameOf = (id: string, club: string): string => (id === 'our' ? club : (TEAMS.find((t) => t.id === id)?.name ?? id));
+/** При совпадении с клубом — готовое «двор на …» из i18n, иначе имя команды; id и сохранения не меняются. */
+export const teamLabel = (team: { name: string; street: string }, club: string): string => (nameClash(team, club) ? rivalName(team.street) : team.name);
+/** Готовые props сцены матча и итога: одна ветка различения для табло и боковой карточки. */
+export const cupSceneProps = (team: Team, club: string, city: string) => {
+  const name = teamLabel(team, club);
+  return {
+    rival: { name, city: nameClash(team, club) ? '' : city },
+    cup: { ours: emblemKey('our'), rival: emblemKey(team.id), rivalShort: name },
+  };
+};
+export const nameOf = (id: string, club: string): string => {
+  if (id === 'our') return club;
+  const team = TEAMS.find((t) => t.id === id);
+  return team === undefined ? id : teamLabel(team, club);
+};
+/** Целая фраза для панели: «с «Гранитом»», при совпадении — «с двором на Строителей». */
+export const instrOf = (id: string, club: string): string => {
+  const team = TEAMS.find((t) => t.id === id);
+  if (team !== undefined && nameClash(team, club)) return fill(s.withYard, { street: team.street });
+  return fill(s.withOpp, { name: ru.cup.instr[id] ?? '' });
+};
 const pts = (n: number): string => `${n} ${plural(n, ru.cup.pointsForms)}`;
 
 function statusOf(g: GroupView): string {
@@ -47,19 +67,22 @@ function rowsOf(g: GroupView, club: string, next: { round: RoundKey | null; open
       return { kind: our ? (b.r === 'W' ? 'w' : 'd') : 'oth', text: `${b.f}:${b.a}`, open: false };
     });
     const team = TEAMS.find((x) => x.id === r.team);
-    return { place: g.played ? String(i + 1) : '—', emblem: emblemKey(r.team), name: nameOf(r.team, club), sub: our ? s.ourYard : (team?.street ?? ''), our, idle: our && g.played === 0, cut: i === 1 && g.played > 0, cells, pts: g.played ? String(r.pts) : '—' };
+    return { place: g.played ? String(i + 1) : '—', emblem: emblemKey(r.team), name: nameOf(r.team, club), sub: our ? s.ourYard : team !== undefined && nameClash(team, club) ? '' : (team?.street ?? ''), our, idle: our && g.played === 0, cut: i === 1 && g.played > 0, cells, pts: g.played ? String(r.pts) : '—' };
   });
 }
 
-/** Панель «Следующий матч»; `null` — Кубок взят (кубок и «Сыграть снова» — на вкладке «Сетка»). */
-export function nextOf(view: CupView, ctx: { cur: number; dayN: number }): NextView | null {
+/** Панель «Следующий матч»; `null` — Кубок взят (кубок и «Сыграть снова» — на вкладке «Сетка»). `club` — имя клуба ребёнка (разбор совпадений имён). */
+export function nextOf(view: CupView, ctx: { cur: number; dayN: number }, club: string): NextView | null {
   const n = view.next;
   if (n.round === null || n.flag === null || n.rival === null) return null;
   const group = GROUP_ROUNDS.includes(n.round);
   const team = TEAMS.find((x) => x.id === n.rival);
-  const where = fill(n.home ? ru.home.homeGame : ru.home.away, { rival: rivalName(team?.street ?? '') });
+  // При совпадении имён улица уже есть в «с двором на …»: в строке места оставляем только «дома»/«в гостях».
+  const where = team !== undefined && nameClash(team, club)
+    ? (n.home ? ru.map.home : ru.map.away)
+    : fill(n.home ? ru.home.homeGame : ru.home.away, { rival: rivalName(team?.street ?? '') });
   const phaseBase = cap(ru.home.flags[n.flag] ?? '');
-  const base = { emblem: emblemKey(n.rival), withOpp: fill(s.withOpp, { name: ru.cup.instr[n.rival] ?? '' }), where };
+  const base = { emblem: emblemKey(n.rival), withOpp: instrOf(n.rival, club), where };
   if (n.state !== 'open' && n.state !== 'replay') {
     let status: string;
     if (n.state === 'day3' || n.state === 'later') status = ru.cup.card.later;
@@ -91,7 +114,7 @@ export function groupScreen(view: CupView, ctx: { cur: number; dayN: number }, c
     rules: s.rules,
     after: [0, 1, 2].map((i) => view.path[i]!.flag),
     rows: rowsOf(g, club, { round: view.next.round, open }),
-    next: nextOf(view, ctx),
+    next: nextOf(view, ctx, club),
     others: view.groups.filter((x) => !x.our).map((x): OtherGroup => ({
       letter: x.letter,
       rows: x.rows.map((r, i) => ({ emblem: emblemKey(r.team), name: nameOf(r.team, club), pts: x.played ? String(r.pts) : '', kind: done ? (i < 2 ? 'lead' : 'out') : '' })),

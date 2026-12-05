@@ -8,7 +8,7 @@ import type { ClubKit } from '../../engine/club/section';
 import type { HomeInput } from '../../engine/home';
 import type { MapInput } from '../../engine/map';
 
-type Stand = { seed?: number; over?: Partial<HomeInput>; travel?: boolean; pick?: number; win?: string; hardKeys?: string[] } | null;
+type Stand = { seed?: number; over?: Partial<HomeInput>; travel?: boolean; pick?: number; hover?: number; open?: boolean; win?: string; hardKeys?: string[] } | null;
 
 export function useMapInput() {
   const stand = inject<(() => Stand) | null>('kk-home-stand', null)?.() ?? null;

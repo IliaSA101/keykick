@@ -17,14 +17,16 @@ import { coachDef } from '../../src/engine/coach/section';
 import type { MatchEvent, MatchSave, RunningMatch } from '../../src/engine/match';
 import { expectedHit } from '../../src/engine/typing/typing';
 import { keymap } from '../../src/engine/typing/layouts';
-import { attacksText, viewOf } from '../../src/screens/match/view';
+import { attacksText, matchFlow, viewOf } from '../../src/screens/match/view';
 import { shownOf } from '../../src/app/match/effects';
 import { finishRun, type FinishDeps } from '../../src/app/match/finish';
 import { putFinished, takeFinished } from '../../src/app/match/handoff';
-import { buildStart, comebackLesson, feed, hold, keyEventOf, release, startRun, sync, ui, type Run } from '../../src/app/match/run';
-import { openPenalty, skipPenalty, submitPenalty, typeInto } from '../../src/app/match/penaltyFlow';
+import { buildStart, comebackLesson, feed, hold, keyEventOf, prepareLessonRun, release, startRun, sync, ui, type Run } from '../../src/app/match/run';
+import { framePenalty, openPenalty, skipPenalty, submitPenalty, typeInto } from '../../src/app/match/penaltyFlow';
 import { tasks } from '../../src/app/school/tasks';
 import { correctInput } from '../../src/engine/school/answers';
+import { HANDS_HELP_FIRST, seeHandsHelp } from '../../src/app/match/handsHelp';
+import { seenDef, type Seen } from '../../src/engine/seen/section';
 
 const lesson = courseLessons.find((l) => !l.friendly)!;
 const fresh = (): Run => startRun(buildStart(lesson, 7, dictionary)).run;
@@ -47,6 +49,25 @@ function playToWhistle(r0: Run): Run {
   }
   return r;
 }
+
+describe('К13 (071-Т65-Р2): старт обычного матча с персональными правилами', () => {
+  it('buildStart передаёт сохранённые 1/4 и сразу нормализует; без раздела — прежний 0/3', () => {
+    // Ловит: обычный путь забыт — настройка работает только в Кубке; startRun получает живой частичный объект без снимка breakMs.
+    const saved = { goalMax: 1, concedeMin: 4, custom: true };
+    const custom = buildStart(lesson, 7, dictionary, saved);
+    expect(custom.rules).toEqual({ goalMax: 1, concedeMin: 4, breakMs: 5000 });
+    expect(typing(startRun(custom).run).rules).toEqual({ goalMax: 1, concedeMin: 4, breakMs: 5000 });
+    expect(typing(fresh()).rules).toEqual({ goalMax: 0, concedeMin: 3, breakMs: 5000 });
+    expect(buildStart(lesson, 7, dictionary, { goalMax: 3, concedeMin: 1 }).rules).toEqual({ goalMax: 3, concedeMin: 4, breakMs: 5000 });
+  });
+
+  it('К13 обычная подготовка матча берёт 1/4 из раздела match текущего игрока', () => {
+    // Ловит: удаление чтения match из реальной подготовки MatchScreen — матч молча возвращается к 0/3.
+    const sections = { match: { data: { goalMax: 1, concedeMin: 4, custom: true } } };
+    const run = prepareLessonRun(lesson, 7, sections);
+    expect(typing(run).rules).toEqual({ goalMax: 1, concedeMin: 4, breakMs: 5000 });
+  });
+});
 
 describe('К-Т9: окна поверх матча', () => {
   it('К-Т9 М1: пока открыта пауза, печать не идёт и запись событий не растёт', () => {
@@ -80,6 +101,39 @@ describe('К-Т9: окна поверх матча', () => {
     const shut = sync(open, ui(open, 'esc'), 2000);
     expect(typing(shut).paused).toBe(false);
     expect(shut.events).toEqual([]);
+  });
+
+  it('4.6 ТЗ-2.21: повторные пауза/продолжение холостые, тики под окном мимо, после возврата печать идёт', () => {
+    // Ловит: повторное действие снимает или оставляет паузу неожиданно, тик под окном попадает в журнал, возврат теряет следующий знак.
+    const initial = fresh();
+    const open = sync(initial, ui(initial, 'pause'), 1000);
+    expect(sync(open, ui(open, 'pause'), 1100)).toBe(open);
+    expect(feed(open, { type: 'tick', t: 1200 })).toEqual({ run: open, effects: [] });
+    expect(ui(open, 'resume').overlay).toBe('none');
+    const resumed = sync(open, ui(open, 'resume'), 2000);
+    expect(typing(resumed).paused).toBe(false);
+    expect(ui(resumed, 'resume')).toBe(resumed);
+    const reopened = sync(resumed, ui(resumed, 'esc'), 3000);
+    const shut = sync(reopened, ui(reopened, 'esc'), 4000);
+    expect(typing(shut).typing?.pos).toBe(0);
+    expect(shut.events).toEqual([]);
+    const s = typing(shut);
+    const hit = expectedHit(keymap, s.typing!)!;
+    const after = feed(shut, { type: 'key', code: hit.key.code, key: s.typing!.text[0] ?? '', t: 4100 }).run;
+    expect(typing(after).typing?.pos).toBe(1);
+    expect(after.events).toHaveLength(1);
+  });
+});
+
+describe('ТЗ-2.19: первая справка о руках', () => {
+  it('отметка пишется один раз на игрока и сохраняет остальные первые входы', () => {
+    // Ловит: автопоказ при каждом входе в матч и затирание других отметок раздела seen.
+    const old: Seen = { ...seenDef.empty(), firsts: { base: '2026-11-20' } };
+    const sections = { [seenDef.name]: { data: old } };
+    const first = seeHandsHelp(sections, '2026-11-24');
+    expect(first?.seen.firsts).toEqual({ base: '2026-11-20', [HANDS_HELP_FIRST]: '2026-11-24' });
+    expect(seeHandsHelp({ [seenDef.name]: { data: first!.seen } }, '2026-11-25')).toBeNull();
+    expect(old.firsts).toEqual({ base: '2026-11-20' });
   });
 });
 
@@ -165,6 +219,22 @@ describe('К4 (067 Т17): свисток передаёт скорость в ж
   });
 });
 
+describe('К2 (071 Т7): свисток передаёт праздник итогу', () => {
+  it('К2: `celebrate` свистка получает разделы до и после записи, факты доезжают до `Finished`; без поставщика поля нет', () => {
+    // Ловит: праздник не доходит до итога — факты считаются от одного раздела или теряются при сборке `done`.
+    const seen: { before: number; after: number }[] = [];
+    const mk = (celebrate?: FinishDeps['celebrate']): FinishDeps => ({ read: () => empty(), save: () => ({ ok: true }), journal: { put: () => Promise.resolve() }, ...(celebrate === undefined ? {} : { celebrate }) });
+    const d = mk((b, a) => (seen.push({ before: b.day.played, after: a.day.played }), { stage: true }));
+    const done = finishRun(playToWhistle(fresh()), { now: 1_000_000, day: '2026-11-18', lessonId: lesson.id, matchId: 'm-t7-1' }, d);
+    if (done.kind !== 'done') throw new Error('матч не записан');
+    expect(done.celebrate).toEqual({ stage: true });
+    expect(seen).toEqual([{ before: 0, after: 1 }]);
+    const plain = finishRun(playToWhistle(fresh()), { now: 1_000_000, day: '2026-11-18', lessonId: lesson.id, matchId: 'm-t7-2' }, mk());
+    if (plain.kind !== 'done') throw new Error('матч не записан');
+    expect('celebrate' in plain).toBe(false);
+  });
+});
+
 describe('К-Т9: клавиши и эффекты', () => {
   it('К-Т9: Esc, Enter и Tab — не печать; Ctrl с буквой помечен мод-клавишей', () => {
     // Ловит: Enter или Esc, ушедшие в строку как ошибка.
@@ -220,6 +290,32 @@ describe('К-Т9б: что показывает экран', () => {
     expect(viewOf(wrong).balls.filter(Boolean).length).toBe(wrong.typing!.lineErrors + wrong.attackErrors);
   });
 
+  it('К4.4: layout-подсказка видна без сдвига и ошибки, верная русская буква убирает её', () => {
+    // Ловит: движок ставит hint=layout, а вид матча молчит; проверка на ожидаемой А и физической KeyF.
+    let r = fresh();
+    let t = 1000;
+    for (let i = 0; i < 1000; i++) {
+      const s = typing(r);
+      const line = s.typing!;
+      if (line.text[line.pos] === 'а' && line.pos < line.text.length - 1) break;
+      t += 150;
+      r = feed(r, { type: 'key', code: expectedHit(keymap, line)!.key.code, key: line.text[line.pos] ?? '', t }).run;
+    }
+    const before = typing(r).typing!;
+    expect(before.text[before.pos]).toBe('а');
+    const withWrong = feed(r, { type: 'key', code: 'KeyF', key: 'f', t: t + 150 });
+    const wrong = typing(withWrong.run);
+    expect(viewOf(wrong).layoutHint).toBe('Переключи на русский: Alt + Shift или Win + пробел.');
+    expect(viewOf(wrong).layoutHint!.length).toBeLessThanOrEqual(52);
+    expect(wrong.typing).toMatchObject({ pos: before.pos, lineErrors: 0, hint: 'layout' });
+    const russianWrong = typing(feed(withWrong.run, { type: 'key', code: 'KeyA', key: 'ф', t: t + 225 }).run);
+    expect(viewOf(russianWrong).layoutHint).toBeNull();
+    expect(russianWrong.typing).toMatchObject({ pos: before.pos, lineErrors: 1, hint: null });
+    const right = typing(feed(withWrong.run, { type: 'key', code: 'KeyF', key: 'а', t: t + 300 }).run);
+    expect(viewOf(right).layoutHint).toBeNull();
+    expect(right.typing).toMatchObject({ pos: before.pos + 1, lineErrors: 0, hint: null });
+  });
+
   it('К-Т9б Э1.05: цель — пробел: палец — большой нужной руки', () => {
     // Ловит: «Бей пальцем» без пальца на пробеле.
     let { r, t } = afterWarmup();
@@ -252,9 +348,35 @@ describe('К-Т9г: склонение «атака» во вступлении'
   });
 });
 
+describe('ТЗ-2.22: ход матча во вступлении', () => {
+  it('строка берёт число атак каждого тайма из плана контента', () => {
+    // Ловит: зашитое число атак и перепутанные таймы.
+    const plan = typing(fresh()).plan;
+    const count = (phase: 'half1' | 'half2'): number => plan.filter((a) => a.phase === phase).length;
+    expect(matchFlow(plan)).toEqual(['Разминка без счёта', `1-й тайм: ${attacksText(count('half1'))}`, 'Перерыв', `2-й тайм: ${attacksText(count('half2'))}`]);
+    const shorterFirst = plan.filter((_, i) => i !== plan.findIndex((a) => a.phase === 'half1'));
+    expect(matchFlow(shorterFirst)[1]).toBe(`1-й тайм: ${attacksText(count('half1') - 1)}`);
+    const shorterSecond = plan.filter((_, i) => i !== plan.findIndex((a) => a.phase === 'half2'));
+    expect(matchFlow(shorterSecond)[3]).toBe(`2-й тайм: ${attacksText(count('half2') - 1)}`);
+  });
+});
+
 describe('К1: лист задачи пенальти — ход ответа', () => {
   const task = tasks.find((t) => t.id === 't-choice-table')!;
   const right = correctInput(task.answer);
+
+  it('К4.2 Э1.21: кадр переносит три реальные связи в PenaltyFlow, а не рисует их текстом', () => {
+    // Ловит: `input` фикстуры проигнорирован — доступные подписи и SVG-линии соединялки не появятся.
+    const matchTask = {
+      ...task,
+      answer: { kind: 'match' as const, left: ['1 место', '2 место', '3 место'], right: ['Звезда', 'Сокол', 'Прогресс'], pairs: [2, 0, 1] },
+    };
+    const input = { kind: 'match' as const, value: [2, null, 1] };
+    const opened = framePenalty(matchTask, { input });
+    expect(opened.stage).toBe('ask');
+    expect(opened.input).toEqual(input);
+    expect(framePenalty(matchTask, { input, verdict: 'goal' })).toMatchObject({ stage: 'done', answer: 'hit', input: { kind: 'match', value: [2, 0, 1] } });
+  });
 
   it('К1: верный ответ — hit, неверный — miss; «Не бить» — skip без штрафа', () => {
     // Ловит: перепутанные исходы (верное засчитано промахом) и «Не бить», который считается ошибкой.

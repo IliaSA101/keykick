@@ -8,6 +8,7 @@
  */
 import { album } from './ru/album';
 import { base } from './ru/base';
+import { breakScreen } from './ru/break';
 import { club } from './ru/club';
 import { coach } from './ru/coach';
 import { cup } from './ru/cup';
@@ -27,6 +28,7 @@ import { phone } from './ru/phone';
 import { result } from './ru/result';
 import { school } from './ru/school';
 import { frame, shell } from './ru/shell';
+import { sound } from './ru/sound';
 import { shop } from './ru/shop';
 import { start } from './ru/start';
 import { day } from './ru/day';
@@ -59,9 +61,11 @@ export const ru = {
   shop,
   album,
   school,
+  sound,
   learn,
   base,
   league,
+  breakScreen,
 } as const;
 
 /** Строки в `as const` — литералы; второму языку нужна форма, а не слово, поэтому литералы расширены до string. */

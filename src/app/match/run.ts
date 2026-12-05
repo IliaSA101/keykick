@@ -6,10 +6,11 @@
 import { parseDictionary } from '../../engine/plan/dictionary';
 import { parseLessons } from '../../engine/plan/parseLessons';
 import type { CourseLesson, Dictionary } from '../../engine/plan/lesson';
-import { idleMatch, soften, step, type Effect, type MatchEvent, type MatchRules, type MatchState, type RunningMatch, type StartEvent } from '../../engine/match';
+import { idleMatch, snapshotRules, soften, step, type Effect, type MatchEvent, type MatchRules, type MatchState, type RunningMatch, type StartEvent } from '../../engine/match';
 import dictionaryRaw from '../../content/dictionary.json';
 import type { Pack } from '../../content/schema/pack';
 import { keymap } from '../../engine/typing/layouts';
+import { matchDef } from '../../engine/match/section';
 
 export type Overlay = 'none' | 'pause' | 'quit' | 'help';
 
@@ -25,7 +26,7 @@ export interface Run {
 
 /** Начало матча: урок, семя и правила — снаружи; словарь и карта клавиатуры — сборки. */
 export function buildStart(lesson: CourseLesson, seed: number, dict: Dictionary, rules: Partial<MatchRules> = {}, stats?: StartEvent['stats']): StartEvent {
-  const start: StartEvent = { type: 'start', seed, rules, lesson, dict, keymap };
+  const start: StartEvent = { type: 'start', seed, rules: snapshotRules(rules), lesson, dict, keymap };
   if (stats !== undefined) start.stats = stats;
   return start;
 }
@@ -47,6 +48,12 @@ export const dictionaryOf = (): Dictionary => parseDictionary(dictionaryRaw, key
 export function startRun(start: StartEvent): { run: Run; effects: Effect[] } {
   const out = step(idleMatch, start);
   return { run: { start, state: out.state, events: [], overlay: 'none', below: 'none' }, effects: out.effects };
+}
+
+/** Обычный матч из разделов текущего игрока: тот же старт, который запускает экран, без кадровой подстановки. */
+export function prepareLessonRun(lesson: CourseLesson, seed: number, sections: Readonly<Record<string, { data: unknown } | undefined>>): Run {
+  const saved = (sections[matchDef.name]?.data as Partial<MatchRules> | undefined) ?? matchDef.empty();
+  return startRun(buildStart(lesson, seed, dictionaryOf(), saved)).run;
 }
 
 /** Событие движку. Под окном печать и тики не идут (М1): «Второй тайм» и ответ на пенальти — тоже. */

@@ -17,6 +17,7 @@ import ShellHeader from './ShellHeader.vue';
   <ShellHeader
     match
     :pause="false"
+    sound="break"
   />
   <slot />
   <div class="dim" />

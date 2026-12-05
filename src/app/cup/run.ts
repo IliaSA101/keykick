@@ -5,7 +5,7 @@
  */
 import { cupDef, cupLesson, cupPatch, cupView, emptyCup, extraTime, finishCup, ROUND_KEYS, seedOf, TEAMS, type Cup, type CupFact, type CupNext, type CupResultView, type CupSave, type CupView, type RoundKey, type SeriesResult, type Team } from '../../engine/cup';
 import type { FormState } from '../../engine/form/rank';
-import { isComeback, type StartEvent } from '../../engine/match';
+import { isComeback, type MatchRules, type StartEvent } from '../../engine/match';
 import type { CourseLesson, Dictionary } from '../../engine/plan/lesson';
 import { fill } from '../home/texts';
 import { ru } from '../../i18n/ru';
@@ -30,10 +30,10 @@ export const cupViewFor = (cup: Cup, i: { cur: number; day: number; pause5: bool
   cupView(cup, { cur: i.cur, day: today, dayN: i.day, pause5: i.pause5, seed: seedOf(pid) });
 
 /** Старт матча Кубка: урок Кубка по якорю раунда (`cupLesson`) и флаг доп. времени (группа — без него). Урока-якоря нет в курсе — `null`. */
-export function cupStart(round: RoundKey, anchor: number, lessons: readonly CourseLesson[], form: FormState, seed: number, dict: Dictionary): { lesson: CourseLesson; start: StartEvent } | null {
+export function cupStart(round: RoundKey, anchor: number, lessons: readonly CourseLesson[], form: FormState, seed: number, dict: Dictionary, rules: Partial<MatchRules> = {}): { lesson: CourseLesson; start: StartEvent } | null {
   const lesson = cupLesson(anchor, lessons, form);
   if (lesson === null) return null;
-  return { lesson, start: { ...buildStart(lesson, seed, dict), extra: extraTime(round) } };
+  return { lesson, start: { ...buildStart(lesson, seed, dict, rules), extra: extraTime(round) } };
 }
 
 /** Что показывает вступление и табло матча Кубка (Э5.23–.25, .29): всё готовое, экран не считает. */

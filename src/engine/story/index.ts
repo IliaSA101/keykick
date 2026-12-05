@@ -1,6 +1,6 @@
 /** Сюжет Двора (068 Т3): выпуски, комиксы, очередь входа, праздники. */
-export { celebration, entryCelebrations, CELEBRATIONS, ENTRY_LIMIT } from './celebrate';
-export type { Celebration, CelebrateFacts } from './celebrate';
+export { celebration, celebrateFacts, entryCelebrations, CELEBRATIONS, ENTRY_LIMIT } from './celebrate';
+export type { Celebration, CelebrateFacts, CelebrateSnap } from './celebrate';
 export { dueComic, markComicShown } from './comics';
 export { firstTitleIn, markPaperShown, museumOpen, releasePapers, releasedPapers, storyExtras, unshownPaper } from './papers';
 export type { Milestones, PaperCtx } from './papers';

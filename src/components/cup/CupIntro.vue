@@ -6,6 +6,8 @@
 import { storyArtUrl } from '../../app/art/storyArt';
 import { emblemKey } from '../../app/cup/groupView';
 import type { CupMatchInfo } from '../../app/cup/run';
+import { teamLabel } from '../../app/cup/groupView';
+import { nameClash } from '../../engine/cup';
 import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 import KitTag from '../kit/KitTag.vue';
@@ -31,7 +33,7 @@ const t = ru.cup.match;
         alt=""
         width="81"
         height="96"
-      ><b>{{ info.team.name }}</b><small>{{ info.teamSub }}</small></span>
+      ><b>{{ teamLabel(info.team, club) }}</b><small v-if="!nameClash(info.team, club)">{{ info.teamSub }}</small></span>
     </div>
     <ul>
       <li

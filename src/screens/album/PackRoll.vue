@@ -5,14 +5,13 @@
  */
 import { computed } from 'vue';
 import { artUrl } from '../../art/assets';
-import { fill } from '../../app/home/texts';
 import type { PackPhase } from '../../app/album/input';
 import ShirtView from '../../components/club/ShirtView.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import type { ClubKit } from '../../engine/club/section';
 import { ru } from '../../i18n/ru';
 
-const props = defineProps<{ kit: ClubKit; part: 'shirt' | 'shorts' | 'socks'; lesson: number; phase: PackPhase; rolled: boolean; leaving: boolean }>();
+const props = defineProps<{ kit: ClubKit; part: 'shirt' | 'shorts' | 'socks'; label: string; phase: PackPhase; rolled: boolean; leaving: boolean }>();
 const emit = defineEmits<{ open: [] }>();
 const t = ru.album.pack;
 /** Слой виден, пока пак закрыт или окно закрытого пака ещё гаснет поверх открытого. */
@@ -35,7 +34,7 @@ const visible = computed(() => props.phase !== 'shown' || props.leaving);
       class="card panel kb-modal win closed"
       :class="{ tear: rolled }"
     >
-      <span class="lab">{{ fill(t.closedLabel, { n: lesson }) }}</span>
+      <span class="lab">{{ label }}</span>
       <div class="lit">
         <img
           class="pack0"

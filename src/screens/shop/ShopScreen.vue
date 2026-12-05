@@ -6,17 +6,17 @@
  */
 import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { dreamText, fill } from '../../app/home/texts';
+import { fill } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
-import { buyPatch, coin, shopView, type ShopItem } from '../../app/shop/input';
+import { buyPatch, coin, coinParts, shopView, type ShopItem } from '../../app/shop/input';
 import HomeBackdrop from '../../components/home/HomeBackdrop.vue';
 import { useStageWidth } from '../../components/home/useStageWidth';
+import CoinIcon from '../../components/kit/CoinIcon.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
 import ScreenHead from '../../components/league/ScreenHead.vue';
 import { isNarrowStage } from '../../components/shell/stageScale';
 import { clubDef, type Club } from '../../engine/club/section';
-import { homeView } from '../../engine/home';
 import type { Wallet } from '../../engine/rewards/section';
 import { shopDef, type Shop } from '../../engine/shop/section';
 import { ru } from '../../i18n/ru';
@@ -30,8 +30,6 @@ const router = useRouter();
 const { session, input, data } = useHomeInput();
 const club = computed<Club>(() => data<Club>('club', clubDef.empty()));
 const view = computed(() => (input.value ? shopView(input.value) : null));
-const home = computed(() => (input.value ? homeView(input.value) : null));
-const head = computed(() => (home.value ? dreamText(home.value) : null));
 /** 1024: колонка мечты уже (226), вещи ниже (52 и 96) — `.w1024` макета Э2К. */
 const narrow = computed(() => isNarrowStage(W.value));
 const editable = computed(() => session.status.value === 'ok');
@@ -76,15 +74,11 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
       :kit="club.kit"
     />
     <ScreenHead
-      v-if="home && head && input"
       :title="t.title"
-      :city="`«${club.name}»`"
-      :stars="`${home.stars.n}/${home.stars.of}`"
-      :fans="home.fans.n"
-      :coins="home.coins"
-      :dream-text="head.text"
-      :dream-pct="head.pct"
       :chips="[`${ru.frame.menu.home} · ${ru.kit.esc}`]"
+      :input="input"
+      sub="club"
+      :coins-link="false"
       @chip="router.push('/home')"
     />
     <div
@@ -112,7 +106,15 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
             <u :style="{ width: `${view.dream.state === 'later' ? 0 : Math.min(100, Math.round((input.coins / view.dream.price) * 100))}%` }" />
           </div>
           <p class="num">
-            {{ view.dream.state === 'can' ? fill(t.dreamCan, { price: coin(view.dream.price) }) : view.dream.state === 'later' ? fill(t.dreamPrice, { price: coin(view.dream.price) }) : fill(t.dreamSaved, { coins: coin(input.coins), price: view.dream.price }) }}
+            <template
+              v-for="(p, i) in coinParts(view.dream.state === 'can' ? fill(t.dreamCan, { price: coin(view.dream.price) }) : view.dream.state === 'later' ? fill(t.dreamPrice, { price: coin(view.dream.price) }) : fill(t.dreamSaved, { coins: coin(input.coins), price: view.dream.price }))"
+              :key="i"
+            >
+              <CoinIcon
+                v-if="i"
+                :size="14"
+              />{{ p }}
+            </template>
           </p>
           <KeyButton
             v-if="view.dream.state === 'can'"
@@ -122,13 +124,21 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
             :state="editable ? undefined : 'off'"
             @click="ask(view.dream.id)"
           >
-            {{ t.buy }} {{ coin(view.dream.price) }}
+            {{ t.buy }} {{ view.dream.price }}&nbsp;<CoinIcon :size="15" />
           </KeyButton>
           <p
             v-else
             class="muted"
           >
-            {{ view.dream.state === 'later' ? fill(t.from, { n: view.dream.from }) : fill(t.dreamSaving, { n: coin(view.dream.left) }) }}
+            <template
+              v-for="(p, i) in coinParts(view.dream.state === 'later' ? fill(t.from, { n: view.dream.from }) : fill(t.dreamSaving, { n: coin(view.dream.left) }))"
+              :key="i"
+            >
+              <CoinIcon
+                v-if="i"
+                :size="13"
+              />{{ p }}
+            </template>
           </p>
           <p class="tiny">
             {{ t.dreamHint }}

@@ -1,0 +1,34 @@
+{
+ "route": "/base",
+ "sections": {
+  "learn": {
+   "games": {
+    "pairs": {
+     "step": 3,
+     "plays": 3,
+     "best": 48000,
+     "last": "2026-11-17"
+    }
+   },
+   "recent": [
+    "pairs"
+   ]
+  }
+ },
+ "learn": {
+  "game": "pairs",
+  "place": "base",
+  "step": "end",
+  "misses": 0,
+  "elapsedMs": 44000,
+  "view": {
+   "step": 3,
+   "stepAll": 3,
+   "coins": 0,
+   "ms": 44000,
+   "best": 44000,
+   "record": true,
+   "rights": null
+  }
+ }
+}

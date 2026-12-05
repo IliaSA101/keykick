@@ -15,7 +15,11 @@ const props = defineProps<{ answer: ChoiceAnswer | MultiAnswer | PicturesAnswer;
 const emit = defineEmits<{ 'update:modelValue': [AnswerInput] }>();
 const t = ru.paper;
 
-const count = computed(() => (props.answer.kind === 'pictures' ? props.answer.pictures.length : props.answer.options.length));
+const pictures = computed<readonly string[] | null>(() => {
+  if (props.answer.kind === 'pictures') return props.answer.pictures;
+  return props.answer.kind === 'choice' ? props.answer.pictures ?? null : null;
+});
+const count = computed(() => pictures.value?.length ?? (props.answer.kind === 'pictures' ? 0 : props.answer.options.length));
 const picked = computed<readonly number[]>(() => {
   const v = props.modelValue;
   if (v.kind === 'choice') return v.value === null ? [] : [v.value];
@@ -35,6 +39,13 @@ function state(i: number): string {
   if (props.locked !== true || props.reveal !== true) return on ? 'sel' : '';
   if (on) return right(i) ? 'ok' : 'bad';
   return right(i) ? 'bad miss' : '';
+}
+/** У одиночного выбора рисунком метка остаётся рядом с галочкой: принятое «Б ✓», а не голое «✓». */
+const pictureChoice = computed(() => props.answer.kind === 'choice' && pictures.value !== null);
+function mark(i: number): string {
+  const base = props.digits === true ? String(i + 1) : (t.letters[i] ?? String(i + 1));
+  if (!picked.value.includes(i)) return base;
+  return pictureChoice.value ? `${base} ✓` : '✓';
 }
 function onKey(e: KeyboardEvent): void {
   if (e.repeat) return;
@@ -62,23 +73,24 @@ onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey));
       :key="i"
       type="button"
       class="pf-opt"
-      :class="[state(i - 1), { sq: answer.kind !== 'choice', pic: answer.kind === 'pictures' }]"
+      :class="[state(i - 1), { sq: answer.kind !== 'choice', pic: pictures !== null }]"
       :aria-pressed="picked.includes(i - 1)"
+      :aria-label="pictureChoice ? mark(i - 1) : undefined"
       :disabled="locked"
       @click="pick(i - 1)"
     >
-      <span class="k">{{ picked.includes(i - 1) ? '✓' : digits === true ? i : (t.letters[i - 1] ?? i) }}</span>
+      <span class="k">{{ mark(i - 1) }}</span>
       <!-- слот `card` — своё содержимое карточки (арена игр 5–8: фигура игрока, форма Альбома); по умолчанию — рисунок или текст варианта -->
       <slot
         name="card"
         :index="i - 1"
       >
         <img
-          v-if="answer.kind === 'pictures'"
-          :src="svgSrc(answer.pictures[i - 1] ?? '')"
+          v-if="pictures !== null"
+          :src="svgSrc(pictures[i - 1] ?? '')"
           :alt="t.picture.replace('{n}', String(i))"
         >
-        <span v-else>{{ answer.options[i - 1] }}</span>
+        <span v-else-if="answer.kind !== 'pictures'">{{ answer.options[i - 1] }}</span>
       </slot>
     </button>
   </div>

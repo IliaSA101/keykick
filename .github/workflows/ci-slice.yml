@@ -1,0 +1,74 @@
+name: Проверка открытого среза
+
+on:
+  push:
+    branches: ['ci/**']
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Набор проверок
+        type: choice
+        options:
+          - check
+          - e2e
+          - mutate
+        default: check
+      mutant_file:
+        description: Файл для tools/mutate.mjs (по умолчанию дымовой мутант)
+        type: string
+        default: ''
+      mutant_find:
+        description: Строка поиска для tools/mutate.mjs
+        type: string
+        default: ''
+      mutant_replace:
+        description: Строка замены для tools/mutate.mjs
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-slice-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Установка зависимостей
+        run: npm ci --no-audit --no-fund
+
+      - name: Полная проверка (npm run check)
+        if: github.event_name != 'workflow_dispatch' || inputs.suite == 'check'
+        run: npm run check
+
+      - name: Браузерные проверки (e2e)
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'e2e'
+        run: |
+          which google-chrome || npx playwright install chrome
+          npm run e2e
+
+      - name: Проверка мутантом (tools/mutate.mjs)
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'mutate'
+        env:
+          MUTANT_FILE: ${{ inputs.mutant_file }}
+          MUTANT_FIND: ${{ inputs.mutant_find }}
+          MUTANT_REPLACE: ${{ inputs.mutant_replace }}
+        run: |
+          if [ -n "$MUTANT_FILE" ]; then
+            node tools/mutate.mjs "$MUTANT_FILE" "$MUTANT_FIND" "$MUTANT_REPLACE"
+          else
+            node tools/mutate.mjs "src/i18n/plural.ts" "if (kind === 'one') return forms.one;" "if (kind === 'one') return forms.many ?? forms.one;"
+          fi

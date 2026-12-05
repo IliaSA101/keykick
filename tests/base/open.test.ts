@@ -1,12 +1,24 @@
 /** К5 (067 Т6): открытие игр на интерес, лимит дня, раздел `base` (ТЗ-7.10, 7.12, 10.1). */
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import vue from '@vitejs/plugin-vue';
+import { createServer } from 'vite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createSSRApp, h, type Component } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import accepted from '../fixtures/accepted/base.s27.json';
 import cfg from '../../src/content/base.json';
+import { stageScale } from '../../src/components/shell/stageScale';
 import { finishFun } from '../../src/engine/base/finish';
 import { baseView, FUN_IDS, type BaseCtx } from '../../src/engine/base/open';
 import { baseDef, type Base } from '../../src/engine/base/section';
-import { funName } from '../../src/app/base/run';
+import { baseCtxOf, funName, gameGate, recordSignText, startWhenText } from '../../src/app/base/run';
+import { homeInputOf } from '../../src/app/home/input';
+import { emptyCup, recordTour } from '../../src/engine/cup';
+import { emptyDay } from '../../src/engine/day/section';
 import { memoFound } from '../../src/app/base/memo';
 import type { MemoState } from '../../src/engine/base/games/memo';
+import { ru } from '../../src/i18n/ru';
 
 const learn = { games: {}, recent: [] };
 const ctx = (p: Partial<BaseCtx> = {}): BaseCtx => ({ day: '2026-11-19', cur: 1, open: true, matchesToday: 1, cupPlayed: false, ...p });
@@ -19,12 +31,73 @@ describe('К5 · открытие игр (ТЗ-7.12)', () => {
     expect(cfg.perDay).toBe(2);
   });
 
+  it('Р287 знак рекорда: у всех пяти игр есть своя единица, окончание меняется по числу', () => {
+    expect(recordSignText('mini', 2)).toBe('РЕКОРД · 2 ПОБЕДЫ ПОДРЯД');
+    expect(recordSignText('free', 2)).toBe('РЕКОРД · 2 ГОЛА');
+    expect(recordSignText('keepy', 14)).toBe('РЕКОРД · 14 УДАРОВ');
+    expect(recordSignText('memo', 18)).toBe('РЕКОРД · 18 ХОДОВ');
+    expect(recordSignText('keeper', 15)).toBe('РЕКОРД · 15 МЯЧЕЙ');
+    expect(recordSignText('keepy', 1)).toBe('РЕКОРД · 1 УДАР');
+    expect(recordSignText('keeper', 2)).toBe('РЕКОРД · 2 МЯЧА');
+  });
+
+  it('Р287 знак рекорда в итоге Мини и Мемори: кегль ≥ 12 px на 1024 и 1920, круг масштабируется без уменьшения', () => {
+    // Ловит: широкий viewBox при прежней внешней ширине незаметно уменьшает и текст, и круг.
+    const source = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+    const sign = source('src/screens/fun/RecordSign.vue');
+    const viewWidth = Number(sign.match(/viewBox="[^"]*?\s(\d+)\s\d+"/)?.[1]);
+    const fontSize = Number(sign.match(/<text[^>]*font-size="(\d+)"/)?.[1]);
+    expect(sign).toContain('<circle');
+    expect(viewWidth).toBeGreaterThan(0);
+    expect(fontSize).toBeGreaterThan(0);
+    for (const screen of ['src/screens/mini/Mini.vue', 'src/screens/memo/Memo.vue']) {
+      const outerWidth = Number(source(screen).match(/\.sg \{ width: (\d+)px;/)?.[1]);
+      const localScale = outerWidth / viewWidth;
+      // Половина viewBox — одновременно порог читаемости и рост круга относительно сжатого варианта.
+      expect(localScale, screen).toBeGreaterThanOrEqual(0.5);
+      for (const viewport of [{ w: 1024, h: 640 }, { w: 1920, h: 1080 }]) {
+        expect(fontSize * localScale * stageScale(viewport.w, viewport.h).scale, `${screen}: ${viewport.w}×${viewport.h}`).toBeGreaterThanOrEqual(12);
+      }
+    }
+  });
+
+  it('Р287 длинная лента Мини: весь текст «2 ПОБЕДЫ ПОДРЯД» помещается с полями, лента не шире viewBox', () => {
+    const sign = readFileSync(new URL('../../src/screens/fun/RecordSign.vue', import.meta.url), 'utf8');
+    const viewWidth = Number(sign.match(/viewBox="[^"]*?\s(\d+)\s\d+"/)?.[1]);
+    const fontSize = Number(sign.match(/<text[^>]*font-size="(\d+)"/)?.[1]);
+    const ribbonWidth = Number(sign.match(/<rect[^>]*width="(\d+)"/)?.[1]);
+    // Верхняя оценка ширины Noto Sans Bold: 0,72 кегля на знак у самой длинной подписи.
+    const textWidth = recordSignText('mini', 2).length * fontSize * 0.72;
+    expect(ribbonWidth - 16).toBeGreaterThanOrEqual(textWidth);
+    expect(ribbonWidth).toBeLessThanOrEqual(viewWidth);
+  });
+
   it('Ловит: веха — урок пройден: Мемори после 14, Вратарь после 21, Штрафной — только с матчем Кубка', () => {
     expect(openIds(empty(), ctx({ cur: 1 }))).toEqual(['keepy']);
     expect(openIds(empty(), ctx({ cur: 4 }))).toEqual(['keepy', 'mini']);
     expect(openIds(empty(), ctx({ cur: 15 }))).toEqual(['keepy', 'mini', 'memo']);
     expect(openIds(empty(), ctx({ cur: 15, cupPlayed: true }))).toEqual(['keepy', 'mini', 'free', 'memo']);
     expect(openIds(empty(), ctx({ cur: 22, cupPlayed: true }))).toEqual(FUN_IDS);
+  });
+
+  it('Ловит: без стенда Штрафной закрыт до Кубка и открыт после реально сыгранного матча; прямой адрес использует факт карточки Базы', () => {
+    const order = Array.from({ length: 10 }, (_, n) => `lesson-${n + 1}`);
+    const sections = {
+      course: { current: order[9]!, lessons: Object.fromEntries(order.slice(0, 9).map((id) => [id, { stars: 1 as const, best: 0, tries: 1, done: '2026-11-19' }])), archive: {}, leaguesDone: {} },
+      day: { ...emptyDay(), played: 10, days: 3, today: '2026-11-19', todayN: 1, last: 0 },
+      wallet: { coins: 0, rest: 0, paid: [] },
+      stadium: { fans: 0, goals: 0 },
+    };
+    const facts = { order, friendly: new Set<string>() };
+    const at = (cup: ReturnType<typeof emptyCup>) => {
+      const input = homeInputOf({ ...sections, cup }, facts, {}, '2026-11-19');
+      const view = baseView(empty(), learn, baseCtxOf(input, '2026-11-19'));
+      const learnCtx = { now: 0, day: '2026-11-19', lesson: input.cur, tour: 0, speeds: [], learned: [] };
+      return { card: view.fun.find((f) => f.id === 'free')?.open, gate: gameGate('free', view, learnCtx) };
+    };
+    // Один только номер урока 10 игру не открывает; поражение первого матча Кубка тоже записывает `cup.first`.
+    expect(at(emptyCup())).toEqual({ card: false, gate: { kind: 'base' } });
+    expect(at(recordTour(emptyCup(), 1, 0, 1))).toEqual({ card: true, gate: { kind: 'fun', id: 'free' } });
   });
 
   it('Ловит: граница вехи строгая — cur 3: Мини закрыт, 14: Мемори закрыт, 21: Вратарь закрыт (мутант > → >=)', () => {
@@ -140,5 +213,73 @@ describe('К33 · порядок форм в итоге Мемори (067 Т22, 
     const kits = ['sand', 'strawberry', 'club', 'scarlet', 'tangerine'];
     const s = { cards: kits.flatMap((k, i) => [card(`a${i}`, k), card(`b${i}`, k)]), up: [], shownAt: 0, moves: 5, done: true } as unknown as MemoState;
     expect(memoFound(s, ['club', 'scarlet', 'tangerine'])).toEqual(['scarlet', 'tangerine', 'strawberry', 'sand', 'club']);
+  });
+});
+
+describe('К5 Т26 · повторные старты пяти игр', () => {
+  it('К5 Т26 · Ловит: цели повторных стартов дословно совпадают с принятыми кадрами', () => {
+    expect(ru.base.keepy.goal).toBe('Держи мяч в воздухе и набери больше ударов подряд.');
+    expect(ru.base.mini.goal).toBe('Победи в матче {time} — серия побед вырастет.');
+    expect(ru.base.free.goal).toBe('Набери 5 слов и забей как можно больше голов.');
+    expect(ru.base.memo.goal).toBe('Найди все пары за меньшее число ходов.');
+    expect(ru.base.keeper.goal).toBe('Отбей как можно больше мячей из 20.');
+  });
+});
+
+describe('К5 Т26 · даты повторных стартов base.s27', () => {
+  it.each([
+    { id: 'keepy', when: 'в четверг' },
+    { id: 'mini', when: '12 дн. назад' },
+    { id: 'free', when: 'во вторник' },
+    { id: 'memo', when: '7 дн. назад' },
+    { id: 'keeper', when: 'в пятницу' },
+  ] as const)('К5 Т26 · Ловит: $id — относительная дата рекорда без префикса «рекорд»', ({ id, when }) => {
+    expect(startWhenText(accepted.sections.base.records[id].day, accepted.clock.day)).toBe(when);
+  });
+});
+
+describe('К5 Т26 · реальный рендер общего старта', () => {
+  let server: Awaited<ReturnType<typeof createServer>>;
+  let start: Component;
+
+  beforeAll(async () => {
+    server = await createServer({
+      root: fileURLToPath(new URL('../..', import.meta.url)), configFile: false, plugins: [vue()], define: { __NEXT_TOOLS__: true },
+      appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, watch: null },
+    });
+    start = (await server.ssrLoadModule('/src/screens/fun/FunStart.vue')).default as Component;
+  });
+  afterAll(async () => void (await server.close()));
+
+  const render = (best: { n: number; day: string } | null): Promise<string> => renderToString(createSSRApp({
+    render: () => h(start, {
+      title: ru.base.fun.keepy.name,
+      goal: 'Держи мяч в воздухе и набери больше ударов подряд.',
+      best,
+      text: best === null ? ru.base.recordNone : '35 ударов подряд',
+      day: { n: 1, of: 2 },
+      today: '2026-11-19',
+      quiet: true,
+    }, { default: () => h('p', { class: 'full-rules' }, ru.base.keepy.lead) }),
+  }));
+
+  it('К5 Т26 · Ловит: без рекорда остаются полные правила, без ссылки и сокращённой цели', async () => {
+    const html = await render(null);
+    expect(html).toContain(ru.base.keepy.lead);
+    expect(html).toContain(ru.base.recordNone);
+    expect(html).not.toContain('Как играть');
+    expect(html).not.toContain('Держи мяч в воздухе и набери больше ударов подряд.');
+  });
+
+  it('К5 Т26 · Ловит: с рекордом видны цель, крупный блок числа и даты, кнопка правил; полные правила свёрнуты', async () => {
+    const html = await render({ n: 35, day: '2026-11-16' });
+    expect(html).toContain('Держи мяч в воздухе и набери больше ударов подряд.');
+    expect(html).toContain('35 ударов подряд');
+    expect(html).toContain('в понедельник');
+    expect(html).toContain('Сегодня: игра 1 из 2');
+    expect(html).toContain('Как играть');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('class="rec best"');
+    expect(html).not.toContain(ru.base.keepy.lead);
   });
 });

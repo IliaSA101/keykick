@@ -1,7 +1,7 @@
 /** Матч (060-Т9б): редьюсер `step`, правила, итог и переигровка. Часы и случайность — только из событий и семени. */
 export { idleMatch, step } from './machine';
 export { replay, replayWithEffects } from './replay';
-export { attackOutcome, DEFAULT_RULES, snapshotRules } from './rules';
+export { attackOutcome, attackRules, customSettings, DEFAULT_RULES, methodSettings, snapshotRules } from './rules';
 export { isDraw, replayOf, verdictOf } from './verdict';
 export type * from './types';
 export { penaltyDue, penaltyScored } from './penalty';

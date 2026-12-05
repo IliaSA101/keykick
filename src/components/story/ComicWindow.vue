@@ -5,7 +5,7 @@
  * (двойной Enter не пролетает). Показывает хозяин (Дом — по очереди входа, стенд кадров — из фикстуры); сам ничего не читает и не пишет.
  * `panel` — сколько панелей открыто при показе (стенд кадра «панель 1, вторая закрыта»); в игре — с первой.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { ComicView } from '../../app/story/comicView';
 import { ru } from '../../i18n/ru';
 import { useStageWidth } from '../home/useStageWidth';
@@ -42,8 +42,6 @@ function onKey(e: KeyboardEvent): void {
   if (act === 'close') emit('close');
   else next();
 }
-onMounted(() => globalThis.addEventListener('keydown', onKey, true));
-onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey, true));
 </script>
 
 <template>
@@ -54,6 +52,7 @@ onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey, true));
     :width="W"
     :top="64"
     :esc-close="false"
+    :key-handler="onKey"
   >
     <template #head>
       <KeyButton

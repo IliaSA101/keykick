@@ -107,7 +107,7 @@ const title = ru.school.medal[props.view.medal] ?? '';
         <KeyButton
           v-if="canRetake"
           quiet
-          :sub="t.retakeSub"
+          :sub="view.medal === 3 ? t.retakeGoldSub : t.retakeSub"
           @click="emit('retake')"
         >
           {{ t.retake }}

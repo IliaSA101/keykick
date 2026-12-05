@@ -14,56 +14,75 @@ import { svgSrc } from '../paper/paper';
 const props = defineProps<{ run: TourRun; task: Task; digits: boolean }>();
 const emit = defineEmits<{ 'update:run': [TourRun] }>();
 const missed = computed(() => (props.run.stage === 'etalon' ? props.run.missed : null));
+const long = computed(() => props.task.text.includes('\n\n'));
 </script>
 
 <template>
-  <div class="row">
-    <p class="q">
-      {{ task.text }}
-    </p>
-    <img
-      v-if="task.figure"
-      class="fig"
-      alt=""
-      :src="svgSrc(task.figure)"
-    >
-  </div>
   <div
-    v-if="missed"
-    class="two"
+    class="answer"
+    :class="{ long }"
   >
-    <div>
-      <h3>{{ ru.school.tour.mine }}</h3>
-      <AnswerField
-        :key="`m${run.tour.i}`"
-        :answer="task.answer"
-        :model-value="missed.mine"
-        locked
-      />
+    <div class="row">
+      <p class="q">
+        {{ task.text }}
+      </p>
+      <img
+        v-if="task.figure"
+        class="fig"
+        alt=""
+        :src="svgSrc(task.figure)"
+      >
     </div>
-    <div class="good">
-      <h3>{{ ru.school.tour.etalon }}</h3>
-      <AnswerField
-        :key="`e${run.tour.i}`"
-        :answer="task.answer"
-        :model-value="missed.etalon.input"
-        locked
-        reveal
-      />
+    <div
+      v-if="missed"
+      class="two"
+    >
+      <div>
+        <h3>{{ ru.school.tour.mine }}</h3>
+        <AnswerField
+          :key="`m${run.tour.i}`"
+          :answer="task.answer"
+          :model-value="missed.mine"
+          locked
+        />
+      </div>
+      <div class="good">
+        <h3>{{ ru.school.tour.etalon }}</h3>
+        <AnswerField
+          :key="`e${run.tour.i}`"
+          :answer="task.answer"
+          :model-value="missed.etalon.input"
+          locked
+          reveal
+        />
+      </div>
+    </div>
+    <AnswerField
+      v-else
+      :key="task.id"
+      :answer="task.answer"
+      :model-value="run.input"
+      :digits="digits"
+      autofocus
+      @update:model-value="emit('update:run', typeInto(run, $event))"
+    />
+    <div
+      v-if="long"
+      class="qscroll"
+      aria-hidden="true"
+    >
+      <i />
     </div>
   </div>
-  <AnswerField
-    v-else
-    :key="task.id"
-    :answer="task.answer"
-    :model-value="run.input"
-    :digits="digits"
-    @update:model-value="emit('update:run', typeInto(run, $event))"
-  />
 </template>
 
 <style scoped>
-.row { display: flex; gap: 22px; align-items: flex-start; }
+.answer { display: flex; flex: 1; min-height: 0; flex-direction: column; position: relative; }
+.answer.long { padding-right: 24px; }
+.row { display: flex; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; gap: 22px; align-items: flex-start; }
+.row::-webkit-scrollbar { display: none; }
+.qscroll { position: absolute; right: 0; top: 0; bottom: 0; width: 12px; border-radius: 6px; background: #e6e3ef; pointer-events: none; }
+.qscroll i { position: absolute; left: 0; right: 0; top: 0; height: 62%; border-radius: 6px; background: #9c98b0; }
 .row .q { flex: 1; }
 .fig { flex: none; width: 180px; height: 126px; }
 .q { font-size: 18px; white-space: pre-line; margin: 8px 0; }

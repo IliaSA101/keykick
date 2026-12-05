@@ -10,6 +10,7 @@
  * и не удаляются никогда. Тест `tests/golden/save.test.ts` сверяет байты с замком. `--dir` — другой каталог (так
  * команду пробует тест). TypeScript образцов грузится через vite (ssr, без порта).
  */
+import { ssrServerOpts } from './lib/exec.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -24,12 +25,7 @@ const lockMode = args.includes('--lock');
 const lockPath = join(dir, 'LOCK.json');
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 
-const server = await createServer({
-  root: repo,
-  logLevel: 'error',
-  appType: 'custom',
-  server: { middlewareMode: true, watch: null, hmr: false },
-});
+const server = await createServer(ssrServerOpts(repo));
 let goldens;
 try {
   goldens = (await server.ssrLoadModule('/tests/fixtures/goldenSave.ts')).buildGoldens();

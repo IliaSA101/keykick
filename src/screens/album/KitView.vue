@@ -7,7 +7,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useStageWidth } from '../../components/home/useStageWidth';
 import { fill } from '../../app/home/texts';
-import { lookOf } from '../../app/album/locker';
+import { BOOT_SILVER, lookOf } from '../../app/album/locker';
 import ShirtView from '../../components/club/ShirtView.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitModal from '../../components/panel/KitModal.vue';
@@ -17,7 +17,7 @@ import { neighbour } from '../../engine/album/locker';
 import type { ClubKit } from '../../engine/club/section';
 import { ru } from '../../i18n/ru';
 
-const props = defineProps<{ ids: readonly string[]; start: string; worn: string | null; club: ClubKit; boots: string; back: { name: string; number: number }; editable: boolean }>();
+const props = defineProps<{ ids: readonly string[]; start: string; worn: string | null; club: ClubKit; boots: string; silver?: boolean; back: { name: string; number: number }; editable: boolean }>();
 const emit = defineEmits<{ wear: [id: string]; close: [] }>();
 const t = ru.album.view;
 // размеры макета Э2К.22/.23: на 1920 окно 760, форма 205 px, верх 90; на узком окне — 700, 214 и 86 (сцена 1024 px)
@@ -122,6 +122,7 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
         <figure class="kp bo">
           <img
             :src="boots"
+            :style="silver ? { filter: BOOT_SILVER } : undefined"
             alt=""
           >
         </figure>

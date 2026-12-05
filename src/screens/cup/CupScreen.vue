@@ -11,12 +11,12 @@ import { storyArtUrl } from '../../app/art/storyArt';
 import { bracketScreen, hoverPop, motionRound, wonKoCount } from '../../app/cup/bracketView';
 import { groupScreen } from '../../app/cup/groupView';
 import { playableRound } from '../../app/cup/run';
-import { dreamText, fill } from '../../app/home/texts';
+import { fill } from '../../app/home/texts';
 import { useGoMatch } from '../../app/home/useGoMatch';
+import { headKey, useHeadWin } from '../../app/head/windows';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { useNav } from '../../app/nav/useNav';
 import { cupDef, cupView, seedOf, type Cup, type KoRound } from '../../engine/cup';
-import { homeView } from '../../engine/home';
 import BracketTab from '../../components/cup/BracketTab.vue';
 import CupTrack from '../../components/cup/CupTrack.vue';
 import GroupTable from '../../components/cup/GroupTable.vue';
@@ -29,6 +29,7 @@ import KeyCap from '../../components/kit/KeyCap.vue';
 import KitChip from '../../components/kit/KitChip.vue';
 import ScreenHead from '../../components/league/ScreenHead.vue';
 import { useStageWidth } from '../../components/home/useStageWidth';
+import SceneFill from '../../components/home/SceneFill.vue';
 import { isNarrowStage } from '../../components/shell/stageScale';
 import { ru } from '../../i18n/ru';
 
@@ -78,16 +79,14 @@ const festive = computed(() => stand?.festive ?? (tab.value === 'bracket' && vie
 /** М3: раунд, выигранный с прошлого показа экрана в этой сессии (память — по игроку); «меньше движения» — сразу конечный кадр. */
 const seenWon = new Map<string, number>();
 const motion = ref<KoRound | null>(null);
-const head = computed(() => (input.value ? homeView(input.value) : null));
-const dream = computed(() => (head.value ? dreamText(head.value) : null));
+const { win: headWin } = useHeadWin();
 /** Метка Раздевалки — событие Дома (стенд кадра Э5.08 подставляет своё). */
 const locker = computed(() => (standHome?.over?.extras?.events ?? input.value?.extras.events)?.locker !== undefined);
 const letter = computed(() => view.value?.groups[view.value.ours]?.letter ?? '');
 
 function key(e: KeyboardEvent): void {
-  if (e.key === 'Escape') {
-    if (!e.repeat) nav.send({ t: 'esc' }); // удержанная клавиша не гонит Дом → дальше
-  } else if (e.key === 'ArrowLeft') setTab('group');
+  if (headKey(e, headWin.value, () => nav.send({ t: 'esc' }))) return;
+  if (e.key === 'ArrowLeft') setTab('group');
   else if (e.key === 'ArrowRight') setTab('bracket');
   else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !(e.target instanceof HTMLButtonElement)) {
     e.preventDefault();
@@ -107,21 +106,29 @@ onUnmounted(() => globalThis.removeEventListener('keydown', key));
 
 const wall = computed(() => {
   const g = geo.value;
-  return { left: '0', top: `${g.boardTop}px`, width: `${g.W}px`, height: `${g.bh}px`, backgroundImage: `url('${storyArtUrl('cupBoard')}')`, backgroundSize: `${g.iw.toFixed(1)}px ${g.ih.toFixed(1)}px`, backgroundPosition: `${g.ox.toFixed(1)}px ${g.oy.toFixed(1)}px` };
+  return { left: `${g.off}px`, top: `${g.boardTop}px`, width: `${g.W}px`, height: `${g.bh}px`, backgroundImage: `url('${storyArtUrl('cupBoard')}')`, backgroundSize: `${g.iw.toFixed(1)}px ${g.ih.toFixed(1)}px`, backgroundPosition: `${g.ox.toFixed(1)}px ${g.oy.toFixed(1)}px` };
 });
 const field = computed(() => ({ left: `${geo.value.x.toFixed(1)}px`, top: `${geo.value.y.toFixed(1)}px`, width: `${geo.value.w.toFixed(1)}px`, height: `${geo.value.h.toFixed(1)}px` }));
 const leftW = computed(() => Math.round(geo.value.w * (narrow.value ? 0.466 : 0.42)));
+/** Боковая полоса широкого окна (4.20/4.22): размытое продолжение доски — только в той же полосе по высоте, что и сама доска. */
+const fillStyle = computed(() => ({ top: `${geo.value.boardTop}px`, height: `${geo.value.bh}px` }));
+const headStyle = computed(() => ({ left: `${16 + geo.value.off}px`, right: `${16 + geo.value.off}px` }));
 </script>
 
 <template>
   <main
-    v-if="view && group && head && dream"
+    v-if="view && group"
     class="cupscreen"
     :class="{ narrow }"
   >
+    <SceneFill
+      :active="geo.off > 0"
+      :src="storyArtUrl(festive ? 'cupBoardFest' : 'cupBoard')"
+      :style="fillStyle"
+    />
     <div
       class="ch-wall"
-      :class="{ fest: festive }"
+      :class="{ fest: festive, 'scene-soft-edge': geo.off > 0 }"
       :style="festive ? { ...wall, backgroundImage: `url('${storyArtUrl('cupBoardFest')}')` } : wall"
     >
       <svg
@@ -203,14 +210,9 @@ const leftW = computed(() => Math.round(geo.value.w * (narrow.value ? 0.466 : 0.
     </svg>
     <ScreenHead
       :title="ru.home.cup.name"
-      :city="club.city || ru.map.defaultCity"
-      :stars="`${head.stars.n}/${head.stars.of}`"
-      :fans="head.fans.n"
-      :coins="head.coins"
-      :dream-text="dream.text"
-      :dream-pct="dream.pct"
-      :chips="[ru.home.leagueSheet]"
-      @chip="router.push({ path: '/map', query: { win: 'sheet' } })"
+      :input="input"
+      :style="headStyle"
+      league
     />
     <div
       class="ch-field"

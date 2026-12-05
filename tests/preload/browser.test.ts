@@ -56,7 +56,7 @@ describe('догрузка и браузер', () => {
     await flush();
     const srcs = images.map((i) => i.src);
     expect(srcs).toContain(artUrl('albumMuseumIn'));
-    expect(srcs).toContain(import.meta.env.BASE_URL + 'art/map/bus-34.webp');
+    expect(srcs).toContain(import.meta.env.BASE_URL + 'art/map/bus-side.webp');
     expect(srcs.every((s) => s.startsWith(import.meta.env.BASE_URL))).toBe(true);
     expect(srcs).not.toContain(artUrl('baseSashaStand')); // Чеканка — сосед Базы: глубина 1, с Дома её нет
     expect(artFiles.albumMuseumIn).toBeTruthy();

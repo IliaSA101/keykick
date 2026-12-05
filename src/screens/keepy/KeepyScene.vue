@@ -118,8 +118,9 @@ const open = { left: SHIFT + OPENING.x * 1920, top: OPENING.y * 1080, width: OPE
     <RecordSign
       v-if="sign !== null && sign !== undefined"
       class="sign"
+      game="keepy"
       :n="sign"
-      :style="{ left: `${SX - 122}px`, top: `${420 - 86}px` }"
+      :style="{ left: `${SX - 230}px`, top: `${420 - 86}px` }"
     />
   </div>
 </template>

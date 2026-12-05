@@ -1,6 +1,6 @@
 /**
  * «Пас стрелками» (057, игра 1; ТЗ-7.1, 7.5): мяч по клеткам к воротам в обход защитников, три поля.
- * Ворота — на ряду мяча, цель — зона столбца 7 из трёх рядов (кадры Э8.01–02). Промах — шаг не к воротам (дальше кратчайшего пути), упор в защитника или край. Игра идёт дальше (057-Р4).
+ * Ворота и зона цели неподвижны по центру поля (ряд 2, столбца 7: ряды 1–3; решение владельца 24.11 п. 2, вместо 057-Р22). Мяч стартует на случайном ряду. Промах — шаг не к воротам (дальше кратчайшего пути), упор в защитника или край. Игра идёт дальше (057-Р4).
  */
 import cfg from '../../../content/learn.json';
 import { createRandom, randomInt } from '../../random';
@@ -15,9 +15,9 @@ export interface ArrowsState extends Playing {
   field: number;
   seed: number;
   ball: Pt;
-  /** Ворота — снаружи сетки, на ряду мяча (057-Р22); здесь — клетка столбца 7 на этом ряду. */
+  /** Ворота — снаружи сетки, неподвижны по центру поля (24.11 п. 2); здесь — клетка столбца 7 на центральном ряду. */
   goal: Pt;
-  /** Зона цели: столбец 7, три ряда вокруг ряда ворот (у края ряды сдвигаются, чтобы клеток было три). */
+  /** Зона цели: столбец 7, три центральных ряда вокруг ворот. */
   zone: readonly Pt[];
   defenders: readonly Pt[];
   /** Сколько шагов до ворот по кратчайшему пути — от каждой клетки (ключ `x,y`); недостижимые — нет. */
@@ -28,6 +28,7 @@ export interface ArrowsState extends Playing {
 const key = (p: Pt): string => `${p.x},${p.y}`;
 const COLS = cfg.play.arrows.cols;
 const ROWS = cfg.play.arrows.rows;
+const GOAL_ROW = Math.floor(ROWS / 2);
 const inside = (p: Pt): boolean => p.x >= 0 && p.y >= 0 && p.x < COLS && p.y < ROWS;
 
 /** Три клетки столбца 7 вокруг ряда `row`. */
@@ -52,14 +53,14 @@ function distances(zone: readonly Pt[], walls: ReadonlySet<string>): Record<stri
   return dist;
 }
 
-/** Поле по зерну: мяч слева, ворота справа на ряду мяча, защитники на свободных клетках; путь от мяча к воротам всегда есть. */
+/** Поле по зерну: мяч слева на случайном ряду, ворота и зона цели неподвижно по центру справа, защитники на свободных клетках; путь от мяча к воротам всегда есть. */
 function makeField(seed: number, field: number): Omit<ArrowsState, 'misses' | 'done' | 'steps'> {
   const rnd = createRandom(seed * 31 + field + 1);
   const count = cfg.play.arrows.defenders[field] ?? 5;
+  const zone = goalZone(GOAL_ROW);
+  const goal = { x: COLS - 1, y: GOAL_ROW };
   for (;;) {
     const ball = { x: 0, y: randomInt(rnd, ROWS) };
-    const zone = goalZone(ball.y);
-    const goal = { x: COLS - 1, y: ball.y };
     const defenders: Pt[] = [];
     const taken = new Set([key(ball), ...zone.map(key)]);
     while (defenders.length < count) {

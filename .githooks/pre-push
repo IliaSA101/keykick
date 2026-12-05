@@ -8,12 +8,21 @@
 #     во временной копии (спека 013, ТЗ-13.13), а не по рабочей копии;
 #   приватный keykick-dev: любые ветки, без удаления;
 #   оснастка keykick-ops: только main;
+#   форки (04.12.2026): адреса форка читаются как приватные, только когда владелец форка задан — git config kk.forkOwner <аккаунт>;
 #   адреса не на github.com (локальные копии, наборы случаев) — пропуск.
 set -u
 url=$(printf '%s' "${2:-}" | tr '[:upper:]' '[:lower:]')
+# Форк закрытых репозиториев (владелец 04.12.2026): адреса форка читаются как приватные, только когда владелец форка
+# задан в настройках машины — git config kk.forkOwner <аккаунт>. Без настройки чужой адрес — как открытый репозиторий.
+# Переменная KK_FORK_OWNER — для набора случаев (tools/pre-push-cases.mjs).
+fork=$(printf '%s' "${KK_FORK_OWNER:-$(git config --get kk.forkOwner 2>/dev/null)}" | tr '[:upper:]' '[:lower:]')
+kind=public
 case "$url" in
   *github.com*iliasa101/keykick-dev*) kind=private ;;
   *github.com*iliasa101/keykick-ops*) kind=ops ;;
+  *github.com*[/:]"$fork"/keykick-dev*) [ -n "$fork" ] && kind=private ;;
+  *github.com*[/:]"$fork"/keykick-ops*) [ -n "$fork" ] && kind=ops ;;
+  *github.com*[/:]"$fork"/keykick-ci*) [ -n "$fork" ] && kind=cipub ;;
   *github.com*) kind=public ;;
   *) exit 0 ;;
 esac
@@ -28,6 +37,13 @@ while read -r local_ref local_sha remote_ref _; do
       [ "$del" = yes ] && bad="$bad\n  $remote_ref — удаление в keykick-dev запрещено" ;;
     ops)
       [ "$remote_ref" = refs/heads/main ] || bad="$bad\n  $remote_ref — в keykick-ops только main" ;;
+    cipub)
+      case "$remote_ref" in
+        refs/heads/ci/*)
+          if [ "$del" = yes ]; then bad="$bad\n  $remote_ref — удаление в keykick-ci запрещено"
+          else trees="$trees $local_sha"; fi ;;
+        *) bad="$bad\n  $remote_ref — в keykick-ci разрешены только ветки ci/*" ;;
+      esac ;;
     public)
       case "$remote_ref" in
         refs/heads/main)
@@ -55,7 +71,7 @@ if [ -n "$bad" ]; then
 fi
 
 for sha in $trees; do
-  if [ -n "${KK_PREPUSH_NOCHECK:-}" ]; then flag=--no-check; else flag=; fi
+  if [ -n "${KK_PREPUSH_NOCHECK:-}" ] || [ "$kind" = cipub ]; then flag=--no-check; else flag=; fi
   echo "pre-push: проверка отправляемого дерева $sha (приметы кухни, npm run check во временной копии)"
   # shellcheck disable=SC2086
   node tools/check-tree.mjs "$sha" $flag || { echo "pre-push: проверка дерева не прошла, push остановлен"; exit 1; }

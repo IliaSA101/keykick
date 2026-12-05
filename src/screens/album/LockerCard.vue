@@ -151,7 +151,7 @@ const ghost = (on: boolean | undefined): { ghost: boolean } => ({ ghost: !on });
 .kc.foil.full { box-shadow: inset 0 0 0 2px #dfe5f3; background: linear-gradient(135deg, #262964, #1a1c45 38%, #1a1c45 62%, #3a4090); }
 .foilt { position: absolute; top: -8px; right: 6px; z-index: 2; padding: 0 5px; border-radius: 6px; border: 1px solid #dfe5f3; background: #11132d; color: #dfe5f3; font-size: 12px; font-style: normal; font-weight: 700; line-height: 15px; }
 .set, .pic { flex: none; display: flex; align-items: center; justify-content: center; }
-.set { height: 58px; gap: 2px; }
+.set { height: 52px; gap: 2px; }
 .pic { height: 50px; }
 .side { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .big :deep(.shirt) { height: 50px; width: auto; }
@@ -160,7 +160,7 @@ const ghost = (on: boolean | undefined): { ghost: boolean } => ({ ghost: !on });
 .pic :deep(.shirt) { height: 50px; width: auto; }
 /* нет части — тёмный силуэт без рисунка (Э2К.11: «???» ничего не выдаёт) */
 .ghost { filter: brightness(0) invert(0.27) sepia(1) hue-rotate(190deg) saturate(2.2); }
-.foot { flex: none; margin-top: auto; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 36px; font-size: 11px; font-weight: 800; color: #e8e6fa; }
+.foot { flex: none; margin-top: auto; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 26px; font-size: 11px; font-weight: 800; color: #e8e6fa; }
 .foot.ok { color: #7fdca2; }
 .kc.prize .foot { min-height: 24px; }
 .kc :deep(button) { width: calc(100% + 10px); margin-inline: -5px; min-width: 0; padding: 2px; font-size: 11px; white-space: nowrap; }

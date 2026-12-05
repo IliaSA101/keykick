@@ -6,7 +6,7 @@
  */
 import { artFiles } from '../../art/assets';
 
-const props = withDefaults(defineProps<{ fill: string; mini?: boolean; scale?: number }>(), { mini: false, scale: 1 });
+const props = withDefaults(defineProps<{ fill: string; mini?: boolean; scale?: number; glow?: boolean; glowScale?: number }>(), { mini: false, scale: 1, glow: false, glowScale: 1 });
 const base = import.meta.env.BASE_URL;
 const crest = `${base}${artFiles.iconCrest}`;
 </script>
@@ -18,8 +18,46 @@ const crest = `${base}${artFiles.iconCrest}`;
     :height="80 * props.scale"
     viewBox="0 0 56 80"
     aria-hidden="true"
+    :overflow="glow ? 'visible' : undefined"
   >
+    <defs v-if="glow">
+      <radialGradient id="club-flag-glow">
+        <stop
+          offset="0"
+          stop-color="rgb(255 214 160)"
+          stop-opacity=".7"
+        />
+        <stop
+          offset=".45"
+          stop-color="rgb(255 214 160)"
+          stop-opacity=".35"
+        />
+        <stop
+          offset="1"
+          stop-color="rgb(255 214 160)"
+          stop-opacity="0"
+        />
+      </radialGradient>
+    </defs>
+    <g
+      v-if="glow"
+      class="club-glow"
+    >
+      <circle
+        cx="6"
+        cy="78"
+        :r="34 * glowScale"
+        fill="url(#club-flag-glow)"
+      />
+      <circle
+        cx="6"
+        cy="78"
+        :r="5 * glowScale"
+        fill="#fff4e2"
+      />
+    </g>
     <ellipse
+      v-if="!glow"
       cx="6"
       cy="78"
       rx="11"

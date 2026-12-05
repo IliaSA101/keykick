@@ -275,6 +275,7 @@
    1
   ],
   "after": false,
-  "series": "w"
+  "series": "w",
+  "cpm": 24
  }
 }

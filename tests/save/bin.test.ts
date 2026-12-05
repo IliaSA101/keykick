@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createBin } from '../../src/app/save/bin';
 import { newDevice, type Store } from '../../src/app/save/store';
 import { binEntries, canDelete, clearConfirmed, clearPhrase, halfDeleted, restoreCheck, trashName } from '../../src/engine/save/bin';
-import { withBinCleared, withPlayer, withoutPlayer, type Device } from '../../src/engine/save/device';
+import { deviceProblems, resolveLastPlayer, withBinCleared, withLastPlayer, withPlayer, withoutPlayer, type Device } from '../../src/engine/save/device';
 import { createPlayer } from '../../src/engine/save/envelope';
 import type { LocksApi } from '../../src/app/save/locks';
 import { P, defs, fakeLocks, player, setup } from '../fixtures/storageKit';
@@ -450,5 +450,47 @@ describe('К14: корзина — запись через хранилище', 
     const newer: Store = { ...store, loadDevice: () => ({ kind: 'newer', raw: 'x' }) };
     expect(createBin({ store: newer }).empty('Миша')).toEqual({ ok: false, why: 'readonly' });
     expect(mem.map.has(`${P}trash.p2`)).toBe(true);
+  });
+});
+
+describe('072 Т1 (ТЗ-3.1): последний игрок устройства — чистые правила', () => {
+  const base: Device = { ...newDevice(), rev: 3, players: [{ pid: 'p2', order: 1 }, { pid: 'p1', order: 0 }, { pid: 'p3', order: 2 }] };
+
+  it('К3.1: старое сохранение без lastPid валидно; lastPid — непустая строка, иначе запись негодна', () => {
+    // Ловит: выпущенные записи устройства объявляются битыми; пустой или нестроковый lastPid проходит в диск.
+    expect(deviceProblems({ ...base })).toBe(false);
+    expect(deviceProblems({ ...base, lastPid: 'p1' })).toBe(false);
+    for (const bad of ['', 7, null, {}]) expect(deviceProblems({ ...base, lastPid: bad })).toBe(true);
+  });
+
+  it('К3.1: withLastPlayer — пишет pid с rev + 1; тот же pid или чужой — тот же объект', () => {
+    // Ловит: повтор входа раздувает rev; в lastPid попадает игрок вне списка.
+    const set = withLastPlayer(base, 'p2');
+    expect(set).toMatchObject({ rev: 4, lastPid: 'p2' });
+    expect(base.lastPid).toBeUndefined();
+    expect(withLastPlayer(set, 'p2')).toBe(set);
+    expect(withLastPlayer(base, 'p9')).toBe(base);
+    expect(withLastPlayer(set, 'p3')).toMatchObject({ rev: 5, lastPid: 'p3' });
+  });
+
+  it('К3.1: resolveLastPlayer — запомненный здоровый; иначе первый здоровый по order; иначе null', () => {
+    // Ловит: вход ведёт к больному или удалённому игроку; «первый» берётся по месту в массиве, а не по order; пустой список роняет.
+    const mem = withLastPlayer(base, 'p2');
+    expect(resolveLastPlayer(mem, ['p1', 'p2', 'p3'])).toBe('p2');
+    expect(resolveLastPlayer(mem, ['p3', 'p1'])).toBe('p1');
+    expect(resolveLastPlayer(base, ['p3', 'p2'])).toBe('p2');
+    expect(resolveLastPlayer(base, ['p2', 'p1'])).toBe('p1'); // p1 первый по order, хоть в массиве стоит позже p2
+    expect(resolveLastPlayer({ ...base, lastPid: 'p9' }, ['p9', 'p3'])).toBe('p3');
+    expect(resolveLastPlayer(mem, [])).toBeNull();
+    expect(resolveLastPlayer({ ...base, players: [] }, ['p1'])).toBeNull();
+  });
+
+  it('К3.1: удаление «последнего» игрока сбрасывает lastPid; удаление другого его не трогает', () => {
+    // Ловит: после удаления вход открывает игрока из корзины.
+    const mem = withLastPlayer(base, 'p1');
+    const gone = withoutPlayer(mem, 'p1', '2026-12-05');
+    expect(gone.lastPid).toBeUndefined();
+    expect('lastPid' in gone).toBe(false);
+    expect(withoutPlayer(mem, 'p3', '2026-12-05').lastPid).toBe('p1');
   });
 });

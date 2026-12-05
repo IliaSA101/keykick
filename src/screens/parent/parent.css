@@ -80,3 +80,7 @@
 .pa-fld { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .pa-fld input { box-sizing: border-box; width: min(260px, 100%); min-height: 44px; padding: 0 12px; border: 1px solid var(--paper-border); border-radius: 10px; background: var(--paper-field); color: inherit; font: inherit; }
 .pa-bin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Кнопки блока «Игроки» (Э6.107–109, макет принят 20.11): размер и заливка как .st-p-btn макета — 44 px, шрифт 15, радиус 14, тихая — заливка --paper-note с контуром бумаги */
+#pa-players .key-btn { min-height: 44px; padding: 0 18px; border-radius: 14px; font-size: 15px; }
+#pa-players .key-btn.quiet { background: var(--paper-note); box-shadow: inset 0 0 0 1px var(--paper-border); }
+#pa-players .key-btn.pa-redline { background: var(--paper-field); box-shadow: inset 0 0 0 2px #b3261e; }

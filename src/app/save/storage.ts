@@ -21,6 +21,10 @@ export type Got<T, E extends string = StorageErr> = { ok: true; value: T } | Fai
 /** Результат без значения. */
 export type Done<E extends string = StorageErr> = { ok: true } | Fail<E>;
 
+/** Ключи вкладки собираются здесь же: выбор игрока и недоставленный кубковый пак не дублируют литералы в экранах. */
+export const tabKey = (prefix: string): string => `${prefix}tab`;
+export const cupPackKey = (prefix: string, pid: string): string => `${prefix}cupPack.${pid}`;
+
 export interface KeyValue {
   read(key: string): Got<string>;
   write(key: string, value: string): Done;
@@ -106,6 +110,16 @@ export function browserIdb(): IDBFactory | null {
 /** Имя базы журнала матчей: префикс как у ключей хранилища (мажор + канал) — `keykick2.journal`, `keykick2-next.journal`. */
 export function journalDbName(major: number, channel: Channel): string {
   return `${prefix(major, channel)}journal`;
+}
+
+/** Имя отдельной базы журнала ошибок (069-Р6): версия базы матчей и формат сохранения не меняются. */
+export function crashDbName(major: number, channel: Channel): string {
+  return `${prefix(major, channel)}crashlog`;
+}
+
+/** Метка недавнего «На главную» из окна сбоя: своя у мажорной версии и канала (014 design §7). */
+export function crashHomeKey(major: number, channel: Channel): string {
+  return `${prefix(major, channel)}crash.home`;
 }
 
 /** Хранилище вкладки (только `<p>tab`). */

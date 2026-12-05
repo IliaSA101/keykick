@@ -2,15 +2,11 @@
  * Эффекты движка → что делает экран (065 Т9, ТЗ-11.24 звук): звук по имени, возглас над воротами, вспышка счёта, пенальти.
  * Чистая функция: звук играет экран, «Без звука» гасит всё (`mute`). Пенальти и итог доводит до маршрута Т10.
  */
-import type { Effect, SoundName } from '../../engine/match';
+import type { Effect } from '../../engine/match';
+import { MATCH_SFX } from '../sound/match';
 
-/** Файлы звука в `public/art/sfx`: у матча их пять, остальные имена звука — тишина (ключ и промах — тоже без файла). */
-export const SFX: Readonly<Partial<Record<SoundName, string>>> = {
-  goal: 'goal.mp3',
-  concede: 'groan.mp3',
-  save: 'kick.mp3',
-  whistle: 'whistle-end.mp3',
-};
+/** Файлы звука — из общего входа `app/sound`; у клавиши и промаха файла нет, играет синтез. */
+export const SFX = MATCH_SFX;
 
 export interface Shown {
   /** Возглас над воротами: `goal` — «ГОЛ!», `save`, `concede`, `warm` — «В сетку!»; нет — ничего. */

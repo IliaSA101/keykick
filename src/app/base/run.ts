@@ -10,7 +10,7 @@ import { finishFun, type FunFinish, type FunResult } from '../../engine/base/fin
 import { baseList, GAMES, type BaseItem, type LearnCtx } from '../../engine/learn/queue';
 import { learnDef, type Learn } from '../../engine/learn/section';
 import type { Step } from '../../engine/learn/steps';
-import { FIRSTS_MAX, seenDef, type Seen } from '../../engine/seen/section';
+import { markFirst, seenDef, type Seen } from '../../engine/seen/section';
 import { breakCtx, learnRead, type EntryFacts } from '../learn/entry';
 import type { Status } from '../save/session';
 import { openLearn, type LearnFlow } from '../learn/run';
@@ -25,8 +25,8 @@ type Sections = Readonly<Record<string, { data: unknown } | undefined>> | undefi
 export const baseOf = (sections: Sections): Base => (sections?.[baseDef.name]?.data as Base | undefined) ?? baseDef.empty();
 const learnOf = (sections: Sections): Learn => (sections?.[learnDef.name]?.data as Learn | undefined) ?? learnDef.empty();
 
-/** Факты для правил Базы из входа Дома: замок ТЗ-1.9 (`systemOpen`), номер текущего урока, матчи дня. Кубка в этапе Э1 нет — Штрафной закрыт (067-Р18); `cupPlayed` ставит только стенд кадров. */
-export function baseCtxOf(i: HomeInput, day: string, cupPlayed = false): BaseCtx {
+/** Факты для правил Базы из входа Дома: замок ТЗ-1.9 (`systemOpen`), номер текущего урока, матчи дня и первый матч Кубка. Стенд может явно перекрыть `cupPlayed` (067-Р185). */
+export function baseCtxOf(i: HomeInput, day: string, cupPlayed = i.cupPlayed === true): BaseCtx {
   return { day, cur: i.cur, open: systemOpen('base', i), matchesToday: i.matchesToday, cupPlayed };
 }
 
@@ -76,11 +76,27 @@ export function recordWhen(day: string, today: string): When {
 /** Единица рекорда по числу: «удара подряд», «хода»; у Штрафного — «гола» (общая единица `ru.result.goals`). */
 export const unitOf = (id: FunId, n: number): string => plural(n, id === 'free' ? ru.result.goals.unit : ru.base.fun[id].unit);
 
+/** Текст знака на итоге: число и единица именно этой игры (067-Р287), без неоднозначного «РЕКОРД · 2». */
+export function recordSignText(id: FunId, n: number): string {
+  const unit = id === 'keepy' ? plural(n, ru.base.keeper.shotsUnit) : id === 'keeper' ? plural(n, ru.base.keeper.signUnit) : unitOf(id, n);
+  return fill(ru.base.keepy.sign, { n, unit }).toUpperCase();
+}
+
 /** «рекорд · в пятницу» — когда поставлен рекорд, словами (общая подпись карточки и доски рекордов). */
 export function whenText(day: string, today: string): string {
   const w = recordWhen(day, today);
   const text = w.kind === 'weekday' ? ru.base.when.weekday[w.weekday] ?? '' : w.kind === 'date' ? fill(ru.base.when.date, { day: w.day, month: w.month }) : w.kind === 'today' ? ru.map.today : ru.base.when.yesterday;
   return fill(ru.base.record, { when: text });
+}
+
+/** Дата только повторного старта: без префикса «рекорд ·», старые рекорды — относительно, как на принятых кадрах 067-Р284. */
+export function startWhenText(day: string, today: string): string {
+  const w = recordWhen(day, today);
+  if (w.kind !== 'date') return w.kind === 'weekday' ? ru.base.when.weekday[w.weekday] ?? '' : w.kind === 'today' ? ru.map.today : ru.base.when.yesterday;
+  const ago = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86400000);
+  // На принятом кадре Штрафного прошлонедельный вторник (8 дней) назван днём недели; ровно неделя и больше — числом.
+  if (ago === 8) return ru.base.when.weekday[(new Date(Date.parse(`${day}T00:00:00Z`)).getUTCDay() + 6) % 7] ?? '';
+  return fill(ru.base.when.ago, { n: ago });
 }
 
 /** Название игры на карточке и в доске рекордов: у закрытой — короткое, без клавиш («Вратарь», а не «Вратарь ФЫВА ОЛДЖ»): клавиши показываем, когда игра открыта. */
@@ -161,8 +177,8 @@ export const coachDue = (sections: Sections): boolean => ((sections?.[seenDef.na
 /** Патч раздела `seen` после показа реплики; `null` — писать нечего (уже видели или места в `firsts` нет). */
 export function seeCoach(sections: Sections, day: string): { seen: Seen } | null {
   const seen = (sections?.[seenDef.name]?.data as Seen | undefined) ?? seenDef.empty();
-  if (seen.firsts[COACH_FIRST] !== undefined || Object.keys(seen.firsts).length >= FIRSTS_MAX) return null;
-  return { seen: { ...seen, firsts: { ...seen.firsts, [COACH_FIRST]: day } } };
+  const next = markFirst(seen, COACH_FIRST, day);
+  return next === null ? null : { seen: next };
 }
 
 /**

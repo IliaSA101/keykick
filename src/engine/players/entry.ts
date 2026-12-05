@@ -32,6 +32,8 @@ export interface EntryInput {
   tabPid: string | undefined;
   /** Состояние загруженного игрока вкладки. */
   player: PlayerKind;
+  /** Клуб ещё не собран: после создания или здорового reset нужен экран первого запуска. */
+  firstRun?: boolean;
   pack: PackKind;
   /** Адрес вида `#/home`, `#/parent?tab=x`; пустой — как `#/`. */
   route: string;
@@ -70,6 +72,15 @@ export const isParentRoute = (route: string): boolean => {
   return p === PARENT || p.startsWith(`${PARENT}/`);
 };
 
+/**
+ * Адрес стенда кадра (`#/f/<код|id>`, `#/dev/frame/<id>`; 069): сеанс браузера не открывается, хранилище не читается и не пишется —
+ * стенд ставит свой сеанс в памяти. Сами маршруты есть только под `NEXT_TOOLS`; в выпуске адрес уходит на `/home`.
+ */
+export const isFrameRoute = (route: string): boolean => {
+  const p = pathOf(route);
+  return p.startsWith('#/f/') || p.startsWith('#/dev/frame/');
+};
+
 export function enter(input: EntryInput): Entry {
   const path = pathOf(input.route);
   if (input.crash) return { kind: 'crash' };
@@ -93,6 +104,7 @@ export function enter(input: EntryInput): Entry {
   if (path === START || path === WHO) return { kind: 'stay' };
   if (input.player === 'none') return { kind: 'choose', pid: tab };
   if (input.player === 'broken') return { kind: 'help', why: 'player-broken' };
+  if (input.firstRun === true) return path === START ? { kind: 'stay' } : { kind: 'go', to: START };
 
   if (input.pack !== 'ok') return { kind: 'pack', state: input.pack };
   return path === '' || path === '#' || path === '#/' ? { kind: 'go', to: HOME } : { kind: 'stay' };

@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { serializePlayer, writePlayer, type Envelope } from '../../src/engine/save/envelope';
 import { createRandom, pick, randomInt } from '../../src/engine/random';
 import { COPIES_LIMIT, newDevice, type Store } from '../../src/app/save/store';
+import { readCopyPreviews } from '../../src/app/parent/copies';
 import { withPlayer, withoutPlayer } from '../../src/engine/save/device';
-import { P, clubV2, foreignIntact, key, player, seed, setup, stored } from '../fixtures/storageKit';
+import { P, clubV2, defs, foreignIntact, key, player, seed, setup, stored } from '../fixtures/storageKit';
 
 // --- Новее, битое, карантин, копии -----------------------------------------------------------------------------
 
@@ -497,6 +498,42 @@ describe('store.quarantined — карантин для выгрузки (063-Р
     store.loadDevice();
     expect(store.quarantined('device')).toEqual(['{оборвано']);
     expect(store.quarantined('p2')).toEqual([]);
+  });
+});
+
+describe('чтение копий родителем без побочных действий (071-Т65-Р7)', () => {
+  it('К13 (071-Т65-Р7) существующие c1…c3: только чтение, предпросмотр через openPlayer в памяти, без миграции и карантина на диске', () => {
+    // Ловит: список выдумывает пустые слоты или предпросмотр пишет миграцию, копию и карантин обратно в хранилище.
+    const { open, mem } = setup();
+    const store = open([clubV2]);
+    const one = serializePlayer({ ...player('p1', 1), rev: 4, app: '2.1.0' });
+    const three = serializePlayer({ ...player('p1', 3), rev: 2, app: '2.0.0' });
+    mem.map.set(`${key()}.c1`, one);
+    mem.map.set(`${key()}.c3`, three);
+    const before = mem.snapshot();
+    expect(store.readCopies('p1')).toEqual({ ok: true, value: [{ slot: 1, raw: one }, { slot: 3, raw: three }] });
+    expect(readCopyPreviews(store, 'p1', [clubV2])).toEqual({ ok: true, value: [
+      { slot: 1, pid: 'p1', name: 'Тест', rev: 4, app: '2.1.0', state: 'ok' },
+      { slot: 3, pid: 'p1', name: 'Тест', rev: 2, app: '2.0.0', state: 'ok' },
+    ] });
+    expect(mem.snapshot()).toEqual(before);
+  });
+
+  it('К13 (071-Т65-Р7) broken/newer/wrong-pid: факты из сырого без причины и даты, диск байт в байт', () => {
+    // Ловит: битая или чужая копия показана здоровой, а разбор новой версии мигрирует или затирает её.
+    const { store, mem } = setup();
+    const newer = JSON.stringify({ ...player(), fmt: 99, rev: 8, app: '9.0.0' });
+    const wrong = serializePlayer({ ...player('p2'), rev: 6, app: '2.2.0' });
+    mem.map.set(`${key()}.c1`, '{');
+    mem.map.set(`${key()}.c2`, newer);
+    mem.map.set(`${key()}.c3`, wrong);
+    const before = mem.snapshot();
+    expect(readCopyPreviews(store, 'p1', defs)).toEqual({ ok: true, value: [
+      { slot: 1, pid: 'p1', name: null, rev: null, app: null, state: 'broken' },
+      { slot: 2, pid: 'p1', name: 'Тест', rev: 8, app: '9.0.0', state: 'newer' },
+      { slot: 3, pid: 'p1', name: 'Тест', rev: 6, app: '2.2.0', state: 'wrong-pid' },
+    ] });
+    expect(mem.snapshot()).toEqual(before);
   });
 });
 
