@@ -9,7 +9,8 @@
   "ignore": ["src/engine/home/milestones.ts"],
   "ignoreIssues": {
     "src/engine/cup/teams.ts": ["exports"],
-    "src/engine/home/view.ts": ["exports"]
+    "src/engine/home/view.ts": ["exports"],
+    "src/screens/frame/frameCode.ts": ["exports"]
   },
   // jscpd зовёт tools/dups-step.mjs через npx — knip этого вызова не видит
   "ignoreDependencies": ["jscpd"]
