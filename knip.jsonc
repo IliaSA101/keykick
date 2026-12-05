@@ -5,6 +5,12 @@
   "entry": ["src/main.ts", "tests/**/*.test.ts", "tests/e2e/**/*.spec.ts", "tools/**/*.mjs", "*.config.ts"],
   "project": ["src/**/*.{ts,vue}"],
   "ignoreExportsUsedInFile": true,
+  // Тесты home/rules.test.ts и cup/teams.test.ts не входят в публичный срез, а milestones.ts ждёт вёрстку окна вех.
+  "ignore": ["src/engine/home/milestones.ts"],
+  "ignoreIssues": {
+    "src/engine/cup/teams.ts": ["exports"],
+    "src/engine/home/view.ts": ["exports"]
+  },
   // jscpd зовёт tools/dups-step.mjs через npx — knip этого вызова не видит
   "ignoreDependencies": ["jscpd"]
 }
