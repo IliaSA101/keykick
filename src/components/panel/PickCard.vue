@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { PickRow } from './pickRow';
+import { selectedPickRow, type PickRow } from './pickRow';
 /**
- * Выбор из списка — `.panel.pop.tail.pickcard` (карточка уроков двора на карте): шапка с названием и «Закрыть Esc»,
- * строки двух колонок (название | звёзды), выбранная стрелками — с белой рамкой, внизу подсказка клавиш. Место — style снаружи.
+ * Выбор из списка — `.panel.pop.tail.pickcard` (карточка уроков двора на карте, Ц2.6): шапка с названием и «Закрыть Esc»,
+ * строки фиксированной высоты (название + компактный подзаголовок | звёзды), выбранная — с белой рамкой, двойной щелчок
+ * запускает урок; внизу стабильный подвал `.pick-foot` (подсказка клавиш + единая кнопка «▶ играть»). Место — style снаружи.
  */
 import { computed } from 'vue';
 import { ru } from '../../i18n/ru';
@@ -11,8 +12,9 @@ import KitChip from '../kit/KitChip.vue';
 import KitTag from '../kit/KitTag.vue';
 
 const props = defineProps<{ title: string; sub: string; rows: PickRow[]; hint: string; /** Итог пройденного двора («на ★★★: 0 из 3 уроков»): ★★★ — на светлой плашке (ТАБУ 11.11). */ sum?: string }>();
-defineEmits<{ close: []; /** Щелчок по строке: выбрать (то же, что стрелки). */ pick: [n: number]; /** «▶ играть» в выбранной строке: то же, что Enter на Карте. */ play: [n: number] }>();
+defineEmits<{ close: []; /** Щелчок по строке: выбрать (то же, что стрелки). */ pick: [n: number]; /** «▶ играть» в подвале или двойной щелчок по строке: то же, что Enter на Карте. */ play: [n: number] }>();
 const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => p !== ''));
+const selected = computed(() => selectedPickRow(props.rows));
 </script>
 
 <template>
@@ -46,7 +48,9 @@ const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => 
       :key="row.name"
       class="lrow"
       :class="[row.state, { sel: row.sel }]"
+      :title="row.state !== 'cur' ? ru.map.pickReplay : undefined"
       @click="$emit('pick', row.n ?? i)"
+      @dblclick="$emit('play', row.n ?? i)"
     >
       <span class="ln">
         <span class="line">{{ row.name }} <i
@@ -54,40 +58,43 @@ const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => 
           class="ring-ic"
           aria-hidden="true"
         >★</i></span>
-        <span class="line"><span class="ln-sub">{{ row.sub }} <KitTag
-          v-if="row.tag"
-          kind="nt"
-        >{{ row.tag }}</KitTag></span></span>
+        <span class="line"><span class="ln-sub">
+          <span class="sub-txt">{{ row.sub }}</span>
+          <KitTag
+            v-if="row.tag"
+            kind="nt"
+          >{{ row.tag }}</KitTag>
+          <KitChip
+            v-if="row.today"
+            sm
+            on
+            @click="$emit('pick', row.n ?? i)"
+          >{{ row.today }}</KitChip>
+          <span
+            v-if="row.mode"
+            class="mode"
+          >{{ row.mode }}</span>
+        </span></span>
       </span>
-      <b>{{ row.stars }}</b>
-      <div
-        v-if="row.mode || row.today || row.play"
-        class="act"
-      >
-        <span
-          v-if="row.mode"
-          class="mode"
-        >{{ row.mode }}</span>
-        <KitChip
-          v-if="row.today"
-          sm
-          on
-          @click="$emit('pick', row.n ?? i)"
-        >
-          {{ row.today }}
-        </KitChip>
-        <span
-          v-if="row.play"
-          class="play"
-        ><KeyButton
-          md
-          @click="$emit('play', row.n ?? i)"
-        >▶ {{ row.play }}</KeyButton></span>
-      </div>
+      <b><span
+        v-if="row.state !== 'cur' && !row.sel"
+        class="replay-ic"
+        aria-hidden="true"
+      >↺</span>{{ row.stars }}</b>
     </div>
-    <p class="hint">
-      {{ hint }}
-    </p>
+    <div class="pick-foot">
+      <p class="hint">
+        {{ hint }}
+      </p>
+      <KeyButton
+        v-if="selected?.row.play"
+        primary
+        md
+        @click="$emit('play', selected.key)"
+      >
+        ▶ {{ selected.row.play }}
+      </KeyButton>
+    </div>
   </div>
 </template>
 

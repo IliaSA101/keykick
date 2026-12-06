@@ -1,6 +1,12 @@
 /** Штрафной на экране (067 Т21): связь серии с панелью, рекорд с временем, зерно и отсчёт слова. */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import { createSSRApp, h, provide, type Component } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { renderToString } from 'vue/server-renderer';
+import vue from '@vitejs/plugin-vue';
+import { createServer, type ViteDevServer } from 'vite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import cfg from '../../src/content/base.json';
 import dict from '../../src/content/dictionary.json';
 import { finishFree, freeBoards, freeChar, freeEndNote, freeFlight, freeKeyList, freeMissReasons, freeResults, freeScoreText, freeWordBar, freeWordSeconds } from '../../src/app/base/free';
@@ -176,5 +182,33 @@ describe('К21 · Штрафной на экране (067 Т21)', () => {
     expect(freeWordBar(s, 1000 + cfg.free.wordMs + 500)).toEqual({ left: 0, hot: true });
     expect(freeWordBar(null, 0)).toBeNull();
     expect(freeWordBar({ ...s, over: true }, 0)).toBeNull();
+  });
+});
+
+describe('К13 (06.12 п. 4) Free: честный регистр слов-мишеней', () => {
+  let server: ViteDevServer;
+  let freeComp: Component;
+
+  beforeAll(async () => {
+    server = await createServer({
+      root: fileURLToPath(new URL('../..', import.meta.url)), configFile: false, plugins: [vue()], define: { __NEXT_TOOLS__: true },
+      appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, watch: null },
+    });
+    freeComp = (await server.ssrLoadModule('/src/screens/free/Free.vue')).default as Component;
+  });
+  afterAll(async () => void (await server.close()));
+
+  it('К13 (06.12 п. 4) Free: мишени сохраняют строчные «ао» и заглавные «АО» без принудительного верхнего регистра', async () => {
+    // Ловит: `.map((w) => w.toUpperCase())` на словах-мишенях Штрафного.
+    const app = createSSRApp({
+      setup() {
+        provide('kk-base-stand', () => ({ free: { phase: 'play', words: ['ао', 'АО', 'аО'], typed: 1, results: [], misses: [], time: 0 } }));
+        return () => h(freeComp, { keys: 'а о', lesson: 1 });
+      },
+    });
+    app.use(createRouter({ history: createMemoryHistory(), routes: [] }));
+    const html = await renderToString(app);
+    const words = [...html.matchAll(/<tspan[^>]*>([^<]*)<\/tspan><tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => `${m[1] ?? ''}${m[2] ?? ''}`);
+    expect(words).toEqual(['ао', 'АО', 'аО']);
   });
 });

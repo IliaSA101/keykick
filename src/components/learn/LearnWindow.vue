@@ -226,6 +226,7 @@ onBeforeUnmount(() => {
                 :s="shown.s"
                 :strip="strip"
                 :idle="f.step === 'start'"
+                :body="kitBody"
                 @act="act"
               />
               <Puzzle

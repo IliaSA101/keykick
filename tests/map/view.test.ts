@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { clampSel, defaultSel, enterLesson, mapView, navigate, pickYard, type MapInput, type MapKey, type MapSel } from '../../src/engine/map';
 import { busFacing, leagueSheet, SHEET_LEFT_FROM, travelOf, type SheetInput } from '../../src/engine/map';
 import { alongPath } from '../../src/screens/map/geometry';
+import { selectedPickRow, type PickRow } from '../../src/components/panel/pickRow';
 import { isAway, lessonsOf, ROUNDS, stageOf } from '../../src/engine/home';
 import mapYard from '../../src/content/map-yard.json';
 
@@ -249,5 +250,33 @@ describe('сводка звёзд двора на Карте (24.11 п. 7, ва�
     expect(v.nodes[0]!.stars).toBe(v.nodes[0]!.maxStars);
     expect(v.nodes[1]!.stars).toBe(0);
     expect(v.nodes[1]!.maxStars).toBe(lessonsOf(2).length * 3);
+  });
+});
+
+describe('Ц2.6 · безпрыжковая карточка уроков PickCard', () => {
+  it('Ц2.6 · selectedPickRow выбирает отмеченную строку и возвращает её ключ `n ?? i`', () => {
+    // Ловит: кнопка запуска в подвале теряет номер урока `n` или выбирает не ту строку.
+    const rows: PickRow[] = [
+      { n: 3, name: 'Урок 3', sub: 'в гостях', stars: '★★★', state: 'done' },
+      { n: 4, name: 'Урок 4', sub: 'дома', stars: '★☆☆', state: 'ring', sel: true, play: 'играть' },
+      { n: 5, name: 'Урок 5', sub: 'в гостях', stars: '—', state: 'cur', today: 'сегодня' },
+    ];
+    expect(selectedPickRow(rows)).toEqual({ row: rows[1], key: 4 });
+    expect(selectedPickRow([{ name: 'А', sub: 'дома', stars: '', state: 'cur', sel: true, play: 'играть' }])?.key).toBe(0);
+    expect(selectedPickRow([])).toBeNull();
+  });
+
+  it('Ц2.6 · PickCard.vue и panels.css — без `.act` внутри `.lrow`, стабильный `.pick-foot` с `▶ играть` и `@dblclick`', () => {
+    // Ловит: возврат скачущего `.act` в `.lrow`, пропажу кнопки «▶ играть» в `.pick-foot`, пропажу dblclick или hover-подсветки.
+    const vue = readFileSync('src/components/panel/PickCard.vue', 'utf8');
+    const css = readFileSync('src/styles/kit/panels.css', 'utf8');
+    expect(vue).not.toContain('class="act"');
+    expect(css).not.toContain('.pickcard .lrow .act');
+    expect(vue).toContain('class="pick-foot"');
+    expect(vue).toContain('▶ {{ selected.row.play }}');
+    expect(vue).toContain("@dblclick=\"$emit('play', row.n ?? i)\"");
+    expect(vue).toContain("@click=\"$emit('pick', row.n ?? i)\"");
+    expect(css).toContain('.pickcard .lrow:not(.sel):hover');
+    expect(css).toContain('.pickcard .pick-foot');
   });
 });

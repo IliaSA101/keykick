@@ -3,15 +3,19 @@
  * строка итога, метка «видел», «Сегодня: игра N из 2». Чистые функции: часы, зерно, день и разделы приходят снаружи.
  * Правил игры здесь нет: ход — в `engine/base/games/*`, рекорд и счётчик дня — `finishFun`. Чеканка и Мемори берут отсюда одно и то же.
  */
+import { starsTotal } from '../../engine/album/prizes';
+import { albumDef, type Album } from '../../engine/album/section';
 import { markSeen } from '../../engine/base/finish';
 import { FUN_PER_DAY, spentOn, type FunId } from '../../engine/base/open';
 import { judge, type RecordKind } from '../../engine/base/records';
 import type { Base, FunRecord } from '../../engine/base/section';
 import { clubDef, type Club } from '../../engine/club/section';
+import { ruCourseDef } from '../../engine/course/section';
 import { rivalOf } from '../../engine/cup/teams';
 import { isLetter } from '../../engine/typing/keymap';
 import { keymap } from '../../engine/typing/layouts';
 import { ru } from '../../i18n/ru';
+import { wornLook, type Look } from '../album/locker';
 import { fill, rivalName } from '../home/texts';
 import { baseOf, failWhy, recordFun, unitOf } from './run';
 
@@ -24,6 +28,9 @@ export const dataOf = <T>(sections: Sections, def: { name: string; empty: () => 
 
 /** Клуб из сеанса: цвета формы, имя и номер на спине. */
 export const clubOf = (sections: Sections): Club => dataOf<Club>(sections, clubDef);
+
+/** Надетая в Раздевалке форма с отделкой вехи по звёздам курса (`wornLook`): одно место для Базы и всех её игр. */
+export const wornOf = (sections: Sections): Look => wornLook(dataOf<Album>(sections, albumDef), clubOf(sections).kit, starsTotal(dataOf(sections, ruCourseDef)));
 
 /** Подпись бьющего у Вратаря: «бьёт двор на <улица>» — соперник урока `lesson` (067-Р232), пробел после «двор» неразрывный. */
 export const strikerText = (lesson: number): string => fill(ru.base.keeper.striker, { rival: rivalName(rivalOf(lesson).street) });

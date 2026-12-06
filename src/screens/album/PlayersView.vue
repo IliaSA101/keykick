@@ -8,17 +8,20 @@
 import { computed } from 'vue';
 import { fill } from '../../app/home/texts';
 import { artUrl, type ArtKey } from '../../art/assets';
+import { useKitSprites } from '../../components/home/crowdTint';
 import { playersView, rankLadder } from '../../engine/album/players';
+import type { ClubKit } from '../../engine/club/section';
 import type { FormState } from '../../engine/form/rank';
 import { ru } from '../../i18n/ru';
 
-const props = defineProps<{ form: FormState; cur: number }>();
+const props = defineProps<{ form: FormState; cur: number; kit?: ClubKit | null }>();
 const t = ru.album.playersView;
 const names = ru.result.purse.rankNames;
 const FRAMES = ['plain', 'bronze', 'silver', 'gold', 'shine'] as const;
 const cards = computed(() => playersView(props.form, props.cur));
 const ladder = rankLadder();
-const fig = (n: number): string => artUrl(`albumPlayer0${n}` as ArtKey);
+const sprite = useKitSprites(() => cards.value.map((c) => artUrl(`albumPlayer0${c.fig}` as ArtKey)), () => props.kit);
+const fig = (n: number): string => sprite(artUrl(`albumPlayer0${n}` as ArtKey));
 </script>
 
 <template>
@@ -73,13 +76,13 @@ const fig = (n: number): string => artUrl(`albumPlayer0${n}` as ArtKey);
 </template>
 
 <style scoped>
-/* числа — единицы макета Э2К (collection-e.css, collection-e-players.css): лестница на 104, колонки с 162 высотой 420 */
-.players { position: absolute; inset: 0; z-index: 5; color: var(--text); }
-.lad { position: absolute; left: 16px; right: 16px; top: 104px; display: flex; gap: 10px; z-index: 4; }
+/* числа — единицы макета Э2К (collection-e.css, collection-e-players.css): контейнер с 96 (ниже шапки ScreenHead), лестница 96+8=104, колонки 96+66=162 высотой 420 */
+.players { position: absolute; left: 0; right: 0; top: 96px; bottom: 0; z-index: 5; color: var(--text); }
+.lad { position: absolute; left: 16px; right: 16px; top: 8px; display: flex; gap: 10px; z-index: 4; }
 .ls { box-sizing: border-box; flex: 1 1 0; height: 46px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 13px; background: #1a1c45; border: 3px solid #d8dbe6; box-shadow: 0 8px 18px #0006; }
 .ls > span { font-size: 15px; font-weight: 800; white-space: nowrap; }
 .ls .rank { font-size: 14px; padding: 2px 14px; }
-.pad { position: absolute; left: 16px; right: 16px; top: 162px; height: 420px; display: flex; gap: 6px; z-index: 4; }
+.pad { position: absolute; left: 16px; right: 16px; top: 66px; height: 420px; display: flex; gap: 6px; z-index: 4; }
 .pc { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 6px; border-radius: 16px; background: #1a1c45; border: 3px solid #d8dbe6; text-align: center; box-shadow: 0 12px 26px #0007; }
 .pc:nth-child(4) { margin-right: 20px; }
 .pc.off { opacity: 0.55; }

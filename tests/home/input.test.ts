@@ -219,11 +219,11 @@ describe('сцена Дома', () => {
     expect(players(11, ['boots-box']).every((p) => p.file.endsWith('x.webp'))).toBe(true);
   });
 
-  it('К7 Ловит: вратарь — клубная форма до урока 28, призовая с 28; ноги за ближней сеткой — со ступени 4', () => {
+  it('К7 Ловит: вратарь — базовый синий спрайт на любом уроке (цвет красится из wornLook.kit); ноги за ближней сеткой — со ступени 4', () => {
     expect(keeperFile(27, 3)).toBe('art/home/team-k.webp');
-    expect(keeperFile(28, 3)).toBe('art/home/team-kp.webp');
+    expect(keeperFile(28, 3)).toBe('art/home/team-k.webp');
     expect(keeperFile(10, 4)).toBe('art/home/team-kn.webp');
-    expect(keeperFile(33, 10)).toBe('art/home/team-kpn.webp');
+    expect(keeperFile(33, 10)).toBe('art/home/team-kn.webp');
   });
 
   it('К7 Ловит: ступни стоят на своих местах кадра — вратарь (644, 770), передний ряд (А, О) на 800, задний (шестеро) на 728', () => {

@@ -10,7 +10,7 @@ import { createRandom } from '../../src/engine/random';
 import { generateTask, genTemplates } from '../../src/engine/school/gen';
 import { PENALTY_KINDS, parseTasks, pickPenaltyTask } from '../../src/engine/school/tasks';
 import { answerKinds } from '../../src/engine/school/answers';
-import { FIELD_OF, FINGER_COLORS, columnWidth, digitIndex, isComponentField, linkMatch, matchPick, menuStep, pairColor, pendingFor, svgSrc, toggleIndex, unlinkMatch } from '../../src/components/paper/paper';
+import { FIELD_OF, FINGER_COLORS, clientToLocal, columnWidth, digitIndex, dragExceeded, dragPath, dropMatch, hitMatchRow, isComponentField, isOverSourceCol, linkMatch, matchPick, menuStep, pairColor, pendingFor, svgSrc, toggleIndex, unlinkMatch } from '../../src/components/paper/paper';
 
 describe('К3: четыре новых вида ответа', () => {
   const sel = { kind: 'select', row: ['6', ['+', '×'], '4', '=', ['10', '24']], correct: [1, 1] } as const;
@@ -312,5 +312,56 @@ describe('К3: четыре новых вида ответа', () => {
   it('К3: answerText для картинок — буквы верных', () => {
     // Ловит: «Правильный ответ» для pictures показывает номера или пусто вместо букв «А, В».
     expect(answerText(pics, ['А', 'Б', 'В'])).toBe('А, В');
+  });
+
+  it('Ц2.6: соединялка Drag-and-Drop — порог 5 px, перевод координат под zoom, попадание в строку, связь и разрыв при сбросе', () => {
+    // Ловит: сломанный масштаб при CSS zoom, ложный drag на коротком клике (≤ 5 px), промах по кружку, потеря разрыва при сбросе в пустоту.
+    expect(dragExceeded(3, 4)).toBe(false); // ровно 5 px — обычный клик
+    expect(dragExceeded(3, 4.1)).toBe(true); // > 5 px — перетаскивание
+    // CSS zoom 0.5: визуальный rect вдвое меньше логических 340×102
+    expect(clientToLocal(185, 51, { left: 100, top: 0, width: 170, height: 51 }, 340, 102)).toEqual({ x: 170, y: 102 });
+    expect(clientToLocal(10, 10, { left: 0, top: 0, width: 0, height: 0 }, 340, 102)).toEqual({ x: 0, y: 0 });
+    // 3 строки, RH=36, PH=30, правый столбец X=200..340
+    expect(hitMatchRow(192, 15, 200, 140, 3, 36, 30)).toBe(0); // попадание в кружок слева от плашки
+    expect(hitMatchRow(250, 51, 200, 140, 3, 36, 30)).toBe(1);
+    expect(hitMatchRow(250, 87, 200, 140, 3, 36, 30)).toBe(2);
+    expect(hitMatchRow(100, 15, 200, 140, 3, 36, 30)).toBeNull(); // мимо столбца
+    expect(hitMatchRow(250, 140, 200, 140, 3, 36, 30)).toBeNull(); // ниже всех строк
+    // сброс l→r соединяет, r→l соединяет, сброс в пустоту разрывает связь
+    expect(dropMatch([null, null, null], 'l', 0, 2)).toEqual([2, null, null]);
+    expect(dropMatch([null, null, null], 'r', 1, 2)).toEqual([null, null, 1]);
+    expect(dropMatch([2, 0, null], 'l', 0, null)).toEqual([null, 0, null]);
+    expect(dropMatch([2, 0, null], 'r', 0, null)).toEqual([2, null, null]);
+    expect(dropMatch([null, 0, null], 'l', 0, null)).toBeNull(); // нечего разрывать
+    expect(dragPath(120, 15, 200, 51)).toMatch(/^M120 15 C/);
+  });
+
+  it('Ц2.6: MatchField.vue — Pointer Events DnD, живая линия, подсветка, подавление click, прежние клик и клавиатура сохранены', () => {
+    // Ловит: удаление Pointer Events, захвата указателя без проверки jsdom, подавления click после drag или клавиатуры 1–6.
+    const src = readFileSync('src/components/paper/MatchField.vue', 'utf8');
+    expect(src).toContain('@pointerdown');
+    expect(src).toContain('@pointermove');
+    expect(src).toContain('@pointerup');
+    expect(src).toContain('@pointercancel');
+    expect(src).toContain('@lostpointercapture');
+    expect(src).toContain("typeof el.setPointerCapture === 'function'");
+    expect(src).toContain('suppressClick');
+    expect(src).toContain('live-line');
+    expect(src).toContain('drop-target');
+    expect(src).toContain('touch-action: none');
+    expect(src).toContain('@click="click(\'l\', l)"');
+    expect(src).toContain('@keydown="onKey($event, l)"');
+  });
+
+  it('Ц2.6: соединялка — сброс над своим столбцом отменяет drag и не разрывает связь', () => {
+    // Ловит: дрожащий клик (> 5 px) над своим столбцом ошибочно разрывает уже существующую связь.
+    expect(isOverSourceCol('l', 120, 120, 198)).toBe(true);
+    expect(isOverSourceCol('l', 128, 120, 198)).toBe(true);
+    expect(isOverSourceCol('l', 129, 120, 198)).toBe(false);
+    expect(isOverSourceCol('r', 190, 120, 198)).toBe(true);
+    expect(isOverSourceCol('r', 220, 120, 198)).toBe(true);
+    expect(isOverSourceCol('r', 189, 120, 198)).toBe(false);
+    expect(dropMatch([2, 0, null], 'l', 0, null, true)).toBeNull();
+    expect(dropMatch([2, 0, null], 'r', 0, null, true)).toBeNull();
   });
 });

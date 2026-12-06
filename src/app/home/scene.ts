@@ -113,6 +113,14 @@ export const baseOf = (built: number): string => art.bases.find((b) => b.n === b
 /** Слои убранства, которым форма клуба меняет цвет (071 Т10: зелёное → оттенок клуба, золото → серебро у синих): флаги, углы, сиденья, золото, вещи, вывеска. */
 export const isDecorFile = (file: string): boolean => /art\/home\/(flags-|corner-|seats-|gold-|item-|sign\.)/.test(file);
 
+/** Какой способ перекраски нужен слою сцены Дома: игроки на газоне (`team-[pk]`) → `'team'`, болельщики и щит → `'fan'`, убранство → `'decor'`, контур `team-o` и прочее → `null`. */
+export function homeSpriteKind(file: string): 'team' | 'fan' | 'decor' | null {
+  if (/team-[pk]/.test(file)) return 'team';
+  if (/sprite-fans-|shield-/.test(file)) return 'fan';
+  if (isDecorFile(file)) return 'decor';
+  return null;
+}
+
 /** Слой золота ступеней, где на флагах нарисована звезда: у красных и бордовых палитр звёзд нет (ТАБУ: красное со звездой — нет). */
 const FLAG_STAR_GOLD = 8;
 

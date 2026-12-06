@@ -6,7 +6,7 @@
  */
 import { computed, inject, ref, shallowRef } from 'vue';
 import { finishKeeper, keeperChar, keeperDemo, keeperFlight, keeperResults, keeperShots, type KeeperStand } from '../../app/base/keeper';
-import { clubOf, isRecord, lessonLetters, seriesPips, strikerText as strikerOf } from '../../app/base/play';
+import { clubOf, isRecord, lessonLetters, seriesPips, strikerText as strikerOf, wornOf } from '../../app/base/play';
 import { fill } from '../../app/home/texts';
 import KeyCap from '../../components/kit/KeyCap.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
@@ -78,6 +78,7 @@ const flight = computed(() => (game.value === null || phase.value !== 'play' ? 0
 const diveTo = computed(() => (phase.value === 'play' && dive.value !== null && now.value < dive.value.until ? dive.value.sector : null));
 const saves = computed(() => results.value.filter(Boolean).length);
 const club = computed(() => clubOf(sections.value));
+const worn = computed(() => wornOf(sections.value));
 const aim = computed(() => (target.value === null ? '' : (secs.value[target.value]?.key ?? '').toUpperCase()));
 const unitShots = plural(keeperShots, t.shotsUnit);
 /** Соперник урока: цвет формы бьющего и подпись «бьёт двор на …» (067-Р231, Р232). */
@@ -100,8 +101,8 @@ const half = secs.value.length / 2;
       :flight="flight"
       :dive-to="diveTo"
       :pose="phase === 'end' ? 'joy' : diveTo !== null ? 'dive' : 'ready'"
-      :ours="club.kit.body"
-      :rival="rivalBodyOf(rival, club.kit)"
+      :ours="worn.kit.body"
+      :rival="rivalBodyOf(rival, worn.kit)"
       :who="who"
       :striker="phase !== 'end'"
       :striker-text="strikerText"
@@ -186,7 +187,7 @@ const half = secs.value.length / 2;
 <style scoped>
 /* числа — базовые px сцены 1024×640, как кадры Э4.37–40; панель — как у Мемори (gamePanel макета) */
 .keeper { position: absolute; inset: 0; overflow: hidden; }
-.side { position: absolute; right: 16px; top: 96px; bottom: 42px; width: var(--pw); box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; opacity: 0.95; overflow: hidden; }
+.side { position: absolute; right: calc(var(--stage-inset, 0px) + 16px); top: 96px; bottom: 42px; width: var(--pw); box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; opacity: 0.95; overflow: hidden; }
 h2 { margin: 0; font-size: 20px; font-weight: 800; }
 p { margin: 0; }
 .lead { font-size: 14px; line-height: 1.3; }
@@ -200,7 +201,7 @@ small { font-size: 12px; color: var(--text-muted); }
 .pips i.save { background: #6fd89c; border-color: #fff; }
 .pips i.miss { background: rgb(255 255 255 / 0.25); border-color: rgb(255 255 255 / 0.5); }
 .pips i.now { border-color: #fff; }
-.demo { position: absolute; left: 12px; bottom: 46px; width: 210px; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; background: rgb(8 8 20 / 0.7); box-shadow: inset 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.demo { position: absolute; left: calc(var(--stage-inset, 0px) + 12px); bottom: 46px; width: 210px; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; background: rgb(8 8 20 / 0.7); box-shadow: inset 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 .demo span { display: flex; gap: 3px; }
 .demo i { flex: 1; text-align: center; font-style: normal; font-weight: 800; font-size: 13px; padding: 2px 0; border-radius: 4px; background: #fff; color: #1b3a12; }
 .demo i.c { background: #2a2a3a; color: #9a9ac0; }

@@ -3,16 +3,16 @@
  * картинки `board.webp` (1920×1072). Ширина сцены — 1137,78 на окне 1920 и 1024 на 1024; высота сцены — 640.
  * Шире 1137,78 (1920×920, 2560×1080) доска остаётся рабочей ширины по центру, а `off` — боковая полоса под размытым продолжением.
  */
-import { insetOf } from '../home/geometry';
+import { STAGE_WIDE_MAX, stageInsetOf } from '../shell/stageScale';
 
 const BOARD_TOP = 88; // доска — под шапкой kit (40) и строкой экрана (46…86)
 const PAD = 16; // отступ мелового поля от рамы
 const ALIGN = 0.4; // какую долю лишней высоты картинки срезать сверху
 /** Рабочая ширина доски — сцена окна 1920×1080 (1920 / 1,6875): шире неё доска не растёт, края — размытое продолжение (4.20/4.22, 071 М1.1). */
-export const STAGE_MAX = (1920 * 16) / 27;
+export const STAGE_MAX = STAGE_WIDE_MAX;
 
 /** Боковая полоса широкой сцены: доска стоит по центру и не шире `STAGE_MAX`; на обычных 1920×1080 и 1024×640 — 0. */
-export const cupOffOf = (W: number): number => insetOf(W, STAGE_MAX);
+export const cupOffOf = (W: number): number => stageInsetOf(W);
 
 export interface CupGeo {
   /** Ширина рабочей сцены доски (без боковых полос), базовые px. */

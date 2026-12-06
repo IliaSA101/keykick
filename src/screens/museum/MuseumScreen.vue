@@ -14,8 +14,9 @@ import { cupText, fill } from '../../app/home/texts';
 import { sceneOf } from '../../app/home/scene';
 import { cupWonOf, museumDataOf } from '../../app/museum/provide';
 import { useNewsView, useNewsViews } from '../../app/story/useNewsView';
-import { K, offOf, sxOf, syOf } from '../../components/home/geometry';
+import { K, sceneLeftOf, sxOf, syOf } from '../../components/home/geometry';
 import { useStageWidth } from '../../components/home/useStageWidth';
+import { stageInsetOf } from '../../components/shell/stageScale';
 import ScreenHead from '../../components/league/ScreenHead.vue';
 import SceneFill from '../../components/home/SceneFill.vue';
 import NewsWindow from '../../components/story/NewsWindow.vue';
@@ -78,8 +79,8 @@ const tv = computed(() => {
 });
 const screenBox = { left: `${TV.screen[0]}%`, top: `${TV.screen[1]}%`, width: `${TV.screen[2]}%`, height: `${TV.screen[3]}%` };
 const caption = computed(() => ({ left: `${sx(1600)}px`, top: `${syOf(838)}px` }));
-const sceneBox = computed(() => ({ left: `${offOf(width.value)}px`, width: `${1920 * K}px` }));
-const sceneInset = computed(() => Math.max(0, offOf(width.value)));
+const sceneInset = computed(() => stageInsetOf(width.value));
+const sceneBox = computed(() => ({ left: `${sceneLeftOf(width.value)}px`, width: `${1920 * K}px` }));
 const sceneSrc = computed(() => artUrl(cupWon.value ? 'albumMuseumGold' : 'albumMuseumIn'));
 
 function onKey(e: KeyboardEvent): void {
@@ -95,19 +96,23 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
       :active="sceneInset > 0"
       :src="sceneSrc"
     />
-    <img
-      class="scene"
+    <div
+      class="stagebox"
       :class="{ 'scene-soft-edge': sceneInset > 0 }"
-      :style="sceneBox"
-      :src="sceneSrc"
-      alt=""
+      :style="{ left: `${sceneInset}px`, right: `${sceneInset}px` }"
     >
+      <img
+        class="scene"
+        :style="sceneBox"
+        :src="sceneSrc"
+        alt=""
+      >
+    </div>
     <div class="scrim" />
     <ScreenHead
       :title="ru.home.houses.museum"
       :chips="[`${ru.frame.menu.home} · ${ru.kit.esc}`]"
       :input="input"
-      :style="{ left: `${16 + sceneInset}px`, right: `${16 + sceneInset}px` }"
       sub="club"
       @chip="router.push('/home')"
     />
@@ -232,6 +237,12 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 .museum {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+}
+.stagebox {
+  position: absolute;
+  top: 0;
+  bottom: 0;
   overflow: hidden;
 }
 .scene {

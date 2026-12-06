@@ -14,9 +14,9 @@ import { useHead } from '../../app/head/useHead';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { saveFail } from '../../app/school/gate';
 import { artUrl } from '../../art/assets';
-import { sceneInsetOf } from '../../components/home/geometry';
 import SceneFill from '../../components/home/SceneFill.vue';
 import { useStageWidth } from '../../components/home/useStageWidth';
+import { stageInsetOf } from '../../components/shell/stageScale';
 import ClubEditWindow from '../../components/club/ClubEditWindow.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitChip from '../../components/kit/KitChip.vue';
@@ -40,8 +40,8 @@ const t = ru.album.locker;
 const router = useRouter();
 // ширина сцены в базовых px (1138 на 1920, 1024 на узком окне): от неё — ось шкафчика и левый край стенда (Э2К.11/.12)
 const width = useStageWidth();
-// широкое окно (4.20/4.22, 071 М1.1): картинка шкафчика остаётся целой и по центру, края — размытое продолжение; сдвиг — боковая полоса
-const off = computed(() => sceneInsetOf(width.value));
+// широкое окно (4.20/4.22, Ц2.1): рабочая область и шкафчик стоят в единой колонне 16:9 по центру, края — размытое продолжение
+const off = computed(() => stageInsetOf(width.value));
 const axis = computed(() => Math.round(451 * 0.597 - (width.value > 1024 ? 4.2 : 0)));
 const standLeft = computed(() => (width.value > 1024 ? 432 : 358));
 const { session, input, data } = useHomeInput();
@@ -141,13 +141,6 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
         :class="{ blur: mode === 'players', 'scene-soft-edge': off > 0 }"
       >
       <div class="scrim" />
-      <ScreenHead
-        :title="mode === 'players' ? ru.album.playersView.title : ru.home.houses.locker"
-        :chips="[`${mode === 'players' ? ru.handsHelp.back : ru.frame.menu.home} · ${ru.kit.esc}`]"
-        :input="input"
-        sub="club"
-        @chip="onChip"
-      />
       <LockerHanger
         v-if="mode !== 'players'"
         :cx="axis"
@@ -286,8 +279,17 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
         v-if="mode === 'players'"
         :form="form"
         :cur="input?.cur ?? 1"
+        :kit="worn.kit"
       />
     </div>
+    <ScreenHead
+      class="lhead"
+      :title="mode === 'players' ? ru.album.playersView.title : ru.home.houses.locker"
+      :chips="[`${mode === 'players' ? ru.handsHelp.back : ru.frame.menu.home} · ${ru.kit.esc}`]"
+      :input="input"
+      sub="club"
+      @chip="onChip"
+    />
     <KitView
       v-if="mode === 'view'"
       :ids="view.viewable"
@@ -313,7 +315,8 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 <style scoped>
 /* числа — единицы макета Э2К (collection-e.css, collection-e-locker.css): сцена по левому верху, стенд справа от шкафчика; шкафчик сцены — слева */
 .locker { position: absolute; inset: 0; overflow: hidden; color: var(--text); }
-.stagebox { position: absolute; top: 0; bottom: 0; }
+.stagebox { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+.lhead { z-index: 6; }
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
 .scene.blur { filter: blur(9px) brightness(0.52) saturate(0.85); transform: scale(1.06); }
 .scrim { position: absolute; inset: 0 0 auto; height: 170px; background: linear-gradient(#000d 0, #000b 55%, #0000); pointer-events: none; }

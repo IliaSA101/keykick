@@ -168,7 +168,6 @@ onUnmounted(() => {
       class="head"
       :title="fill(t.title, { club: club.name || ru.home.defaultClub })"
       :input="input"
-      :style="{ left: `${16 + sceneInset}px`, right: `${16 + sceneInset}px` }"
       league
     />
     <GoCard

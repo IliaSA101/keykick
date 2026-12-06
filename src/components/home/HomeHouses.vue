@@ -16,7 +16,7 @@ import StepDots from '../../components/league/StepDots.vue';
 import { paperFresh, placeX, regionSignShown, stageOf, standTop, standX, type HomeInput, type HouseId } from '../../engine/home';
 import type { HomeView } from '../../engine/home/view';
 import { ru } from '../../i18n/ru';
-import { isNarrowStage } from '../shell/stageScale';
+import { STAGE_WIDE_MAX, isNarrowStage, stageInsetOf } from '../shell/stageScale';
 import { stepBoxOf, sxOf, syOf } from './geometry';
 
 const props = defineProps<{ view: HomeView; input: HomeInput; scene: Scene; width: number; peek: boolean; building: boolean; newStep: string | null; standOpen?: boolean }>();
@@ -26,8 +26,11 @@ const base = import.meta.env.BASE_URL;
 
 const HOUSES = ['school', 'locker', 'base', 'museum'] as const satisfies readonly HouseId[];
 const sx = (x: number): number => sxOf(props.width, x);
-/** x ярлыка, прижатый внутрь окна: поле у края — `placeX` (068 Т9-5, «Музей клуба» на 1024 не срезается). */
-const fit = (x: number, name: string, go: boolean, rows: readonly string[] = []): number => placeX(x, props.width, { name, go, rows });
+/** x ярлыка, прижатый внутрь рабочей колонны 16:9: поле у края — `placeX` (068 Т9-5, Ц2.1). */
+const fit = (x: number, name: string, go: boolean, rows: readonly string[] = []): number => {
+  const inset = stageInsetOf(props.width);
+  return inset + placeX(x - inset, Math.min(props.width, STAGE_WIDE_MAX), { name, go, rows });
+};
 const note = computed(() => stadiumText(props.view, props.input));
 const place = computed(() => yard.places.find((p) => p.stage === stageOf(Math.min(props.input.cur, 32))));
 const showArch = computed(() => regionSignShown(props.input, props.view.main));

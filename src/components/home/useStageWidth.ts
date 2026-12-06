@@ -3,10 +3,7 @@
  * Дом и фон первого запуска берут её отсюда, а не считают каждый свою.
  */
 import { computed, onBeforeUnmount, onMounted, ref, type ComputedRef } from 'vue';
-import { stageScale } from '../shell/stageScale';
-import { sceneInsetOf } from './geometry';
-import { cupOffOf } from '../cup/cupGeo';
-import { offOf as yardOffOf } from './yardGeometry';
+import { stageInsetOf, stageScale } from '../shell/stageScale';
 
 export function useStageWidth(): ComputedRef<number> {
   const win = ref({ w: globalThis.innerWidth, h: globalThis.innerHeight });
@@ -16,12 +13,9 @@ export function useStageWidth(): ComputedRef<number> {
   return computed(() => stageScale(win.value.w, win.value.h).width);
 }
 
-/** Только сцены с размытым продолжением; матч, листы ЭБ, phone и первый запуск сохраняют прежнюю геометрию. */
+/** Единый боковой отступ шапки до края рабочей колонны 16:9 на всех игровых экранах; документный экран родителя без ограничения. */
 export function headerInsetOf(routeName: string, width: number): number {
-  if (routeName === 'home' || routeName === 'museum' || routeName === 'locker') return sceneInsetOf(width);
-  if (routeName === 'cup') return cupOffOf(width);
-  if (routeName === 'map' || routeName === 'path') return Math.max(0, yardOffOf(width));
-  return 0;
+  return routeName === 'parent' ? 0 : stageInsetOf(width);
 }
 
 /** Общий отступ шапки до фактического края основной картинки широкой сцены (071 Т19; журнал 23.11, 4.20). */

@@ -11,7 +11,7 @@ import { milestoneDeco } from '../../src/engine/album/locker';
 import { KIT_IDS } from '../../src/engine/album/order';
 import { kitOf } from '../../src/engine/album/kit';
 import { stored } from '../../src/app/club/edit';
-import { crowdHue, hsv, recolorCrowd } from '../../src/engine/club/crowd';
+import { crowdHue, hsv, kitTint, recolorCrowd, recolorSprite } from '../../src/engine/club/crowd';
 import { decorOf, lookKey, needsRepaint, repaintDecor } from '../../src/engine/club/decor';
 import { clubDef, type ClubKit } from '../../src/engine/club/section';
 import { PALETTES, clubFromDraft, cityHints, defaultDraft, draftProblems, dmy, loadCheck, nextStep, numberDigits, numberOf, playerNameOf, coachEnter, draftOfClub, shortVersion, badReason, coachNameOf, restoreFile } from '../../src/engine/club/start';
@@ -23,6 +23,7 @@ import { makeSnapshot, serializeSnapshot } from '../../src/engine/save/snapshot'
 import { SECTIONS } from '../../src/app/save/sections';
 import { providedHardKeys } from '../../src/app/club/provide';
 import { backLine, bestSpeed, clubCard, hardKeysOf, swapCoach } from '../../src/engine/club/card';
+import { homeSpriteKind } from '../../src/app/home/scene';
 
 const seq = (...xs: number[]) => {
   let i = 0;
@@ -507,5 +508,69 @@ describe('цвет соперника (067-Р105, Т21)', () => {
         expect(blends(rivalBodyOf(team, p), p.body), `${p.body} урок ${lesson} (${team.name})`).toBe(false);
       }
     }
+  });
+});
+
+describe('перекраска спрайтов игроков в wornLook.kit (Ц2.2)', () => {
+  const mk = (body: string): ClubKit => ({ pattern: 'plain', body, sleeves: body, trim: '#ffffff' });
+  const paint = (rgba: number[], src: 'blue' | 'green', body: string): number[] => {
+    const px = new Uint8ClampedArray(rgba);
+    const t = kitTint(mk(body), src);
+    if (t !== null) recolorSprite(px, src, t);
+    return [...px];
+  };
+
+  it('К13 синий исходник (team-k / team-p) → красный, зелёный, синий, белый и чёрный', () => {
+    // Два пикселя синей формы (светлый и складка) + кожа + прозрачный
+    const blue = [36, 128, 224, 255, 18, 64, 112, 255, 226, 160, 120, 255, 36, 128, 224, 0];
+    const red = paint(blue, 'blue', '#d4202c');
+    expect(red[0]).toBeGreaterThan(red[1]!);
+    expect(red[0]).toBeGreaterThan(red[2]!);
+    const grn = paint(blue, 'blue', '#1f9d4a');
+    expect(grn[1]).toBeGreaterThan(grn[0]!);
+    expect(grn[1]).toBeGreaterThan(grn[2]!);
+    // синий клуб ~205° не гоняет перекраску
+    expect(kitTint(mk('#1e88e5'), 'blue')).toBeNull();
+    // нейтральные (белая и чёрная): обесцвечиваются (s ≈ 0), складка остаётся темнее света, кожа не тронута
+    const wht = paint(blue, 'blue', '#f4f6f9');
+    expect(Math.max(wht[0]!, wht[1]!, wht[2]!) - Math.min(wht[0]!, wht[1]!, wht[2]!)).toBeLessThanOrEqual(2);
+    expect(wht[0]).toBeGreaterThan(200);
+    expect(wht[0]).toBeGreaterThan(wht[4]!);
+    expect(wht.slice(8, 12)).toEqual([226, 160, 120, 255]);
+    const blk = paint(blue, 'blue', '#1b1f2c');
+    expect(Math.max(blk[0]!, blk[1]!, blk[2]!) - Math.min(blk[0]!, blk[1]!, blk[2]!)).toBeLessThanOrEqual(2);
+    expect(blk[0]).toBeLessThan(80);
+    expect(blk[0]).toBeGreaterThan(blk[4]!);
+    expect(blk[15]).toBe(0);
+  });
+
+  it('К13 зелёный исходник (player-01 / baseSasha) → синий, бордовый, зелёный, белый и чёрный', () => {
+    const greenPx = [42, 168, 72, 255, 21, 84, 36, 255, 226, 160, 120, 255];
+    const blu = paint(greenPx, 'green', '#1f6fe0');
+    expect(blu[2]).toBeGreaterThan(blu[1]!);
+    expect(blu[2]).toBeGreaterThan(blu[0]!);
+    const burg = paint(greenPx, 'green', '#8b1e3f');
+    expect(burg[0]).toBeGreaterThan(burg[1]!);
+    expect(kitTint(mk('#28a745'), 'green')).toBeNull();
+    const wht = paint(greenPx, 'green', '#ffffff');
+    expect(Math.max(wht[0]!, wht[1]!, wht[2]!) - Math.min(wht[0]!, wht[1]!, wht[2]!)).toBeLessThanOrEqual(2);
+    expect(wht[0]).toBeGreaterThan(200);
+    expect(wht[0]).toBeGreaterThan(wht[4]!);
+    const blk = paint(greenPx, 'green', '#16161a');
+    expect(Math.max(blk[0]!, blk[1]!, blk[2]!) - Math.min(blk[0]!, blk[1]!, blk[2]!)).toBeLessThanOrEqual(2);
+    expect(blk[0]).toBeLessThan(80);
+    expect(blk[0]).toBeGreaterThan(blk[4]!);
+    expect(blk.slice(8, 12)).toEqual([226, 160, 120, 255]);
+  });
+
+  it('К13 маршрутизация слоёв Дома (homeSpriteKind): team-[pk] → team, трибуны и щит → fan, убранство → decor, контур team-o → null', () => {
+    // Ловит: вратарь или полевой перестал краситься в wornLook.kit, контур team-o попал под перекраску или сбилась классификация убранства и трибун.
+    expect(homeSpriteKind('art/home/team-k.webp')).toBe('team');
+    expect(homeSpriteKind('art/home/team-kn.webp')).toBe('team');
+    expect(homeSpriteKind('art/home/team-p0-s.webp')).toBe('team');
+    expect(homeSpriteKind('art/home/sprite-fans-1.webp')).toBe('fan');
+    expect(homeSpriteKind('art/home/shield-1.webp')).toBe('fan');
+    expect(homeSpriteKind('art/home/flags-1.webp')).toBe('decor');
+    expect(homeSpriteKind('art/home/team-o0.webp')).toBeNull();
   });
 });

@@ -6,7 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { ENTER_DELAY, cycleIndex, enterAllowed } from '../../src/components/panel/focusCycle';
 import { createLayerStack } from '../../src/components/panel/layerStack';
 import { clipName, oldVersionUrl } from '../../src/components/shell/footer';
-import { isNarrowStage, stageScale } from '../../src/components/shell/stageScale';
+import { STAGE_WIDE_MAX, isNarrowStage, stageInsetOf, stageScale } from '../../src/components/shell/stageScale';
+import { offOf, sceneLeftOf } from '../../src/components/home/geometry';
+import { headerInsetOf } from '../../src/components/home/useStageWidth';
+import { STAGE_MAX, cupOffOf } from '../../src/components/cup/cupGeo';
 import { noticeFor, type ShellStatus } from '../../src/components/shell/status';
 import { readFileSync } from 'node:fs';
 import { breakAddress, breakClockText, breakPathFree, guardBreak, safeBreakFrom } from '../../src/app/break/guard';
@@ -42,6 +45,61 @@ describe('сцена-масштаб (К7)', () => {
     expect(isNarrowStage(stageScale(1920, 1080).width)).toBe(false);
     expect(isNarrowStage(stageScale(1280, 720).width)).toBe(false);
     expect(isNarrowStage(stageScale(0, 0).width)).toBe(true);
+  });
+
+  it('К13 Ц2.1: единая рабочая колонна 16:9 (STAGE_WIDE_MAX) — на 1024×640 и 1920×1080 отступ 0, на 1920×920 одинаков (~98.94) для всех игровых экранов и 0 для parent', () => {
+    // Ловит: прыжок ширины шапки и рабочей области при переключении экранов на широком окне 1920×920 или сдвиг на 1024×640 / 1920×1080.
+    const w1024 = stageScale(1024, 640).width;
+    const w1920 = stageScale(1920, 1080).width;
+    const wWide = stageScale(1920, 920).width;
+
+    expect(STAGE_WIDE_MAX).toBeCloseTo((1920 * 16) / 27, 6);
+    expect(STAGE_MAX).toBe(STAGE_WIDE_MAX);
+    expect(stageInsetOf(w1024)).toBe(0);
+    expect(stageInsetOf(w1920)).toBe(0);
+    expect(stageInsetOf(STAGE_WIDE_MAX + 0.9)).toBe(0);
+    expect(stageInsetOf(wWide)).toBeCloseTo(98.94, 2);
+    expect(cupOffOf(wWide)).toBe(stageInsetOf(wWide));
+    expect(wWide - 2 * stageInsetOf(wWide)).toBeCloseTo(STAGE_WIDE_MAX, 6);
+    expect(sceneLeftOf(wWide)).toBeCloseTo(-4.245, 2);
+    expect(sceneLeftOf(wWide)).toBe(offOf(wWide) - stageInsetOf(wWide));
+    expect(sceneLeftOf(w1920)).toBe(offOf(w1920));
+    expect(sceneLeftOf(w1024)).toBe(offOf(w1024));
+
+    const gameRoutes = ['home', 'map', 'cup', 'path', 'club', 'locker', 'shop', 'museum', 'base', 'school', 'match'];
+    for (const r of gameRoutes) {
+      expect(headerInsetOf(r, w1024), `${r} 1024×640`).toBe(0);
+      expect(headerInsetOf(r, w1920), `${r} 1920×1080`).toBe(0);
+      expect(headerInsetOf(r, wWide), `${r} 1920×920`).toBeCloseTo(98.94, 2);
+      expect(headerInsetOf(r, wWide), `${r} === stageInsetOf`).toBe(stageInsetOf(wWide));
+    }
+    expect(headerInsetOf('parent', w1024)).toBe(0);
+    expect(headerInsetOf('parent', w1920)).toBe(0);
+    expect(headerInsetOf('parent', wWide)).toBe(0);
+  });
+
+  it('К13 Ц2.1: геометрия STAGE_WIDE_MAX проведена в StageScale, ShellHeader, head.css и сцены 1920×1072 без регрессии на 1024×640 и 1920×1080', () => {
+    // Ловит: забытые CSS-переменные сцены, шапка без авто-отступа на /match|/result|/pack, расхождение .kb-head или двойной сдвиг Раздевалки.
+    const src = (p: string): string => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+    const stage = src('src/components/shell/StageScale.vue');
+    expect(stage).toContain("'--stage-inset': `${stageInsetOf(box.value.width)}px`");
+    expect(stage).toContain("'--stage-work-w': `${Math.min(box.value.width, STAGE_WIDE_MAX)}px`");
+
+    const header = src('src/components/shell/ShellHeader.vue');
+    expect(header).toContain('props.inset === undefined ? stageInsetOf(stageWidth.value) : props.inset');
+
+    const headCss = src('src/styles/kit/head.css');
+    expect(headCss).toContain('left: calc(var(--stage-inset, 0px) + 16px);');
+    expect(headCss).toContain('right: calc(var(--stage-inset, 0px) + 16px);');
+
+    expect(src('src/components/home/HomeScene.vue')).toContain('stageInsetOf(props.width)');
+    expect(src('src/components/home/HomeScene.vue')).toContain('sceneLeftOf(props.width)');
+    expect(src('src/screens/museum/MuseumScreen.vue')).toContain('stageInsetOf(width.value)');
+    expect(src('src/screens/museum/MuseumScreen.vue')).toContain('sceneLeftOf(width.value)');
+    const locker = src('src/screens/album/LockerScreen.vue');
+    expect(locker).toContain('stageInsetOf(width.value)');
+    // ScreenHead в Раздевалке стоит вне .stagebox, чтобы не получать двойной сдвиг (--stage-inset + left/right .stagebox)
+    expect(locker.indexOf('<ScreenHead')).toBeGreaterThan(locker.indexOf('<PlayersView'));
   });
 });
 

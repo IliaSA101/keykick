@@ -314,12 +314,12 @@ const noHead = computed(() => input.value === null);
 .coach { position: absolute; inset: 0; overflow: hidden; isolation: isolate; container-type: inline-size; --col: clamp(224px, calc(224px + (100cqw - 1024px) * 0.1758), 244px); --colw: clamp(784px, calc(784px + (100cqw - 1024px) * 0.51), 842px); }
 .bg { position: absolute; inset: 0; z-index: -2; background: #1a1f2a v-bind("`url('${artUrl('baseBgBase')}')`") center bottom / auto 125% no-repeat; }
 .dim { position: absolute; inset: 0; z-index: -1; background: rgb(12 12 32 / 0.65); }
-.fig { position: absolute; left: 20px; top: 104px; height: clamp(470px, calc(470px + (100cqw - 1024px) * 0.0527), 476px); filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.5)); }
-.say { position: absolute; left: var(--col); top: 106px; width: var(--colw); box-sizing: border-box; padding: 8px 16px 10px; border-radius: 16px; background: linear-gradient(160deg, rgb(58 63 134 / 0.96), rgb(31 33 82 / 0.96)); box-shadow: inset 0 0 0 1.5px var(--border), 0 10px 22px rgb(0 0 0 / 0.4); }
+.fig { position: absolute; left: calc(var(--stage-inset, 0px) + 20px); top: 104px; height: clamp(470px, calc(470px + (100cqw - 1024px) * 0.0527), 476px); filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.5)); }
+.say { position: absolute; left: calc(var(--stage-inset, 0px) + var(--col)); top: 106px; width: var(--colw); box-sizing: border-box; padding: 8px 16px 10px; border-radius: 16px; background: linear-gradient(160deg, rgb(58 63 134 / 0.96), rgb(31 33 82 / 0.96)); box-shadow: inset 0 0 0 1.5px var(--border), 0 10px 22px rgb(0 0 0 / 0.4); }
 .say::before { content: ''; position: absolute; left: -40px; top: 22px; width: 42px; height: 26px; background: rgb(58 63 134 / 0.96); clip-path: polygon(0 40%, 100% 0, 100% 100%); }
 .say b { display: block; font-size: 13px; color: var(--text-muted); }
 .say p { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
-.card { position: absolute; left: var(--col); top: 200px; width: var(--colw); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 16px 24px 18px; border-radius: 16px; background: linear-gradient(160deg, rgb(58 63 134 / 0.85), rgb(31 33 82 / 0.85)); box-shadow: inset 0 0 0 1.5px var(--border); }
+.card { position: absolute; left: calc(var(--stage-inset, 0px) + var(--col)); top: 200px; width: var(--colw); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 16px 24px 18px; border-radius: 16px; background: linear-gradient(160deg, rgb(58 63 134 / 0.85), rgb(31 33 82 / 0.85)); box-shadow: inset 0 0 0 1.5px var(--border); }
 .card h2 { margin: 0; font-size: 28px; }
 .pay { margin: 0; font-size: 15px; color: var(--text-muted); }
 .btns { margin-top: 4px; }

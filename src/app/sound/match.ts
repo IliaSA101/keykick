@@ -14,7 +14,7 @@ export const MATCH_SFX: Readonly<Partial<Record<SoundName, string>>> = {
 };
 
 const FALLBACK: Readonly<Record<SoundName, SynthName>> = {
-  key: 'click',
+  key: 'key',
   miss: 'boom',
   goal: 'fanfare',
   concede: 'boom',

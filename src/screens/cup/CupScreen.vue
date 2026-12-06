@@ -112,7 +112,6 @@ const field = computed(() => ({ left: `${geo.value.x.toFixed(1)}px`, top: `${geo
 const leftW = computed(() => Math.round(geo.value.w * (narrow.value ? 0.466 : 0.42)));
 /** Боковая полоса широкого окна (4.20/4.22): размытое продолжение доски — только в той же полосе по высоте, что и сама доска. */
 const fillStyle = computed(() => ({ top: `${geo.value.boardTop}px`, height: `${geo.value.bh}px` }));
-const headStyle = computed(() => ({ left: `${16 + geo.value.off}px`, right: `${16 + geo.value.off}px` }));
 </script>
 
 <template>
@@ -211,7 +210,6 @@ const headStyle = computed(() => ({ left: `${16 + geo.value.off}px`, right: `${1
     <ScreenHead
       :title="ru.home.cup.name"
       :input="input"
-      :style="headStyle"
       league
     />
     <div

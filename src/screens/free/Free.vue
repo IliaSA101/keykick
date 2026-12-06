@@ -7,7 +7,7 @@
  */
 import { computed, inject, ref, shallowRef } from 'vue';
 import { finishFree, freeBestText, freeBoards, freeChar, freeEndNote, freeFlight, freeKeyList, freeMissReasons, freeMissText, freeResultText, freeResults, freeShots, freeWordBar, type FreeStand } from '../../app/base/free';
-import { clubOf, isRecord, lessonLetters, seriesPips } from '../../app/base/play';
+import { clubOf, isRecord, lessonLetters, seriesPips, wornOf } from '../../app/base/play';
 import { fill } from '../../app/home/texts';
 import { mmss } from '../../app/learn/view';
 import { dictionaryOf } from '../../app/match/run';
@@ -80,7 +80,7 @@ if (stand?.phase === 'play') {
 
 /** Мишени на старте: первые слова той серии, что пойдёт в игре (зерно разыграно до старта — `run.nextSeed`, слова раздаст то же зерно; кадр стенда несёт зерно в фикстуре). */
 const preview = computed(() => wordsFor(pool.value, run.nextSeed.value, words).slice(0, 3));
-const boards = computed(() => (phase.value === 'start' ? preview.value : phase.value === 'play' && game.value !== null ? freeBoards(game.value.words, game.value.shot) : []).map((w) => w.toUpperCase()));
+const boards = computed(() => (phase.value === 'start' ? preview.value : phase.value === 'play' && game.value !== null ? freeBoards(game.value.words, game.value.shot) : []));
 /** Поза Саши: радуется только серия с голами (`score > 0`); без голов на итоге остаётся в позе удара. */
 const pose = computed<SashaPose>(() => (phase.value === 'start' ? 'run' : phase.value === 'end' && end.value !== null && end.value.score > 0 ? 'joy' : 'kick'));
 /** Отсчёт слова: тонкая полоска под текущей мишенью (067-Р268), только в игре. */
@@ -94,7 +94,8 @@ const typed = computed(() => game.value?.typed ?? 0);
 const flight = computed(() => (phase.value === 'play' && game.value !== null ? freeFlight(game.value.typed, game.value.words[game.value.shot]?.length ?? 0) : null));
 const goals = computed(() => results.value.filter(Boolean).length);
 const club = computed(() => clubOf(sections.value));
-const rival = computed(() => rivalBodyOf(rivalOf(props.lesson), club.value.kit));
+const worn = computed(() => wornOf(sections.value));
+const rival = computed(() => rivalBodyOf(rivalOf(props.lesson), worn.value.kit));
 // табло времени — те же целые секунды, что в итоге (`timeFree`); на кадре стенда время — из фикстуры
 const timeText = computed(() => mmss((stand?.time ?? (game.value === null ? 0 : timeFree(game.value, now.value))) * 1000));
 const endTime = computed(() => end.value?.t ?? 0);
@@ -120,6 +121,7 @@ const keyList = computed(() => freeKeyList(pool.value));
           :bar="bar"
           :net="phase === 'end' && end !== null && end.score > 0"
           :rival="rival"
+          :kit="worn.kit"
           :back="{ name: club.backName.toUpperCase(), num: String(club.backNumber) }"
           :sign="phase === 'end' && end !== null && isRecord(end) ? end.score : null"
           :miss-text="missText"
@@ -197,7 +199,7 @@ const keyList = computed(() => freeKeyList(pool.value));
 <style scoped>
 /* числа — базовые px сцены 1024×640, как кадры Э4.34–36, 44, 46: арена 816 × 480 (на 1024 — 714 × 420), панель справа 262 (на 1920 — 273) и той же высоты */
 .free { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; --pw: clamp(262px, calc(262px + (100% - 1024px) * 0.0967), 273px); }
-.row { position: absolute; left: 16px; right: 16px; top: 98px; display: flex; gap: 16px; align-items: stretch; }
+.row { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); right: calc(var(--stage-inset, 0px) + 16px); top: 98px; display: flex; gap: 16px; align-items: stretch; }
 .arena { flex: 1; min-width: 0; align-self: flex-start; aspect-ratio: 816 / 480; overflow: hidden; border-radius: 18px; box-shadow: inset 0 0 0 1.5px var(--border), 0 10px 22px rgb(0 0 0 / 0.35); }
 .slot { position: relative; flex: none; width: var(--pw); }
 /* высота панели — не меньше арены (слот растянут по строке); длинный старт (правила, клавиши, рекорд, «Играть») вытягивает панель вниз, арену не трогает — кнопка видна целиком (067 Т22); корень KitPanel — `.card` (absolute) */

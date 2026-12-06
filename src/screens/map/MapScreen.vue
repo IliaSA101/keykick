@@ -256,7 +256,6 @@ onUnmounted(() => {
     <ScreenHead
       :title="t.title"
       :input="home"
-      :style="{ left: `${16 + sceneInset}px`, right: `${16 + sceneInset}px` }"
       league
     />
 
@@ -275,7 +274,7 @@ onUnmounted(() => {
     />
 
     <CoachBubble
-      :style="{ position: 'absolute', zIndex: 3, left: `${12 + sceneInset}px`, bottom: '46px' }"
+      :style="{ position: 'absolute', zIndex: 3, bottom: '46px' }"
       :text="coachShown"
       :width="W > 1100 ? 430 : 400"
       @close="coachClose"

@@ -3,7 +3,9 @@
  * Состояние — из настоящих правил (`frameFlow`): безошибочная игра до нужного места, затем промахи; никаких картинок-образцов.
  * Чистая функция: часы и зерно — из фикстуры. Урок и выученные буквы фикстура приносит сама (`learnCtx`): пакет уроков в сборку не входит.
  */
+import { wornLook } from '../../app/album/locker';
 import { rivalBodyOf } from '../../engine/club/rival';
+import type { ClubKit } from '../../engine/club/section';
 import { rivalOf } from '../../engine/cup/teams';
 import { frameFlow } from '../../app/learn/frame';
 import { learnCtxOf, type LearnFlow } from '../../app/learn/run';
@@ -46,6 +48,8 @@ export function learnStandOf(fx: Pick<FrameFixture, 'learn' | 'learnCtx' | 'sect
   });
   const made = frameFlow(spec, ctx, fx.seed, fx.clock.now, ARENA_ASPECT);
   if (made === null) return null;
-  const club = fx.sections.club as { kit: { body: string; alt?: string } };
-  return { flow: made.flow, miss: made.miss, before: beforeOf(learn, spec.game), stake: stakeOf(ctx, learn, spec.game), kitBody: club.kit.body, rivalBody: rivalBodyOf(rivalOf(at.lesson), club.kit), layout: 'jcuken-win' };
+  const club = fx.sections.club as { kit: ClubKit };
+  const album = (fx.sections.album as { worn: string | null } | undefined) ?? { worn: null };
+  const worn = wornLook(album, club.kit, 0).kit;
+  return { flow: made.flow, miss: made.miss, before: beforeOf(learn, spec.game), stake: stakeOf(ctx, learn, spec.game), kitBody: worn.body, rivalBody: rivalBodyOf(rivalOf(at.lesson), worn), layout: 'jcuken-win' };
 }

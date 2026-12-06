@@ -32,7 +32,9 @@ export function createPlayer(settings: () => SoundSettings, make: MakeCtx = brow
   let ctx: ReturnType<MakeCtx>;
   let failed = false;
   return (name) => {
-    const vol = levelOf(settings(), 'sfx');
+    const current = settings();
+    if (name === 'key' && !current.keyClick) return;
+    const vol = levelOf(current, 'sfx');
     if (vol === 0 || failed) return;
     try {
       ctx ??= make();

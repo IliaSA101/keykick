@@ -8,6 +8,8 @@ export interface SoundSettings {
   /** Общий «без звука»: false гасит всё. */
   on: boolean;
   sfx: boolean;
+  /** Мягкий щелчок обычной клавиши при печати (по умолчанию выключен — ребёнок слышит свою клавиатуру). */
+  keyClick: boolean;
   music: boolean;
   voice: boolean;
   /** Одна общая громкость, 0…1. */
@@ -16,9 +18,9 @@ export interface SoundSettings {
 
 export type SoundKind = 'sfx' | 'music' | 'voice';
 
-export const DEFAULT_SOUND: Readonly<SoundSettings> = { on: true, sfx: true, music: true, voice: true, vol: 0.7 };
+export const DEFAULT_SOUND: Readonly<SoundSettings> = { on: true, sfx: true, keyClick: false, music: true, voice: true, vol: 0.7 };
 
-const BOOLS = ['on', 'sfx', 'music', 'voice'] as const;
+const BOOLS = ['on', 'sfx', 'keyClick', 'music', 'voice'] as const;
 
 /** Настройки из `device.sound` (что угодно): каждое негодное поле берёт значение по умолчанию, громкость сжата в 0…1. */
 export function soundFrom(raw: unknown): SoundSettings {

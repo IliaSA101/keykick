@@ -32,6 +32,11 @@ export const artFiles = {
   savedGlove: 'art/match/saved-glove.webp',
   handsTypingL:'art/hands-typing/hands-l.webp',
   handsTypingR: 'art/hands-typing/hands-r.webp',
+  // Иллюстрации справки «Как держать руки» (072 Т25, Ц2.5): 4 картинки шагов в окне справки.
+  handsStep2: 'art/hands/step-2.webp',
+  handsStep3: 'art/hands/step-3.webp',
+  handsStep4: 'art/hands/step-4.webp',
+  handsStep5: 'art/hands/step-5.webp',
   // Значки игровых предметов, 256×256, прозрачный фон (docs/art-pipeline.md).
   iconCoin: 'art/icons/coin.webp',
   iconStar: 'art/icons/star.webp',
@@ -310,10 +315,11 @@ export const screenArt: Record<ScreenArtId, readonly ArtKey[]> = {
     'albumPlayer02', 'albumPlayer03', 'albumPlayer04', 'albumPlayer05', 'albumPlayer06', 'albumPlayer07', 'albumPlayer08',
     'kitZones', 'kitShade',
   ],
-  // Матч: стадион, перчатка, мяч, руки в позе печати, слои формы (майка, спина, шорты, гетры).
+  // Матч: стадион, перчатка, мяч, руки в позе печати, иллюстрации справки рук, слои формы (майка, спина, шорты, гетры).
   match: [
-    'matchBgB', 'baseKeeperReady', 'baseKeeperReadyKit', 'baseKeeperDive', 'baseKeeperDiveKit', 'savedGlove', 'ball', 'handsTypingL', 'handsTypingR', 'kitZones', 'kitShade', 'kitBackZones', 'kitBackShade',
-    'shortsZones', 'shortsShade', 'socksZones', 'socksShade',
+    'matchBgB', 'baseKeeperReady', 'baseKeeperReadyKit', 'baseKeeperDive', 'baseKeeperDiveKit', 'savedGlove', 'ball', 'handsTypingL', 'handsTypingR',
+    'handsStep2', 'handsStep3', 'handsStep4', 'handsStep5',
+    'kitZones', 'kitShade', 'kitBackZones', 'kitBackShade', 'shortsZones', 'shortsShade', 'socksZones', 'socksShade',
   ],
   // Клуб: портреты четырёх тренеров и слои формы.
   club: [

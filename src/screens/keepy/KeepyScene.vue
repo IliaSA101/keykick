@@ -5,6 +5,9 @@
  */
 import { computed } from 'vue';
 import { artUrl } from '../../art/assets';
+import { useKitSprites } from '../../components/home/crowdTint';
+import { shirtInk } from '../../engine/club/paint';
+import type { ClubKit } from '../../engine/club/section';
 import { ru } from '../../i18n/ru';
 import RecordSign from '../fun/RecordSign.vue';
 import { BALL_R, FEET, K, OPENING, SHIFT, SPRITES, SX, Z, letterUp, place, type Pose } from './keepyGeo';
@@ -21,10 +24,16 @@ const props = defineProps<{
   zone?: boolean;
   /** Знак рекорда над гаражом: число; `null` — нет. */
   sign?: number | null;
+  /** Надетая форма: перекраска позы Саши и контрастный цвет надписи на спине. */
+  kit?: ClubKit | null;
 }>();
 
 const t = ru.base.keepy;
 const spot = computed(() => place(props.pose));
+const allSashaSrc = Object.values(SPRITES).map((s) => artUrl(s.art));
+const sashaSrc = computed(() => artUrl(SPRITES[props.pose].art));
+const sashaSprite = useKitSprites(() => allSashaSrc, () => props.kit);
+const backInk = computed(() => (props.kit ? shirtInk(props.kit).fill : '#fff'));
 const bg = computed(() => `url('${artUrl('baseBgBase')}')`);
 const plate = computed(() => {
   const ball = spot.value.ball;
@@ -67,13 +76,13 @@ const open = { left: SHIFT + OPENING.x * 1920, top: OPENING.y * 1080, width: OPE
     />
     <img
       class="sasha"
-      :src="artUrl(SPRITES[pose].art)"
+      :src="sashaSprite(sashaSrc)"
       alt=""
       :style="{ left: `${spot.left}px`, top: `${spot.top}px`, width: `${spot.width}px`, height: `${spot.height}px` }"
     >
     <div
       class="name"
-      :style="{ left: `${spot.back[0] - 60}px`, top: `${spot.back[1] - 18}px` }"
+      :style="{ left: `${spot.back[0] - 60}px`, top: `${spot.back[1] - 18}px`, color: backInk }"
     >
       <b>{{ t.back.name }}</b><i>{{ t.back.num }}</i>
     </div>

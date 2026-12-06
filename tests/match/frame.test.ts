@@ -17,6 +17,8 @@ import { TEAMS } from '../../src/engine/cup';
 import { clubDef } from '../../src/engine/club/section';
 import type { CupMatchInfo } from '../../src/app/cup/run';
 import { rivalName } from '../../src/app/home/texts';
+import { nextHelpStep } from '../../src/components/keyboard/handsHelpSteps';
+import { ru } from '../../src/i18n/ru';
 
 const start = (n: number) => buildStart(courseLessons.find((l) => l.n === n)!, 51932, dictionary);
 const at = (n: number, spec: Parameters<typeof frameRun>[1]): RunningMatch => {
@@ -176,6 +178,7 @@ describe('4.18: одноимённый соперник на вступлени�
   let server: ViteDevServer;
   let intro: Component;
   let scene: Component;
+  let handsHelp: Component;
 
   beforeAll(async () => {
     // SSR через настоящий SFC-компилятор, без браузера и сетевого dev-сервера.
@@ -185,6 +188,7 @@ describe('4.18: одноимённый соперник на вступлени�
     });
     intro = (await server.ssrLoadModule('/src/components/cup/CupIntro.vue')).default as Component;
     scene = (await server.ssrLoadModule('/src/screens/match/MatchScene.vue')).default as Component;
+    handsHelp = (await server.ssrLoadModule('/src/components/keyboard/HandsHelpModal.vue')).default as Component;
   });
   afterAll(async () => void (await server.close()));
   const render = (component: Component, props: Record<string, unknown>): Promise<string> => renderToString(createSSRApp(component, props));
@@ -229,5 +233,88 @@ describe('4.18: одноимённый соперник на вступлени�
     expect(intro).not.toContain('keeper-ready.webp');
     const regular = await render(scene, { ...base, cup: undefined });
     expect(regular).not.toContain('keeper-ready.webp');
+  });
+
+  it('К13 (06.12 п. 4) MatchScene: честный регистр строки набора — строчные «а о» и заглавные «А О» без принудительного верхнего регистра', async () => {
+    // Ловит: `.toUpperCase()` в ячейках строки набора текущей и следующих атак.
+    const keys = at(3, { outcomes: '' }).keymap;
+    const view = withShow(viewOf(at(3, { outcomes: '' })), { text: 'а о А О', pos: 0, next: ['о а О А'] }, keys);
+    const kit = clubDef.empty().kit;
+    const html = await render(scene, {
+      view, kit, rivalKit: kit, us: { name: 'Прогресс', backName: 'САША', backNumber: 7 },
+      rival: { name: 'Стриж', city: '' }, width: 1024, layout: 'jcuken-win', shout: null, bump: null, intro: false,
+    });
+    const curMatch = html.match(/<div class="row cur"[^>]*>(.*?)<\/div>/s);
+    const nextMatch = html.match(/<div class="row next"[^>]*>(.*?)<\/div>/s);
+    const chars = (chunk: string): string[] => [...chunk.matchAll(/<span[^>]*class="[^"]*\bc\b[^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1] ?? '');
+    expect(chars(curMatch?.[1] ?? '')).toEqual(['а', '', 'о', '', 'А', '', 'О']);
+    expect(chars(nextMatch?.[1] ?? '')).toEqual(['о', '', 'а', '', 'О', '', 'А']);
+  });
+
+  it('К13 (Ц2.5) HandsHelpModal: все 5 шагов рендерят точные заголовки, иллюстрации, KeyboardHands и пилюли зон', async () => {
+    // Ловит: потерю совместимости с тестом 4.7, пропавшую иллюстрацию, клавиатуру с руками РГ1 или легенду зон.
+    const h = ru.handsHelp;
+    for (const stepIdx of [0, 1, 2, 3, 4] as const) {
+      const html = await render(handsHelp, { initialStep: stepIdx, layout: 'jcuken-win' });
+      expect(html).toContain(h.title);
+      expect(html).toContain(`${h.step} ${stepIdx + 1} ${h.of} ${h.steps.length} · ${h.matchPause}`);
+      expect(html).toContain(h.steps[stepIdx].title);
+      expect(html).toContain('width:820px');
+      if (stepIdx === 0) {
+        expect(html).toContain('art/hands/step-5.webp');
+        for (const p of h.posturePoints) expect(html).toContain(p.title);
+        expect(html).not.toContain('class="kbh typing"');
+      } else if (stepIdx === 1) {
+        expect(html).toContain('art/hands/step-2.webp');
+        expect(html).toContain('class="kbh typing"');
+        expect(html).toContain('art/hands-typing/hands-l.webp');
+      } else if (stepIdx === 2) {
+        expect(html).toContain('art/hands/step-3.webp');
+        expect(html).toContain('class="kbh typing"');
+      } else if (stepIdx === 3) {
+        expect(html).toContain('class="kbh typing"');
+        expect(html).toContain(h.legend);
+        for (const label of Object.values(h.zones)) expect(html).toContain(label);
+      } else {
+        expect(html).toContain('art/hands/step-4.webp');
+        expect(html).toContain('class="kbh typing"');
+        expect(html).toContain(h.done);
+      }
+    }
+  });
+
+  it('К13 (Ц2.5) HandsHelpModal: стрелки ArrowRight / ArrowLeft листают шаги и упираются в края', () => {
+    // Ловит: выход за границы 0..4 и реакцию на посторонние клавиши.
+    expect(nextHelpStep(0, 'ArrowLeft', 5)).toBe(0);
+    expect(nextHelpStep(0, 'ArrowRight', 5)).toBe(1);
+    expect(nextHelpStep(3, 'ArrowRight', 5)).toBe(4);
+    expect(nextHelpStep(4, 'ArrowRight', 5)).toBe(4);
+    expect(nextHelpStep(4, 'ArrowLeft', 5)).toBe(3);
+    expect(nextHelpStep(2, 'Enter', 5)).toBeNull();
+    expect(nextHelpStep(2, 'Escape', 5)).toBeNull();
+  });
+
+  it('К13 (Ц2.5) MatchScene: hideKeyboard скрывает фоновую клавиатуру и чип справки через display:none, сохраняя DOM и строку набора', async () => {
+    // Ловит: торчащую дублирующую клавиатуру под окном справки, удаление .chip-help из DOM (ломает focusOnClose) и потерю .plate.
+    const view = viewOf(at(3, { outcomes: '' }));
+    const kit = clubDef.empty().kit;
+    const base = {
+      view, kit, rivalKit: kit, us: { name: 'Прогресс', backName: 'САША', backNumber: 7 },
+      rival: { name: 'Стриж', city: '' }, width: 1024, layout: 'jcuken-win', shout: null, bump: null, intro: false,
+    };
+    const visible = await render(scene, { ...base, hideKeyboard: false });
+    expect(visible).toContain('class="kbback"');
+    expect(visible).toContain('class="kbh typing"');
+    expect(visible).toContain('class="chip-help"');
+    expect(visible).toContain('class="plate"');
+    expect(visible).not.toMatch(/class="kbback"[^>]*display:\s*none/);
+    expect(visible).not.toMatch(/class="kb"[^>]*display:\s*none/);
+    expect(visible).not.toMatch(/class="chip-help"[^>]*display:\s*none/);
+
+    const hidden = await render(scene, { ...base, hideKeyboard: true });
+    expect(hidden).toMatch(/<div[^>]*class="kbback"[^>]*style="[^"]*display:\s*none/);
+    expect(hidden).toMatch(/<div[^>]*class="kb"[^>]*style="[^"]*display:\s*none/);
+    expect(hidden).toMatch(/<button[^>]*class="chip-help"[^>]*style="[^"]*display:\s*none/);
+    expect(hidden).toContain('class="plate"');
   });
 });

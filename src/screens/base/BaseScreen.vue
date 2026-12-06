@@ -7,6 +7,7 @@
  */
 import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { wornOf } from '../../app/base/play';
 import { baseCtxOf, baseScreen, coachDue, failWhy, firstOpen, seeCoach } from '../../app/base/run';
 import { useBase } from '../../app/base/useBase';
 import { fill } from '../../app/home/texts';
@@ -47,12 +48,14 @@ const now = (): number => clock?.().now ?? Date.now();
 
 const sections = computed(() => (session.player.value.kind === 'ok' ? session.player.value.env.sections : undefined));
 const club = computed(() => data<Club>('club', clubDef.empty()));
+/** Надетая в Раздевалке форма: карточки игр (позы Саши) и фишки учебных игр (06.12). */
+const worn = computed(() => wornOf(sections.value));
 /** Урок ребёнка (не больше 32) — один поиск на учебные и на панель «Минута тренера». */
 const courseLesson = computed(() => (input.value ? minuteLesson(pack.pack.value, input.value.cur) : null));
 /** Номер урока и его выученные буквы — от них зависит, какие учебные собираются. */
 const lesson = computed<{ n: number; keys: string } | null>(() => (input.value && pack.pack.value ? { n: Math.min(input.value.cur, 32), keys: courseLesson.value?.keys ?? '' } : null));
-/** Цвет фишек соперника в учебной игре — форма команды двора урока при форме клуба (067-Р216, как у BreakLearn и стенда). */
-const rivalBody = computed(() => (lesson.value ? rivalBodyOf(rivalOf(lesson.value.n), club.value.kit) : undefined));
+/** Цвет фишек соперника в учебной игре — форма команды двора урока при надетой форме (067-Р216, как у BreakLearn). */
+const rivalBody = computed(() => (lesson.value ? rivalBodyOf(rivalOf(lesson.value.n), worn.value.kit) : undefined));
 // кадр стенда (только в разработке): доска рекордов открыта сразу, Кубок сыгран (Штрафной открыт); в игре факт — из сохранения
 const stand = inject<() => { board?: boolean; cup?: boolean }>('kk-base-stand', () => ({}));
 const ctx = computed(() => (input.value ? baseCtxOf(input.value, today(), stand().cup) : null));
@@ -177,6 +180,7 @@ const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.h
           :today="today()"
           :primary="primary"
           :cur="field"
+          :kit="worn.kit"
           @play="playFun"
         />
         <div class="bot">
@@ -210,7 +214,7 @@ const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.h
       :flow="base.entry.value.flow"
       :before="base.entry.value.before"
       :deps="base.deps"
-      :kit-body="club.kit.body"
+      :kit-body="worn.kit.body"
       :rival-body="rivalBody"
       layout="jcuken-win"
       :stake="base.entry.value.stake"
@@ -238,7 +242,7 @@ const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.h
 .bg { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: #1a1f2a v-bind("`url('${artUrl('baseBgBase')}')`") center bottom / auto 125% no-repeat; }
 /* строка экрана — интерфейс, а не сцена: под ней тёмная полоса на всю ширину окна, чтобы текст читался на любом фоне */
 .band { position: absolute; left: 0; right: 0; top: 0; height: 86px; pointer-events: none; background: linear-gradient(rgb(21 20 58 / 0.94) 0 80%, rgb(21 20 58 / 0)); }
-.body { position: absolute; left: 16px; right: 16px; top: 96px; bottom: 28px; display: flex; flex-direction: column; gap: 6px; }
+.body { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); right: calc(var(--stage-inset, 0px) + 16px); top: 96px; bottom: 28px; display: flex; flex-direction: column; gap: 6px; }
 .hd { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .hd h2 { margin: 0; font-size: 20px; line-height: 1.2; text-shadow: 0 1px 5px rgb(8 8 24 / 0.85); }
 .end { margin-left: auto; }

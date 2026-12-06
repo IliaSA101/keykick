@@ -84,11 +84,11 @@ export function mateTag(p: Placed): { name: string; rows: string[] } {
   return { name: fill(t.soon, { keys }), rows: [fill(t.soonFrom, { lesson: p.mate.from }), t.open] };
 }
 
-/** Картинка вратаря: призовая форма с урока `prizeFrom`; ближняя сетка у ворот — со ступени `netFrom` (ноги сквозь сетку). */
-export function keeperFile(cur: number, built: number): string {
+/** Картинка вратаря: ближняя сетка у ворот — со ступени `netFrom` (ноги сквозь сетку); форма красится из надетой в Раздевалке (`wornLook.kit`). */
+export function keeperFile(_cur: number, built: number): string {
   const k = TEAM.keeper;
   const f = k.files as Record<string, string>;
-  return f[`${cur >= k.prizeFrom ? 'p' : ''}${built >= k.netFrom ? 'n' : ''}` || 'r']!;
+  return built >= k.netFrom ? f.n! : f.r!;
 }
 
 /**

@@ -8,6 +8,7 @@
 import { computed, inject, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import cfg from '../../content/yard.json';
+import { wornLook } from '../../app/album/locker';
 import { useGoMatch } from '../../app/home/useGoMatch';
 import { closeCoachLine, coachLine, pauseFrom } from '../../app/home/coachLine';
 import { minuteLesson } from '../../app/coach/run';
@@ -27,7 +28,6 @@ import { clearFestival, festivalOnEntry, stageFestival } from '../../app/home/ce
 import { cupText, fill, mainText } from '../../app/home/texts';
 import { isNarrowStage } from '../../components/shell/stageScale';
 import { useStageWidth } from '../../components/home/useStageWidth';
-import { sceneInsetOf } from '../../components/home/geometry';
 import ScreenHead from '../../components/league/ScreenHead.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import CoachBubble from '../../components/panel/CoachBubble.vue';
@@ -39,6 +39,7 @@ import HomeTeam from '../../components/home/HomeTeam.vue';
 import ComicWindow from '../../components/story/ComicWindow.vue';
 import NewsWindow from '../../components/story/NewsWindow.vue';
 import StandCard from '../../components/story/StandCard.vue';
+import { albumDef, type Album } from '../../engine/album/section';
 import { coachDef, type CoachKeys } from '../../engine/coach/section';
 import { dayDef, emptyDay, type Day } from '../../engine/day/section';
 import { formDef } from '../../engine/form/section';
@@ -60,7 +61,6 @@ const stand = inject<(() => { seed?: number; over?: Partial<HomeInput>; peek?: b
 // --- размеры сцены: ширина в базовых px (1138 на 1920, 1024 на узком окне)
 const W = useStageWidth();
 const narrow = computed(() => isNarrowStage(W.value));
-const sceneInset = computed(() => sceneInsetOf(W.value));
 
 // --- вход правил из разделов сеанса (общий с Картой)
 const homeIn = useHomeInput(stand?.over);
@@ -69,8 +69,11 @@ const headData = useHead(input);
 const view = computed(() => headData.value?.view ?? null);
 const { win: headWin } = useHeadWin();
 const club = computed(() => data<{ name: string; city: string; kit?: ClubKit; coach?: string }>('club', { name: '', city: '' }));
+const album = computed(() => data<Album>(albumDef.name, albumDef.empty()));
 /** Форма клуба: цвета людей на трибуне (Р80) и убранства Дома (071 Т10); формы нет — как нарисовано. */
 const kit = computed(() => club.value.kit ?? null);
+/** Надетая в Раздевалке форма: вратарь и полевые на газоне (06.12). */
+const teamKit = computed(() => (kit.value ? wornLook(album.value, kit.value, view.value?.stars.n ?? 0).kit : null));
 
 // --- сцена и моушн М4 (ступень выросла с прошлого показа Дома)
 const seed = computed(() => stand?.seed ?? seedOf(player.value?.pid));
@@ -198,13 +201,13 @@ onUnmounted(() => {
       :grow="grow"
       :prev-base="prevBase"
       :kit="kit"
+      :team-kit="teamKit"
       @grown="grow = false"
     />
 
     <ScreenHead
       :input="input"
       league
-      :style="{ left: `${16 + sceneInset}px`, right: `${16 + sceneInset}px` }"
     />
 
     <HomeHouses
@@ -238,7 +241,6 @@ onUnmounted(() => {
       class="abs coach"
       :text="coachShown"
       :width="coachWidth(narrow)"
-      :style="{ left: `${12 + sceneInset}px` }"
       @close="closeCoach"
       @again="askTip"
     />

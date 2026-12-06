@@ -6,18 +6,26 @@
 import { artUrl, type ArtKey } from '../../art/assets';
 import { fill } from '../../app/home/texts';
 import { funName, lockText, unitOf, whenText } from '../../app/base/run';
+import { useKitSprites } from '../../components/home/crowdTint';
 import type { BaseView, FunId, FunView } from '../../engine/base/open';
+import type { ClubKit } from '../../engine/club/section';
 import { ru } from '../../i18n/ru';
 import cfg from '../../content/base.json';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitTag from '../../components/kit/KitTag.vue';
 import { mmss } from '../../app/learn/view';
 
-const props = defineProps<{ view: BaseView; today: string; primary: FunId | null; /** Номер урока: ступень газона на карточке Мини-футбола. */ cur: number }>();
+const props = defineProps<{ view: BaseView; today: string; primary: FunId | null; /** Номер урока: ступень газона на карточке Мини-футбола. */ cur: number; kit?: ClubKit | null }>();
 defineEmits<{ play: [id: FunId] }>();
 
 const t = ru.base;
 const ART: Partial<Record<FunId, ArtKey>> = { keepy: 'baseSashaKnee', free: 'baseSashaKick', memo: 'iconShirt' };
+const SASHA_SRCS = [artUrl('baseSashaKnee'), artUrl('baseSashaKick')];
+const sashaSprite = useKitSprites(() => SASHA_SRCS, () => props.kit);
+const artSrc = (id: FunId): string => {
+  const src = artUrl(ART[id]!);
+  return id === 'keepy' || id === 'free' ? sashaSprite(src) : src;
+};
 const fieldKey = (): ArtKey => (props.cur <= 6 ? 'baseFieldWorn' : 'baseFieldGoals');
 const name = (id: FunId): string => t.fun[id].name;
 const unit = (f: FunView, n: number): string => (f.id === 'free' ? fill(t.freeTail, { shots: cfg.free.shots, time: mmss((f.record?.t ?? 0) * 1000) }) : unitOf(f.id, n));
@@ -46,7 +54,7 @@ const wait = (f: FunView): string => (f.wait === 'tomorrow' ? t.wait.tomorrow : 
         />
         <img
           v-else-if="ART[f.id]"
-          :src="artUrl(ART[f.id]!)"
+          :src="artSrc(f.id)"
           alt=""
         >
       </span>

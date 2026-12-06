@@ -6,6 +6,9 @@
  */
 import { computed, useId } from 'vue';
 import { artUrl } from '../../art/assets';
+import { useKitSprites } from '../../components/home/crowdTint';
+import { shirtInk } from '../../engine/club/paint';
+import type { ClubKit } from '../../engine/club/section';
 import { ru } from '../../i18n/ru';
 import KitSprite from '../fun/KitSprite.vue';
 import RecordSign from '../fun/RecordSign.vue';
@@ -24,6 +27,8 @@ const props = defineProps<{
   net: boolean;
   /** Цвет формы стенки — соперник урока. */
   rival: string;
+  /** Надетая форма: перекраска позы Саши и контрастный цвет надписи на спине. */
+  kit?: ClubKit | null;
   /** Надпись на спине: имя и номер. */
   back: { name: string; num: string };
   /** Знак рекорда над Сашей: число; `null` — нет. */
@@ -35,7 +40,11 @@ const props = defineProps<{
 }>();
 
 const uid = useId();
+const allSashaSrc = Object.values(SASHA).map((s) => artUrl(s.art));
 const sasha = computed(() => SASHA[props.pose]);
+const sashaSrc = computed(() => artUrl(sasha.value.art));
+const sashaSprite = useKitSprites(() => allSashaSrc, () => props.kit);
+const backInk = computed(() => (props.kit ? shirtInk(props.kit).fill : '#ffffff'));
 const w = computed(() => (SASHA_H * sasha.value.w) / sasha.value.h);
 const left = computed(() => SASHA_LEFT[props.pose]);
 const clip = computed(() => `M0 0H${sasha.value.w}V${sasha.value.h}H0Z M${KICK_BALL_CLIP.x} ${KICK_BALL_CLIP.y}h${KICK_BALL_CLIP.w}v${KICK_BALL_CLIP.h}h${-KICK_BALL_CLIP.w}Z`);
@@ -231,14 +240,14 @@ const signW = (460 * SIGN.d) / 164;
       :viewBox="`0 0 ${sasha.w} ${sasha.h}`"
     >
       <image
-        :href="artUrl(sasha.art)"
+        :href="sashaSprite(sashaSrc)"
         :width="sasha.w"
         :height="sasha.h"
         :clip-path="pose === 'kick' ? `url(#${uid}k)` : undefined"
       />
       <g
         :transform="`rotate(${sasha.back.rot} ${sasha.back.x} ${sasha.back.name})`"
-        fill="#ffffff"
+        :fill="backInk"
         text-anchor="middle"
         font-weight="800"
       >

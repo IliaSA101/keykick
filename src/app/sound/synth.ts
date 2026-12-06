@@ -4,7 +4,7 @@
  * Рецепты — данные (`RECIPES`), их проверяет тест; `render` ставит их на контекст. Без контекста — тишина.
  */
 
-export type SynthName = 'click' | 'boom' | 'coin' | 'star' | 'step' | 'right' | 'wrong' | 'window' | 'fanfare' | 'open' | 'fog' | 'decor';
+export type SynthName = 'key' | 'click' | 'boom' | 'coin' | 'star' | 'step' | 'right' | 'wrong' | 'window' | 'fanfare' | 'open' | 'fog' | 'decor';
 
 /** Один тон: старт `at` и длина `len` в секундах, частота `from` → `to` (Гц), пик `gain` (0…1 до общей громкости). */
 export interface Tone {
@@ -20,6 +20,7 @@ const t = (at: number, len: number, type: Tone['type'], from: number, gain: numb
   to === undefined ? { at, len, type, from, gain } : { at, len, type, from, to, gain };
 
 export const RECIPES: Readonly<Record<SynthName, readonly Tone[]>> = {
+  key: [t(0, 0.024, 'sine', 165, 0.09, 72), t(0, 0.012, 'triangle', 240, 0.04, 120)],
   click: [t(0, 0.04, 'triangle', 1800, 0.12, 900)],
   boom: [t(0, 0.22, 'sine', 140, 0.5, 60), t(0, 0.1, 'triangle', 90, 0.3, 50)],
   coin: [t(0, 0.07, 'square', 988, 0.14), t(0.07, 0.22, 'square', 1319, 0.14)],

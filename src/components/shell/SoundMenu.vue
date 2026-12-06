@@ -8,6 +8,7 @@ import { setSound, soundSettings } from './sound';
 const rows = [
   { key: 'on', label: ru.sound.all },
   { key: 'sfx', label: ru.sound.sfx },
+  { key: 'keyClick', label: ru.sound.keyClick },
   { key: 'music', label: ru.sound.music },
   { key: 'voice', label: ru.sound.voice },
 ] as const;
@@ -61,7 +62,8 @@ function volume(e: Event): void {
   z-index: 40;
   top: 36px;
   right: 0;
-  width: 230px;
+  min-width: 230px;
+  width: max-content;
   box-sizing: border-box;
   padding: 12px;
   display: grid;

@@ -201,7 +201,7 @@ useTourKeys({
 .kicks { position: absolute; inset: 0; overflow: hidden; }
 .bg { position: absolute; inset: 0; background: linear-gradient(rgb(21 20 58 / 0.6) 0, rgb(21 20 58 / 0.6) 42px, rgb(21 20 58 / 0.4) 110px), url('/art/school/class.webp') center / cover no-repeat; }
 /* лист по центру, как у итога тура (Э3.17): номера над ним, под ним — «Ответить», «+1 к Знатоку» и «Дальше» (пропуск) */
-.sheet { position: absolute; left: 159px; top: 100px; width: 820px; max-height: 420px; display: flex; flex-direction: column; overflow-y: auto; padding: 14px 24px 16px; }
+.sheet { position: absolute; left: calc(var(--stage-inset, 0px) + 159px); top: 100px; width: 820px; max-height: 420px; display: flex; flex-direction: column; overflow-y: auto; padding: 14px 24px 16px; }
 .zad { margin-top: 10px; font-size: 13px; font-weight: 800; }
 .kind { color: #6b6b76; font-size: 14px; }
 .warn { color: var(--paper-wrong); font-weight: 700; }

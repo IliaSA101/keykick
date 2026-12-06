@@ -6,7 +6,7 @@
  * итог — `finishMini` (рекорд — победы подряд, монет нет). Esc — на Базу: матч не засчитан, попытка дня цела (036-Р5). Enter — «Играть» и «Ещё раз».
  */
 import { computed, inject, onMounted, onUnmounted, ref, shallowRef } from 'vue';
-import { clubOf, isRecord, lessonLetters } from '../../app/base/play';
+import { clubOf, isRecord, lessonLetters, wornOf } from '../../app/base/play';
 import { clockAt, finishMini, freezeClock, freshClock, lineupOf, matchLeft, matchLength, miniChar, miniEvent, miniRanks, miniResult, pauseOf, scoreMini, startMatch, tacticFlash, tacticKey, tacticsOf, type MiniEvent, type MiniStand } from '../../app/base/mini';
 import { fill, rivalName } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
@@ -122,6 +122,7 @@ onMounted(() => globalThis.addEventListener('keydown', onPickKey));
 onUnmounted(() => globalThis.removeEventListener('keydown', onPickKey));
 
 const club = computed(() => clubOf(sections.value));
+const worn = computed(() => wornOf(sections.value));
 const size = computed(() => teamSize(props.lesson));
 /** Превью старта: состав «как будет» — тот же, что получит матч по зерну `nextSeed` (буквы перемешаны, не первые по списку), мяч у первого. */
 const team = computed(() => game.value?.team ?? lineupOf(letters.value, props.lesson, run.nextSeed.value));
@@ -131,8 +132,8 @@ const stadium = computed(() => (input.value ? stadiumView(input.value) : null));
 const built = computed(() => stadium.value?.built ?? 0);
 const gold = computed(() => stadium.value?.golds.includes(1) ?? false);
 const rival = computed(() => rivalOf(props.lesson));
-const rivalColor = computed(() => rivalBodyOf(rival.value, club.value.kit));
-const ink = computed(() => shirtInk({ pattern: 'plain', body: club.value.kit.body, sleeves: club.value.kit.body, trim: club.value.kit.body }).fill);
+const rivalColor = computed(() => rivalBodyOf(rival.value, worn.value.kit));
+const ink = computed(() => shirtInk({ pattern: 'plain', body: worn.value.kit.body, sleeves: worn.value.kit.body, trim: worn.value.kit.body }).fill);
 /** Идёт матч — размер из состава матча, иначе по уроку (на старте и итоге они совпадают). */
 const sizeNow = computed(() => game.value?.team.length ?? size.value);
 const sizeText = computed(() => `${sizeNow.value}×${sizeNow.value}`);
@@ -168,7 +169,7 @@ const streakNow = computed(() => end.value?.score ?? 0);
       :selected="selected"
       :built="built"
       :gold="gold"
-      :ours="club.kit.body"
+      :ours="worn.kit.body"
       :rival="rivalColor"
       @select="picked = $event"
       @go="goMatch"
@@ -186,7 +187,7 @@ const streakNow = computed(() => end.value?.score ?? 0);
           :team="team"
           :holder="0"
           :zone="false"
-          :ours="club.kit.body"
+          :ours="worn.kit.body"
           :ink="ink"
           :rival="rivalColor"
         />
@@ -246,7 +247,7 @@ const streakNow = computed(() => end.value?.score ?? 0);
           :holder="holder"
           :zone="atGoal"
           :prepared="game.prepared"
-          :ours="club.kit.body"
+          :ours="worn.kit.body"
           :ink="ink"
           :rival="rivalColor"
         />
@@ -264,7 +265,7 @@ const streakNow = computed(() => end.value?.score ?? 0);
       >
         <span class="time">{{ fill(t.time, { time: matchLeft(game, now) }) }}</span>
         <MiniScore
-          :ours="club.kit.body"
+          :ours="worn.kit.body"
           :us="club.name"
           :rival="rivalColor"
           :them="foeName"
@@ -309,7 +310,7 @@ const streakNow = computed(() => end.value?.score ?? 0);
       <h2>{{ resultTitle }}</h2>
       <MiniScore
         big
-        :ours="club.kit.body"
+        :ours="worn.kit.body"
         :us="club.name"
         :rival="rivalColor"
         :them="foeName"
@@ -347,7 +348,7 @@ const streakNow = computed(() => end.value?.score ?? 0);
 <style scoped>
 /* числа — базовые px сцены 1024×640, как кадры Э4.21–25: поле 800×476 слева, панель 289 справа (на 1024 — 262); 100% в --pw — ширина ряда (сцена минус поля 2 × 16 или 2 × 12) */
 .mini { position: absolute; inset: 0; overflow: hidden; --pw: clamp(262px, calc(262px + (100% - 1000px) * 0.2552), 289px); }
-.row { position: absolute; left: 16px; right: 16px; top: 98px; display: grid; gap: 16px; align-items: stretch; }
+.row { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); right: calc(var(--stage-inset, 0px) + 16px); top: 98px; display: grid; gap: 16px; align-items: stretch; }
 .row.play { grid-template-columns: 1fr var(--pw); }
 .row.start { grid-template-columns: 524px 1fr; height: 476px; }
 .field { position: relative; aspect-ratio: 800 / 476; overflow: hidden; border-radius: 18px; background: #1f2242; box-shadow: inset 0 0 0 1.5px var(--border), 0 10px 22px rgb(0 0 0 / 0.35); }

@@ -309,12 +309,12 @@ useTourKeys({
 <style scoped>
 .tour { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; }
 .bg { position: absolute; inset: 0; background: linear-gradient(rgb(21 20 58 / 0.6) 0, rgb(21 20 58 / 0.6) 42px, rgb(21 20 58 / 0.4) 110px), url('/art/school/class.webp') center / cover no-repeat; }
-.none { position: absolute; left: 16px; top: 120px; }
+.none { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); top: 120px; }
 /* лист: пока решают — слева с колонкой справа (Э3.39–42), после неверного — по центру, номера и пороги над ним (Э3.19) */
 .sheet { display: flex; flex-direction: column; overflow-y: auto; padding: 14px 24px 16px; }
 /* колонка справа — 340 px на 1920 (ширина сцены 1138), 270 на 1024 (Э3.39/Э3.40): лист занимает остаток, ничто не выходит за край */
-.sheet.left { left: 16px; top: 96px; width: calc(100% - 386px); height: 472px; }
-.sheet.mid { left: 159px; top: 100px; width: 820px; height: 472px; }
+.sheet.left { left: calc(var(--stage-inset, 0px) + 16px); top: 96px; width: calc(var(--stage-work-w, 100%) - 386px); height: 472px; }
+.sheet.mid { left: calc(var(--stage-inset, 0px) + 159px); top: 100px; width: 820px; height: 472px; }
 .sheet.mid:has(.card-trainer) { height: auto; align-self: flex-start; }
 .strip { display: flex; align-items: center; justify-content: space-between; }
 .ans { margin-top: auto; padding-top: 14px; }
@@ -324,9 +324,9 @@ useTourKeys({
 .kind { color: #6b6b76; font-size: 14px; }
 .warn { color: var(--paper-wrong); font-weight: 700; }
 .miss { padding: 10px 14px; border-radius: 8px; background: #fdeaea; color: var(--paper-wrong); font-weight: 800; }
-.col { position: absolute; right: 16px; top: 96px; width: 340px; height: 520px; box-sizing: border-box; display: flex; flex-direction: column; }
+.col { position: absolute; right: calc(var(--stage-inset, 0px) + 16px); top: 96px; width: 340px; height: 520px; box-sizing: border-box; display: flex; flex-direction: column; }
 @container (max-width: 1100px) {
-  .sheet.left { width: calc(100% - 316px); }
+  .sheet.left { width: calc(var(--stage-work-w, 100%) - 316px); }
   .col { width: 270px; }
 }
 .col h2 { margin: 0 0 8px; font-size: 13px; color: var(--text-muted); }

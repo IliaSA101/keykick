@@ -4,7 +4,8 @@
  * Только показ: состояние матча и кнопки приходят от экрана, наружу уходят действия (`act`, `start`, `second` …).
  * Своё состояние — шаг справки; открытие справки сбрасывает его на первый шаг.
  */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import HandsHelpModal from '../../components/keyboard/HandsHelpModal.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitToggle from '../../components/kit/KitToggle.vue';
 import KitModal from '../../components/panel/KitModal.vue';
@@ -41,9 +42,6 @@ const rules = computed(() => {
   const r = props.state.rules;
   return [t.rules.goal, `${r.goalMax + 1}–${r.concedeMin - 1} ${t.rules.save}`, `${r.concedeMin} ${t.rules.concede}`];
 });
-const helpStep = ref<number>(props.initialHelpStep ?? 0);
-const steps = ru.handsHelp.steps;
-const step = computed(() => steps[helpStep.value] ?? steps[0]);
 /** Первый opener живёт всю цепочку окон: промежуточное «Выйти» не должно запомнить body вместо него. */
 const opener = ref<HTMLElement | null>(null);
 watch(() => props.overlay, (o, previous) => {
@@ -51,17 +49,8 @@ watch(() => props.overlay, (o, previous) => {
     const active = globalThis.document.activeElement;
     opener.value = active instanceof HTMLElement ? active : null;
   }
-  if (o === 'help') helpStep.value = props.initialHelpStep ?? 0;
 });
 const focusOnClose = (): HTMLElement | null => (props.overlay === 'none' ? opener.value : null);
-function helpKey(e: KeyboardEvent): void {
-  if (props.overlay !== 'help' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-  e.preventDefault();
-  const delta = e.key === 'ArrowRight' ? 1 : -1;
-  helpStep.value = Math.max(0, Math.min(steps.length - 1, helpStep.value + delta));
-}
-onMounted(() => globalThis.addEventListener('keydown', helpKey));
-onUnmounted(() => globalThis.removeEventListener('keydown', helpKey));
 const placeName = t.quit.place;
 /** «Ещё игра» после игры: первая карточка очереди, кроме сыгранной. */
 const nextId = computed(() => (props.after ? nextAfter(props.plan.cards, props.after.id) : null));
@@ -271,55 +260,13 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
     </template>
   </KitModal>
 
-  <KitModal
+  <HandsHelpModal
     v-if="overlay === 'help'"
-    :title="ru.handsHelp.title"
-    :lead="`${ru.handsHelp.step} ${helpStep + 1} ${ru.handsHelp.of} ${steps.length} · ${ru.handsHelp.matchPause}`"
-    left
-    :width="660"
-    :top="90"
+    :initial-step="initialHelpStep"
+    :layout="state.layout"
     :focus-on-close="focusOnClose"
     @close="emit('act', 'esc')"
-  >
-    <div class="bars">
-      <i
-        v-for="i in steps.length"
-        :key="i"
-        :class="{ on: i <= helpStep + 1 }"
-      />
-    </div>
-    <p class="stitle">
-      {{ step.title }}
-    </p>
-    <p class="stext">
-      {{ step.text }}
-    </p>
-    <template #buttons>
-      <KeyButton
-        quiet
-        :disabled="helpStep === 0"
-        @click="helpStep--"
-      >
-        {{ ru.handsHelp.back }}
-      </KeyButton>
-      <span class="muted">{{ ru.handsHelp.keys }}</span>
-      <KeyButton
-        v-if="helpStep < steps.length - 1"
-        primary
-        sub="→"
-        @click="helpStep++"
-      >
-        {{ ru.handsHelp.next }}
-      </KeyButton>
-      <KeyButton
-        v-else
-        primary
-        @click="emit('act', 'esc')"
-      >
-        {{ ru.handsHelp.done }}
-      </KeyButton>
-    </template>
-  </KitModal>
+  />
 </template>
 
 <style scoped>
@@ -347,9 +294,4 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
 .dot.goal { background: var(--zone-middle); }
 .dot.save { background: var(--zone-index); }
 .dot.conceded { background: var(--error); }
-.bars { display: flex; gap: 6px; }
-.bars i { display: block; flex: 1; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.2); }
-.bars i.on { background: #fff; }
-.stitle { font-size: 21px; font-weight: 800; }
-.stext { font-size: 17px; line-height: 1.45; }
 </style>

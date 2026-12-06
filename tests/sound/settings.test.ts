@@ -46,6 +46,14 @@ describe('sound: настройки устройства', () => {
     expect(soundFrom(undefined)).toEqual(DEFAULT_SOUND);
   });
 
+  it('Ц2.3b: щелчок клавиш выключен по умолчанию и читается из device.sound', () => {
+    // Ловит: синтетический щелчок клавиш включён по умолчанию или не сохраняется/не читается из device.sound.
+    expect(DEFAULT_SOUND.keyClick).toBe(false);
+    expect(soundFrom({}).keyClick).toBe(false);
+    expect(soundFrom({ keyClick: true }).keyClick).toBe(true);
+    expect(soundFrom({ keyClick: 'да' }).keyClick).toBe(false);
+  });
+
   it('кривой device.sound не роняет игру: негодное поле — по умолчанию, годное остаётся', () => {
     // Ловит: кривой `device.sound` роняет игру (строка вместо объекта, NaN, число в булевом поле, голденовый music: 0.5).
     for (const bad of [null, 'x', 7, [], [1], { on: 'нет', vol: NaN, music: 0.5 }]) expect(soundFrom(bad)).toEqual(DEFAULT_SOUND);
@@ -118,7 +126,7 @@ describe('sound: синтез', () => {
 
   it('каждый звук — свой непустой рецепт с положительными частотами и длинами', () => {
     // Ловит: звук из ТЗ-11.22/11.24 пропал или рецепт с нулевой частотой / длиной (тишина или исключение Web Audio).
-    expect(names).toEqual(expect.arrayContaining(['click', 'boom', 'coin', 'star', 'window', 'fanfare', 'open', 'fog', 'decor', 'step', 'right', 'wrong']));
+    expect(names).toEqual(expect.arrayContaining(['key', 'click', 'boom', 'coin', 'star', 'window', 'fanfare', 'open', 'fog', 'decor', 'step', 'right', 'wrong']));
     for (const n of names) {
       expect(RECIPES[n].length).toBeGreaterThan(0);
       for (const tone of RECIPES[n]) expect([tone.from, tone.to ?? 1, tone.len, tone.gain].every((x) => x > 0)).toBe(true);
@@ -137,27 +145,56 @@ describe('sound: синтез', () => {
     expect(z.calls.osc).toBe(0);
   });
 
+  it('Ц2.3b: рецепт key — мягкий низкий щелчок без высокочастотного писка ≥ 1000 Гц', () => {
+    // Ловит: возврат резкого электронного писка (1800 Гц) на обычное нажатие клавиши.
+    for (const tone of RECIPES.key) {
+      expect(tone.from).toBeLessThan(1000);
+      expect(tone.to ?? tone.from).toBeLessThan(1000);
+    }
+  });
+
   it('играет только при on и sfx; «без звука» — ни одного тона и контекст не создаётся', () => {
     // Ловит: при `on=false` (или выключенных звуках) всё же звучит синтез или создаётся AudioContext.
     const s = spyCtx();
     let made = 0;
-    let cfg = { ...DEFAULT_SOUND, on: false };
+    let cfg = { ...DEFAULT_SOUND, keyClick: true, on: false };
     const play = createPlayer(() => cfg, () => (made++, s.ctx));
-    play('click');
+    play('key');
     expect([s.calls.osc, made]).toEqual([0, 0]);
-    cfg = { ...DEFAULT_SOUND, sfx: false };
-    play('click');
+    cfg = { ...DEFAULT_SOUND, keyClick: true, sfx: false };
+    play('key');
     expect(s.calls.osc).toBe(0);
-    cfg = { ...DEFAULT_SOUND };
+    cfg = { ...DEFAULT_SOUND, keyClick: true };
+    play('key');
+    play('boom');
+    expect(s.calls.osc).toBe(RECIPES.key.length + RECIPES.boom.length);
+    expect(made).toBe(1);
+  });
+
+  it('Ц2.3b: createPlayer глушит key при keyClick=false, но играет запасной сейв (click) и игровые звуки; при keyClick=true key зависит от sfx', () => {
+    // Ловит: key звучит при выключенном keyClick, либо keyClick=false глушит запасной сейв (click) или игровые SFX (boom/coin), либо key звучит при sfx=false.
+    const s = spyCtx();
+    let made = 0;
+    let cfg = { ...DEFAULT_SOUND, sfx: true, keyClick: false };
+    const play = createPlayer(() => cfg, () => (made++, s.ctx));
+    play('key');
+    expect([s.calls.osc, made]).toEqual([0, 0]);
     play('click');
     play('boom');
-    expect(s.calls.osc).toBe(RECIPES.click.length + RECIPES.boom.length);
-    expect(made).toBe(1);
+    play('coin');
+    const afterGameSfx = RECIPES.click.length + RECIPES.boom.length + RECIPES.coin.length;
+    expect([s.calls.osc, made]).toEqual([afterGameSfx, 1]);
+    cfg = { ...DEFAULT_SOUND, sfx: true, keyClick: true };
+    play('key');
+    expect(s.calls.osc).toBe(afterGameSfx + RECIPES.key.length);
+    cfg = { ...DEFAULT_SOUND, sfx: false, keyClick: true };
+    play('key');
+    expect(s.calls.osc).toBe(afterGameSfx + RECIPES.key.length);
   });
 
   it('нет AudioContext или он бросает — тихо, без исключения', () => {
     // Ловит: в браузере без Web Audio (или после сбоя) первый звук роняет матч.
-    expect(() => createPlayer(() => DEFAULT_SOUND, () => undefined)('click')).not.toThrow();
+    expect(() => createPlayer(() => DEFAULT_SOUND, () => undefined)('boom')).not.toThrow();
     const boom = createPlayer(() => DEFAULT_SOUND, () => {
       throw new Error('нет');
     });
@@ -169,13 +206,19 @@ describe('sound: синтез', () => {
 });
 
 describe('sound: файлы и события матча (071 Т13)', () => {
-  it('К1 071 Т13: верная клавиша — щелчок, ошибка — «бум», гол — файл с запасным синтезом', () => {
-    // Ловит: события `key` и `miss` остаются тихими; для голого списка файлов пропадает запасной синтез.
+  it('К1 071 Т13: верная клавиша — щелчок key, ошибка — «бум», гол и сейв — файлы с запасным синтезом', () => {
+    // Ловит: события `key` и `miss` остаются тихими; сейв теряет запасной `click` или делит синт с `key`.
     expect(matchCues([
       { kind: 'sound', sound: 'key' },
       { kind: 'sound', sound: 'miss' },
       { kind: 'sound', sound: 'goal' },
-    ])).toEqual([{ synth: 'click' }, { synth: 'boom' }, { file: 'goal.mp3', fallback: 'fanfare' }]);
+      { kind: 'sound', sound: 'save' },
+    ])).toEqual([
+      { synth: 'key' },
+      { synth: 'boom' },
+      { file: 'goal.mp3', fallback: 'fanfare' },
+      { file: 'kick.mp3', fallback: 'click' },
+    ]);
     expect(matchCues([{ kind: 'goal', side: 'me', phase: 'half1', index: 0 }])).toEqual([]);
   });
 

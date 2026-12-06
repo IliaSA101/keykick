@@ -107,6 +107,76 @@ export function columnWidth(texts: readonly string[], min: number, max: number, 
   return Math.min(max, Math.max(min, Math.ceil(longest * 9.5) + pad));
 }
 
+/** Порог сдвига указателя (px), после которого нажатие в соединялке становится перетаскиванием, а не кликом. */
+export const MATCH_DRAG_THRESHOLD = 5;
+
+/** Превысил ли сдвиг указателя порог перетаскивания (`> threshold` px). */
+export const dragExceeded = (dx: number, dy: number, threshold = MATCH_DRAG_THRESHOLD): boolean =>
+  dx * dx + dy * dy > threshold * threshold;
+
+/** Перевод координат события указателя в локальные координаты SVG (устойчиво к CSS `zoom` на `StageScale`). */
+export function clientToLocal(
+  clientX: number,
+  clientY: number,
+  rect: { left: number; top: number; width: number; height: number },
+  viewW: number,
+  viewH: number,
+): { x: number; y: number } {
+  if (rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
+  return {
+    x: ((clientX - rect.left) * viewW) / rect.width,
+    y: ((clientY - rect.top) * viewH) / rect.height,
+  };
+}
+
+/** Номер строки столбца соединялки под точкой `(x, y)` с небольшим запасом на кружок; вне столбца — `null`. */
+export function hitMatchRow(
+  x: number,
+  y: number,
+  colX: number,
+  colW: number,
+  count: number,
+  rowH: number,
+  pillH: number,
+  padX = 14,
+): number | null {
+  if (count <= 0 || x < colX - padX || x > colX + colW + padX) return null;
+  if (y < -4 || y > (count - 1) * rowH + pillH + 4) return null;
+  const idx = Math.round((y - pillH / 2) / rowH);
+  if (idx < 0 || idx >= count) return null;
+  return Math.abs(y - (idx * rowH + pillH / 2)) <= rowH / 2 ? idx : null;
+}
+
+/** Попала ли точка сброса обратно на свой исходный столбец (отмена перетаскивания без разрыва связи). */
+export function isOverSourceCol(side: 'l' | 'r', lx: number, leftW: number, rightX: number, pad = 8): boolean {
+  return side === 'l' ? lx <= leftW + pad : lx >= rightX - pad;
+}
+
+/** Итог сброса линии соединялки: при попадании в цель — связать пару, при отмене над своим столбцом — null, при сбросе в пустоту — разорвать прежнюю связь (если была). */
+export function dropMatch(
+  links: readonly (number | null)[],
+  side: 'l' | 'r',
+  from: number,
+  target: number | null,
+  cancelled = false,
+): (number | null)[] | null {
+  if (cancelled) return null;
+  if (side === 'l') {
+    if (target !== null) return linkMatch(links, from, target);
+    return links[from] !== null && links[from] !== undefined ? unlinkMatch(links, from) : null;
+  }
+  if (target !== null) return linkMatch(links, target, from);
+  const prevL = links.indexOf(from);
+  return prevL >= 0 ? unlinkMatch(links, prevL) : null;
+}
+
+/** Плавная живая кривая перетаскиваемой линии соединялки от `(x0, y0)` к `(x1, y1)`. */
+export function dragPath(x0: number, y0: number, x1: number, y1: number): string {
+  const dir = x1 >= x0 ? 1 : -1;
+  const dx = Math.max(24, Math.abs(x1 - x0) * 0.45) * dir;
+  return `M${x0} ${y0} C${x0 + dx} ${y0} ${x1 - dx} ${y1} ${x1} ${y1}`;
+}
+
 /** Меню списка (Э3.34): открыто ли и какая строка подсвечена. */
 export interface MenuState {
   open: boolean;

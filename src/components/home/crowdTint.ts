@@ -1,15 +1,18 @@
 /**
- * Перекрашенные картинки Дома (065 Т7в, Р80; 071 Т10): картинка → canvas → байты → чистая перекраска движка → адрес картинки в памяти.
- * Одна перекраска на пару «способ, файл»: люди — `recolorCrowd` по оттенку формы, убранство — `repaintDecor` по виду убранства.
+ * Перекрашенные картинки Дома и игроков (065 Т7в, Р80; 071 Т10; 06.12): картинка → canvas → байты → чистая перекраска движка → адрес картинки в памяти.
+ * Одна перекраска на пару «способ, файл»: болельщики — `recolorCrowd`, команда/игроки/Саша — `recolorSprite`, убранство — `repaintDecor`.
  * Без печи и новых файлов в `public/art`.
  */
-import { recolorCrowd } from '../../engine/club/crowd';
+import { computed, ref, watch } from 'vue';
+import { kitTint, recolorCrowd, recolorSprite, tintKey, type SpriteSource, type SpriteTint } from '../../engine/club/crowd';
 import { lookKey, repaintDecor, type DecorLook } from '../../engine/club/decor';
+import type { ClubKit } from '../../engine/club/section';
 
 const cache = new Map<string, Promise<string>>();
 
 /** Адрес перекрашенной картинки; `key` — способ перекраски (для кэша); не вышло (нет canvas, картинка не загрузилась) — исходный адрес. */
 export function repaintedSprite(src: string, key: string, paint: (data: Uint8ClampedArray) => void): Promise<string> {
+  if (typeof Image === 'undefined' || typeof document === 'undefined') return Promise.resolve(src);
   const id = `${key}|${src}`;
   let p = cache.get(id);
   if (!p) {
@@ -35,8 +38,55 @@ export function repaintedSprite(src: string, key: string, paint: (data: Uint8Cla
   return p;
 }
 
-/** Болельщик, команда, щит: оттенок формы. */
+/** Болельщик, щит: оттенок формы клуба. */
 export const tintedSprite = (src: string, hue: number): Promise<string> => repaintedSprite(src, `h${hue}`, (d) => recolorCrowd(d, hue));
 
 /** Убранство: зелёное → оттенок клуба, золото → серебро у синего семейства. */
 export const decorSprite = (src: string, look: DecorLook): Promise<string> => repaintedSprite(src, `d${lookKey(look)}`, (d) => repaintDecor(d, look));
+
+const byTint = (src: string, source: SpriteSource, tint: SpriteTint): Promise<string> =>
+  repaintedSprite(src, `${source[0]}${tintKey(tint)}`, (d) => recolorSprite(d, source, tint));
+
+/** Команда на газоне Дома (`team-k*`, `team-p*`, синий исходник) → надетая форма `wornLook.kit`. */
+export function teamSprite(src: string, kit: ClubKit | null | undefined): Promise<string> {
+  const t = kitTint(kit, 'blue');
+  return t === null ? Promise.resolve(src) : byTint(src, 'blue', t);
+}
+
+/** Фигуры игроков (`albumPlayer01..08`) и позы Саши (`baseSasha*`, зелёный исходник) → надетая форма `wornLook.kit`. */
+export function greenKitSprite(src: string, kit: ClubKit | null | undefined): Promise<string> {
+  const t = kitTint(kit, 'green');
+  return t === null ? Promise.resolve(src) : byTint(src, 'green', t);
+}
+
+/**
+ * Реактивная перекраска набора спрайтов (зелёный или синий исходник) в `kit`:
+ * возвращает `src → готовый URL` (пока перекрашивается — исходный адрес, без дублирования `watch` + `ref` по экранам).
+ */
+export function useKitSprites(
+  sources: () => readonly string[],
+  kit: () => ClubKit | null | undefined,
+  source: SpriteSource = 'green',
+): (src: string) => string {
+  const map = ref<Record<string, string>>({});
+  const tint = computed(() => kitTint(kit(), source));
+  const prefix = source[0]!;
+  watch(() => [sources(), tint.value] as const, ([list, t]) => {
+    if (t === null) return;
+    const k = `${prefix}${tintKey(t)}`;
+    const paint = source === 'blue' ? teamSprite : greenKitSprite;
+    const current = kit();
+    for (const src of new Set(list)) {
+      const id = `${k}|${src}`;
+      if (map.value[id] !== undefined) continue;
+      void paint(src, current).then((url) => {
+        map.value = { ...map.value, [id]: url };
+      });
+    }
+  }, { immediate: true });
+  return (src: string): string => {
+    const t = tint.value;
+    if (t === null) return src;
+    return map.value[`${prefix}${tintKey(t)}|${src}`] ?? src;
+  };
+}

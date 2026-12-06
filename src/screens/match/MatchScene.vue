@@ -58,6 +58,8 @@ const props = defineProps<{
   lift?: number;
   /** Без табло «Матч окончен · 3:1» — полоса «Итог дня» (Э6.36/.37). */
   noBoard?: boolean;
+  /** Скрыть фоновую клавиатуру и чип справки под открытым окном «Как держать руки» (072 Т25, Ц2.5). */
+  hideKeyboard?: boolean;
 }>();
 defineEmits<{ help: [] }>();
 
@@ -68,8 +70,8 @@ const shirtW = computed(() => (big.value ? 100 : 84));
 const BG_W = 1900;
 const BG_H = Math.round(BG_W * (1536 / 2752));
 const bg = computed(() => ({ left: `${Math.round((props.width - BG_W) / 2)}px`, top: `${Math.round(324 - 0.575 * BG_H) - (props.lift ?? 0)}px`, width: `${BG_W}px`, height: `${BG_H}px`, backgroundImage: `url('${artUrl(props.night === true ? 'matchBgFinal' : 'matchBgB')}')` }));
-const sideW = computed(() => `calc(50% - 380px)`);
-const cells = (text: string): { ch: string; sp: boolean }[] => [...text.toUpperCase()].map((ch) => ({ ch, sp: ch === ' ' }));
+const sideW = computed(() => `calc(var(--stage-work-w, 100%) / 2 - 380px)`);
+const cells = (text: string): { ch: string; sp: boolean }[] => [...text].map((ch) => ({ ch, sp: ch === ' ' }));
 const shoutText = computed(() => (props.shout === null ? '' : props.shout === 'save' && props.series !== undefined ? t.shoutSeriesSave : t.shout[props.shout]));
 const reserve = computed(() => t.status.reserve);
 const finger = computed(() => (props.view.target === null ? '' : props.view.target.finger));
@@ -158,7 +160,7 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
 
     <figure
       class="side"
-      :style="{ left: 0, width: sideW }"
+      :style="{ left: 'var(--stage-inset, 0px)', width: sideW }"
     >
       <div class="look">
         <div :style="{ width: `${shirtW}px` }">
@@ -201,7 +203,7 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
     </figure>
     <figure
       class="side"
-      :style="{ right: 0, width: sideW }"
+      :style="{ right: 'var(--stage-inset, 0px)', width: sideW }"
     >
       <div class="look">
         <div :style="{ width: `${shirtW}px` }">
@@ -378,10 +380,12 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
 
     <div
       v-if="layout"
+      v-show="!hideKeyboard"
       class="kbback"
     />
     <div
       v-if="layout"
+      v-show="!hideKeyboard"
       class="kb"
     >
       <KeyboardHands
@@ -394,6 +398,7 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
     </div>
     <button
       v-if="layout && !intro"
+      v-show="!hideKeyboard"
       type="button"
       class="chip-help"
       @click="$emit('help')"
@@ -459,5 +464,5 @@ const warm = computed(() => props.view.phase === t.phase.warmup);
 /* клавиатура: 15,18 единиц по ширине (поле вокруг) при 34 px на единицу, как в макете (510 px на 15 единиц); верх — по замеру
    кадра Э1.03 (ряды клавиш в кадре ниже на ≈ 3 px при 1920) */
 .kb { position: absolute; left: 50%; margin-left: -259px; width: 516px; top: 465px; height: 175px; }
-.chip-help { position: absolute; right: 14px; top: 600px; height: 30px; padding: 0 14px; border-radius: 15px; border: 1.5px solid var(--border); background: rgb(21 20 58 / 0.85); font: inherit; font-size: 15px; font-weight: 700; color: var(--text); cursor: pointer; }
+.chip-help { position: absolute; right: calc(var(--stage-inset, 0px) + 14px); top: 600px; height: 30px; padding: 0 14px; border-radius: 15px; border: 1.5px solid var(--border); background: rgb(21 20 58 / 0.85); font: inherit; font-size: 15px; font-weight: 700; color: var(--text); cursor: pointer; }
 </style>

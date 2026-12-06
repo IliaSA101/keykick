@@ -6,6 +6,7 @@
  */
 import { computed, inject, ref, shallowRef } from 'vue';
 import { finishKeepy, keepyChar, keepyInZone, keepyIsRecord, keepyKeys, keepyLeft, keepyLives, keepyOver, keepyProgress, keepyRules, keepyStartKeys, type KeepyStand } from '../../app/base/keepy';
+import { wornOf } from '../../app/base/play';
 import { unitOf, whenText } from '../../app/base/run';
 import { fill } from '../../app/home/texts';
 import KitPanel from '../../components/kit/KitPanel.vue';
@@ -54,7 +55,8 @@ const run = useFunRun({
   },
   record: finishKeepy,
 });
-const { today, phase, end, best, endText, startProps, toBase } = run;
+const { sections, today, phase, end, best, endText, startProps, toBase } = run;
+const worn = computed(() => wornOf(sections.value));
 const pool = computed(() => keepyKeys(props.keys));
 const startKeys = computed(() => keepyStartKeys(pool.value));
 
@@ -82,6 +84,7 @@ const misses = computed(() => game.value?.misses ?? 0);
       :in-zone="phase === 'play' && inZone"
       :zone="phase === 'play'"
       :sign="phase === 'end' && end !== null && keepyIsRecord(end) ? end.score : null"
+      :kit="worn.kit"
     />
     <FunHead
       :name="ru.base.fun.keepy.name"
@@ -163,7 +166,7 @@ const misses = computed(() => game.value?.misses ?? 0);
 <style scoped>
 /* числа — базовые px сцены 1024×640, как кадры Э4.27–29, 45 */
 .keepy { position: absolute; inset: 0; overflow: hidden; }
-.side { position: absolute; left: 16px; top: 96px; bottom: 42px; width: 250px; box-sizing: border-box; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.side { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); top: 96px; bottom: 42px; width: 250px; box-sizing: border-box; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
 .side > .k:first-child { margin-top: 0; }
 h2 { margin: 0 0 4px; font-size: 22px; line-height: 1.2; }
 p { margin: 0; }

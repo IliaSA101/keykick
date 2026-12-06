@@ -2,7 +2,7 @@
 /* ---------- тренер: портрет в углу, реплика по поводу (вариант А, владелец 09.11) ---------- */
 .kb-coach {
   position: absolute;
-  left: 12px;
+  left: calc(var(--stage-inset, 0px) + 12px);
   bottom: 34px;
   z-index: 5;
   display: flex;

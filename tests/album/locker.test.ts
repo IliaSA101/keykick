@@ -2,10 +2,15 @@
  * Бутсы: любая своя пара (071 Т8, ТЗ-3.15, 049-Р13): выбор в разделе `album`, Дом и Раздевалка берут надетую пару из одного места.
  * У каждого теста строка «Ловит:» — какую поломку он видит.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { feetOf, lockerOf, teamOf } from '../../src/app/home/team';
+import { wornOf } from '../../src/app/base/play';
+import { kitOf, prizeOf } from '../../src/engine/album/kit';
 import { bootPairs, lockerWearBoots, wornBoots } from '../../src/engine/album/locker';
+import { KIT_IDS } from '../../src/engine/album/order';
 import { albumDef } from '../../src/engine/album/section';
+import { clubDef, type ClubKit } from '../../src/engine/club/section';
 import { insetOf, sceneInsetOf } from '../../src/components/home/geometry';
 
 const BOUGHT = ['boots-yard', 'boots-box'];
@@ -84,5 +89,38 @@ describe('071-М1.1: широкая сцена Раздевалки и Базы 
     expect(insetOf(1335, BG_W)).toBe(0);
     expect(insetOf(1517, BG_W)).toBeCloseTo((1517 - BG_W) / 2, 6);
     expect(insetOf(BG_W + 0.4, BG_W)).toBe(0); // ошибка округления — не широкая сцена
+  });
+});
+
+describe('Ц2.2: клик по «Назад · Esc» и монетам в PlayersView (п. 3а)', () => {
+  it('К13 Ловит: .players перекрывает ScreenHead (.kb-head на 46..86 px) или сдвинул лестницу/карточки', () => {
+    const playersVue = readFileSync(new URL('../../src/screens/album/PlayersView.vue', import.meta.url), 'utf8');
+    const lockerVue = readFileSync(new URL('../../src/screens/album/LockerScreen.vue', import.meta.url), 'utf8');
+    // .players начинается с top: 96px (шапка .kb-head занимает 46..86px), внутренние координаты сдвинуты ровно на -96px
+    expect(playersVue).toMatch(/\.players\s*\{[^}]*top:\s*96px;/);
+    expect(playersVue).not.toMatch(/\.players\s*\{[^}]*inset:\s*0/);
+    expect(playersVue).toMatch(/\.lad\s*\{[^}]*top:\s*8px;/);
+    expect(playersVue).toMatch(/\.pad\s*\{[^}]*top:\s*66px;/);
+    // в режиме players чип шапки вызывает onChip → leavePlayers, а PlayersView получает надетую форму worn.kit
+    expect(lockerVue).toMatch(/<ScreenHead[\s\S]*?@chip="onChip"/);
+    expect(lockerVue).toMatch(/if\s*\(mode\.value\s*===\s*'players'\)\s*leavePlayers\(\)/);
+    expect(lockerVue).toMatch(/<PlayersView[\s\S]*?:kit="worn\.kit"/);
+  });
+});
+
+describe('Ц2.2: wornOf — надетая форма из разделов сеанса', () => {
+  const clubKit: ClubKit = { pattern: 'plain', body: '#2f9a27', sleeves: '#ffffff', trim: '#ffffff' };
+  const makeSections = (worn: string | null) => ({
+    club: { data: { ...clubDef.empty(), kit: clubKit } },
+    album: { data: { ...albumDef.empty(), worn } },
+  });
+
+  it('К13 Ловит: wornOf игнорирует album.worn (призовая или альбомная форма) или не возвращает club.kit при пустом worn', () => {
+    const prizeKit = prizeOf('p-turq')!.kit!;
+    expect(wornOf(makeSections('p-turq')).kit).toEqual(prizeKit);
+    const albumId = KIT_IDS[0]!;
+    expect(wornOf(makeSections(albumId)).kit).toEqual(kitOf(albumId)!.kit);
+    expect(wornOf(makeSections(null)).kit).toEqual(clubKit);
+    expect(wornOf({ club: { data: { ...clubDef.empty(), kit: clubKit } } }).kit).toEqual(clubKit);
   });
 });

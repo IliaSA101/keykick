@@ -5,7 +5,7 @@
  * у красных и бордовых звезды на флагах нет. Чистые функции без DOM: байты картинки приходят снаружи (canvas экрана), поэтому проверяются тестом.
  */
 import cfg from '../../content/decor-repaint.json';
-import { hsv, rgbOf } from './crowd';
+import { hsv, repaintPixels, rgbOf } from './crowd';
 import { hasRed, isBluish } from './paint';
 import type { ClubKit } from './section';
 
@@ -65,25 +65,17 @@ export const lookKey = (look: DecorLook): string => `${look.hue ?? '-'}|${look.m
  * (яркость сохраняется, цвет — холодный серый). Вне диапазонов пиксели не меняются.
  */
 export function repaintDecor(data: Uint8ClampedArray, look: DecorLook): void {
-  for (let i = 0; i < data.length; i += 4) {
-    if ((data[i + 3] ?? 0) === 0) continue;
-    const r = data[i]! / 255;
-    const g = data[i + 1]! / 255;
-    const b = data[i + 2]! / 255;
-    const [h, s, v] = hsv(r, g, b);
-    let to: [number, number, number] | null = null;
-    let w = 0;
+  repaintPixels(data, (r, g, b, h, s, v) => {
     if (look.hue !== null && h >= GREEN_FROM && h <= GREEN_TO) {
-      w = Math.max(0, Math.min(1, ((s * 255 - 50) * 4) / 255));
-      to = rgbOf(look.hue, s * 0.92, Math.min(1, v * 1.05));
-    } else if (look.metal === 'silver' && h >= GOLD_FROM && h <= GOLD_TO && s >= GOLD_MIN_SAT && v >= GOLD_MIN_VAL) {
-      w = Math.min(1, (s - GOLD_MIN_SAT) * 6 + 0.4);
-      const y = 0.299 * r + 0.587 * g + 0.114 * b;
-      to = [y * 0.97, y * 0.99, Math.min(1, y * 1.05)];
+      const w = Math.max(0, Math.min(1, ((s * 255 - 50) * 4) / 255));
+      const [nr, ng, nb] = rgbOf(look.hue, s * 0.92, Math.min(1, v * 1.05));
+      return [nr, ng, nb, w];
     }
-    if (to === null || w === 0) continue;
-    data[i] = Math.round((r + (to[0] - r) * w) * 255);
-    data[i + 1] = Math.round((g + (to[1] - g) * w) * 255);
-    data[i + 2] = Math.round((b + (to[2] - b) * w) * 255);
-  }
+    if (look.metal === 'silver' && h >= GOLD_FROM && h <= GOLD_TO && s >= GOLD_MIN_SAT && v >= GOLD_MIN_VAL) {
+      const w = Math.min(1, (s - GOLD_MIN_SAT) * 6 + 0.4);
+      const y = 0.299 * r + 0.587 * g + 0.114 * b;
+      return [y * 0.97, y * 0.99, Math.min(1, y * 1.05), w];
+    }
+    return null;
+  });
 }

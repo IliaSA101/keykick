@@ -11,13 +11,17 @@ import type { BackgroundScene } from '../../app/sound/music';
 import { artUrl } from '../../art/assets';
 import { isScreen } from '../../engine/nav';
 import { ru } from '../../i18n/ru';
+import { useStageWidth } from '../home/useStageWidth';
 import PauseButton from './PauseButton.vue';
 import PlayerMenu from './PlayerMenu.vue';
 import SoundButton from './SoundButton.vue';
 import { useBackgroundSound } from './sound';
+import { stageInsetOf } from './stageScale';
 
-const props = withDefaults(defineProps<{ page?: string; match?: boolean; pause?: boolean; firstRun?: boolean; sound?: BackgroundScene | undefined; inset?: number }>(), { page: '', match: false, pause: true, firstRun: false, sound: undefined, inset: 0 });
+const props = withDefaults(defineProps<{ page?: string; match?: boolean; pause?: boolean; firstRun?: boolean; sound?: BackgroundScene | undefined; inset?: number | undefined }>(), { page: '', match: false, pause: true, firstRun: false, sound: undefined, inset: undefined });
 defineEmits<{ pause: [] }>();
+const stageWidth = useStageWidth();
+const effectiveInset = computed(() => (props.inset === undefined ? stageInsetOf(stageWidth.value) : props.inset));
 const soundScene = computed<BackgroundScene>(() => props.sound ?? (props.match ? 'match' : 'menu'));
 useBackgroundSound(soundScene);
 
@@ -35,7 +39,7 @@ function go(e: MouseEvent, id: string): void {
   <header
     class="kb-top"
     :class="{ match }"
-    :style="inset > 0 ? { left: `${inset}px`, right: `${inset}px` } : undefined"
+    :style="effectiveInset > 0 ? { left: `${effectiveInset}px`, right: `${effectiveInset}px` } : undefined"
   >
     <img
       class="logo"

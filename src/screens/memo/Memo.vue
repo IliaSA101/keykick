@@ -7,7 +7,7 @@
 import { computed, inject, shallowRef } from 'vue';
 import { artUrl } from '../../art/assets';
 import { finishMemo, memoChar, memoFound, memoKits, memoLook, memoMismatch, memoPairs, type MemoStand } from '../../app/base/memo';
-import { clubOf, isRecord, lessonLetters } from '../../app/base/play';
+import { clubOf, isRecord, lessonLetters, wornOf } from '../../app/base/play';
 import { unitOf, whenText } from '../../app/base/run';
 import { fill } from '../../app/home/texts';
 import ShirtView from '../../components/club/ShirtView.vue';
@@ -46,6 +46,7 @@ const run = useFunRun({
 });
 const { sections, today, phase, end, best, endText, startProps, toBase } = run;
 const club = computed(() => clubOf(sections.value));
+const worn = computed(() => wornOf(sections.value));
 if (game.value === null) game.value = deal(stand === undefined ? Date.now() % 2147483647 : 0);
 
 const view = computed(() => game.value as MemoState);
@@ -87,7 +88,8 @@ const recordText = computed(() => fill(t.record, { v: best.value === null ? k.no
         <b>{{ club.name }}</b>
         <span class="back">
           <ShirtView
-            :kit="club.kit"
+            :kit="worn.kit"
+            :deco="worn.deco"
             :back="{ name: club.backName, number: club.backNumber }"
             :label="club.name"
             crop
@@ -229,7 +231,7 @@ const recordText = computed(() => fill(t.record, { v: best.value === null ? k.no
 .memo { position: absolute; inset: 0; overflow: hidden; background: #1a1f2a center bottom / auto 125% no-repeat; }
 .shade { position: absolute; inset: 0; background: linear-gradient(rgb(12 12 32 / 0.65), rgb(12 12 32 / 0.65)), linear-gradient(rgb(21 20 58 / 0.94) 0 80%, rgb(21 20 58 / 0)) top / 100% 86px no-repeat; }
 .you, .board, .side, .over { position: absolute; top: 96px; bottom: 42px; box-sizing: border-box; opacity: 0.95; }
-.you { left: 16px; width: 150px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; overflow: hidden; }
+.you { left: calc(var(--stage-inset, 0px) + 16px); width: 150px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; overflow: hidden; }
 .you > b { font-size: 16px; }
 .back { display: block; width: 113px; margin-top: 2px; }
 .mini .ms { width: 39px; }
@@ -238,7 +240,7 @@ const recordText = computed(() => fill(t.record, { v: best.value === null ? k.no
 .m { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .ms { display: block; width: 48px; }
 small { font-size: 11px; color: var(--text-muted); }
-.board { left: 180px; right: 244px; padding: 14px; container: memo-board / inline-size; }
+.board { left: calc(var(--stage-inset, 0px) + 180px); right: calc(var(--stage-inset, 0px) + 244px); padding: 14px; container: memo-board / inline-size; }
 .grid { display: grid; grid-template-rows: 1fr 1fr; gap: 12px; height: 100%; }
 .mc { position: relative; min-height: 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .mc.down { justify-content: flex-end; padding-bottom: 26px; background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.07) 0 9px, transparent 9px 18px), linear-gradient(160deg, #2c7a45, #1b5a31); box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 8px rgb(255 255 255 / 0.18), 0 4px 0 #0f3a1e; }
@@ -251,7 +253,7 @@ small { font-size: 11px; color: var(--text-muted); }
 .sh { display: block; width: 76px; }
 @container memo-board (min-width: 660px) { .sh { width: 109px; } }
 .nm { font-size: 13px; font-weight: 700; }
-.side { right: 16px; width: 214px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.side { right: calc(var(--stage-inset, 0px) + 16px); width: 214px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 h2 { margin: 0; font-size: 20px; font-weight: 800; }
 p { margin: 0; }
 .lead { font-size: 14px; line-height: 1.3; }

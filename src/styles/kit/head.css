@@ -2,8 +2,8 @@
 /* ---------- строка экрана под шапкой: название · город, звёзды, монеты, ярлыки ---------- */
 .kb-head {
   position: absolute;
-  left: 16px;
-  right: 16px;
+  left: calc(var(--stage-inset, 0px) + 16px);
+  right: calc(var(--stage-inset, 0px) + 16px);
   top: 46px;
   height: 40px;
   display: flex;

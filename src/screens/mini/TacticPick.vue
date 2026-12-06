@@ -90,7 +90,7 @@ const say = (): string => t.items[props.selected as keyof typeof t.items]?.say ?
 
 <style scoped>
 /* числа — базовые px сцены 1024×640, как кадры Э4.50, 51 */
-.pick { position: absolute; left: 16px; right: 16px; top: 104px; box-sizing: border-box; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+.pick { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); right: calc(var(--stage-inset, 0px) + 16px); top: 104px; box-sizing: border-box; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
 h2 { margin: 0; font-size: 24px; line-height: 1.15; }
 .sub { margin: -4px 0 0; font-size: 14px; color: var(--text-muted); }
 .cards { display: flex; gap: 12px; }

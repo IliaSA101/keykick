@@ -7,6 +7,7 @@ export const sound = {
   pauseOff: 'Звук выключен',
   all: 'Весь звук',
   sfx: 'Звуки игры',
+  keyClick: 'Щелчок клавиш',
   music: 'Музыка',
   voice: 'Голос',
   volume: 'Громкость',

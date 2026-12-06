@@ -183,7 +183,7 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 <style scoped>
 /* числа — единицы макета Э2К (collection-e.css: .ce-shop, .ce-dreamp, .ce-shopg) */
 .shop { position: absolute; inset: 0; overflow: hidden; }
-.layout { position: absolute; left: 16px; right: 16px; top: 96px; bottom: 28px; z-index: 4; display: flex; gap: 12px; }
+.layout { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); right: calc(var(--stage-inset, 0px) + 16px); top: 96px; bottom: 28px; z-index: 4; display: flex; gap: 12px; }
 .dreamp { flex: 0 0 250px; display: flex; flex-direction: column; gap: 3px; box-sizing: border-box; position: relative; }
 .layout.narrow .dreamp { flex-basis: 226px; }
 .gridp { flex: 1; padding: 10px; box-sizing: border-box; position: relative; }

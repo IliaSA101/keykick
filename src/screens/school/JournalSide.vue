@@ -83,7 +83,7 @@ const knowerSub = computed(() => (props.view.expert.done ? fill(t.knower.doneSub
 
 <style scoped>
 /* числа — базовые px сцены, как кадры Э3.09–Э3.14 (на узкой сцене 1024 — панель 316 и щит 150, как Э3.10) */
-.side { position: absolute; left: 16px; top: 96px; width: 372px; height: 452px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.side { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); top: 96px; width: 372px; height: 452px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
 .narrow .side { width: 316px; }
 .emb { font-size: 20px; font-weight: 800; }
 .emb small { font-size: 14px; color: var(--text-muted); font-weight: 700; }

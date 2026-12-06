@@ -404,6 +404,7 @@ const matchSound = computed(() => matchSoundScene({
         :lit="started ? [] : litCodes(newKeys, state.keymap, state.layout)"
         :ball="shown.shout === null && !flow"
         :intro="!started"
+        :hide-keyboard="overlay === 'help'"
         @help="act('help')"
       />
       <ShellHeader

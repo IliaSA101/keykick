@@ -5,10 +5,13 @@
 import yard from '../../content/home-yard.json';
 import { STAGE_H } from '../../engine/home';
 import type { Piece } from '../../app/home/scene';
+import { stageInsetOf } from '../shell/stageScale';
 
 export const K = STAGE_H / 1072;
 /** Сдвиг картинки по ширине сцены: она по центру. */
 export const offOf = (W: number): number => (W - 1920 * K) / 2;
+/** Сдвиг сцены 1920×1072 внутри `.stagebox` с боковым отступом `stageInsetOf(W)` (без двойного сдвига). */
+export const sceneLeftOf = (W: number): number => offOf(W) - stageInsetOf(W);
 /** Видимый край основной картинки на широкой сцене; при обычном cover по высоте — без отступа. */
 export const sceneInsetOf = (W: number): number => Math.max(0, offOf(W));
 /** Боковая полоса картинки шириной `imgW` (базовые px) на сцене шириной `W`: меньше полпикселя — 0 (ошибка округления на 1920×1080 не включает размытие). */

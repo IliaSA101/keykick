@@ -11,17 +11,19 @@ import { artUrl, type ArtKey } from '../../../art/assets';
 import { useCoach } from '../../../app/coach/who';
 import { fingerName, kitLook, playerCard } from '../../../app/learn/formsMiss';
 import { kitColors } from '../../../engine/album/kit';
+import type { ClubKit } from '../../../engine/club/section';
 import { FORMS_WHO, formAsk } from '../../../app/learn/view';
 import type { FormsAction, FormsState } from '../../../engine/learn/forms';
 import type { AnswerInput, SelectAnswer, TaskAnswer } from '../../../engine/school/answers';
 import { fill } from '../../../app/home/texts';
 import { ru } from '../../../i18n/ru';
+import { useKitSprites } from '../../home/crowdTint';
 import { TYPING_SIZE, TYPING_TIPS } from '../../keyboard/typingHands';
 import ShirtView from '../../club/ShirtView.vue';
 import AnswerField from '../../paper/AnswerField.vue';
 import SelectField from '../../paper/SelectField.vue';
 
-const props = defineProps<{ s: FormsState; strip?: string; idle?: boolean }>();
+const props = defineProps<{ s: FormsState; strip?: string; idle?: boolean; body?: string }>();
 const emit = defineEmits<{ act: [action: FormsAction] }>();
 
 const t = ru.learn;
@@ -61,6 +63,9 @@ const hands = computed(() => {
 
 // ---------- «Отбор»: карточки игроков (фигура Коллекции, имя, номер) и формы Альбома (как в Раздевалке) ----------
 const PLAYER_ART: readonly ArtKey[] = ['albumPlayer01', 'albumPlayer02', 'albumPlayer03', 'albumPlayer04', 'albumPlayer05', 'albumPlayer06', 'albumPlayer07', 'albumPlayer08'];
+const PLAYER_SRCS = PLAYER_ART.map((k) => artUrl(k));
+const kit = computed<ClubKit | null>(() => (props.body ? { pattern: 'plain', body: props.body, sleeves: props.body, trim: props.body } : null));
+const playerSprite = useKitSprites(() => PLAYER_SRCS, () => kit.value);
 /** Что на карточке варианта `i`: игрок или форма; пусто — поле нарисует текст варианта само. */
 function card(i: number): { kit: ReturnType<typeof kitColors>; look: string; fig: ArtKey | null; name: string; num: number } {
   const a = task.value.answer;
@@ -198,7 +203,7 @@ function rowInput(r: number, a: SelectAnswer): AnswerInput {
           >
             <img
               class="fig"
-              :src="artUrl(card(index).fig!)"
+              :src="playerSprite(artUrl(card(index).fig!))"
               alt=""
             >
             <b>{{ card(index).name }}</b><i>{{ fill(t.card, { num: String(card(index).num) }) }}</i>

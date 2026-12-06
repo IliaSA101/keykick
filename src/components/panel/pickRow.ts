@@ -9,10 +9,25 @@ export interface PickRow {
   sel?: boolean;
   /** Метка рядом с подписью («товарищеский»). */
   tag?: string;
-  /** Подпись режима («режим: за звёздами»). */
+  /** Подпись режима («режим: за звёздами») в подзаголовке строки. */
   mode?: string;
-  /** Ярлык «сегодня» во второй строке. */
+  /** Ярлык «сегодня» в подзаголовке строки. */
   today?: string;
-  /** Подпись кнопки «играть» во второй строке (значок ▶ ставит компонент). */
+  /** Подпись кнопки «играть» в подвале карточки (значок ▶ ставит компонент). */
   play?: string;
+}
+
+/** Выбранная строка списка и её ключ (`n ?? индекс`) для стабильной кнопки запуска в подвале `PickCard`. */
+export function selectedPickRow(rows: readonly PickRow[]): { row: PickRow; key: number } | null {
+  const idx = rows.findIndex((r) => r.sel);
+  if (idx >= 0) {
+    const row = rows[idx]!;
+    return { row, key: row.n ?? idx };
+  }
+  const withPlay = rows.findIndex((r) => Boolean(r.play));
+  if (withPlay >= 0) {
+    const row = rows[withPlay]!;
+    return { row, key: row.n ?? withPlay };
+  }
+  return null;
 }

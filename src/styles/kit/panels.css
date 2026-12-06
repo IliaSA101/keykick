@@ -59,28 +59,48 @@
   font-size: 12px;
   color: var(--text-muted);
 }
-/* карточка выбора из списка (уроки двора на карте): .panel.pop.tail.pickcard; строка .lrow — две колонки (название | звёзды), чип и
-   «▶ играть» — второй строкой .act; .sel — выбранная стрелками (белая рамка и подложка, как «выбрана» у кнопок), Enter и щелчок играют её */
+/* карточка выбора из списка (уроки двора на карте, Ц2.6): .panel.pop.tail.pickcard; строка .lrow фиксированной высоты —
+   две колонки (название и компактный подзаголовок | звёзды), единая кнопка «▶ играть» в стабильном подвале .pick-foot;
+   .sel — выбранная стрелками (белая рамка и подложка), :hover — мягкий белый контур (ТАБУ-совместимый) */
 .pickcard .lrow {
   display: grid;
-  grid-template-columns: 1fr 64px;
+  grid-template-columns: 1fr 72px;
   column-gap: 6px;
-  row-gap: 3px;
   align-items: center;
-  padding: 4px 6px;
+  padding: 5px 6px;
   border-bottom: 1px solid rgb(255 255 255 / 0.08);
   border-radius: 8px;
+  transition: background 0.14s ease, box-shadow 0.14s ease;
+}
+.pickcard .lrow:not(.sel):hover {
+  background: rgb(255 255 255 / 0.1);
+  border-bottom-color: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.45);
 }
 .pickcard .lrow .ln {
+  min-width: 0;
+  overflow: hidden;
   font-size: 13px;
 }
 .pickcard .lrow .ln-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 22px;
+  line-height: 1.25;
   font-size: 13px;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+.pickcard .lrow .ln-sub .sub-txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* подпись режима («режим: за звёздами»): не кнопка — ни рамки, ни заливки (Р38) */
 .pickcard .lrow .mode {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 /* значок «за звёздами» — светло-жёлтая звезда в конце первой строки названия (24.11 п. 7) */
@@ -99,20 +119,22 @@
   text-align: right;
   white-space: nowrap;
 }
-.pickcard .lrow .act {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.pickcard .lrow .replay-ic {
+  display: inline-block;
+  margin-right: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.pickcard .lrow:not(.sel):hover .replay-ic {
+  opacity: 0.9;
 }
 .pickcard .lrow.sel {
   background: rgb(255 255 255 / 0.08);
   border-bottom-color: transparent;
   box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.85);
-}
-.pickcard .lrow .play {
-  margin-left: auto;
-  padding-bottom: 5px; /* уступ кнопки (box-shadow 5 px) не режет рамку выбранной строки */
 }
 /* шапка карточки: название двора слева, «Закрыть Esc» справа (правило ЭБ) */
 .pickcard .ph {
@@ -122,8 +144,20 @@
   gap: 10px;
   margin-bottom: 4px;
 }
+/* стабильный подвал карточки: слева подсказка клавиш, справа единая кнопка «▶ играть» */
+.pickcard .pick-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  margin-top: 8px;
+  padding-top: 6px;
+  padding-bottom: 4px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
 .pickcard .hint {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 13px; /* Р38 (смотр ребёнка п.6): подсказка клавиш — не меньше 13 px */
   color: var(--text-muted);
 }

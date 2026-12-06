@@ -28,7 +28,7 @@ defineEmits<{ out: [] }>();
 </template>
 
 <style scoped>
-.hd { position: absolute; left: 16px; right: 16px; top: 50px; height: 40px; display: flex; align-items: center; gap: 14px; }
+.hd { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); right: calc(var(--stage-inset, 0px) + 16px); top: 50px; height: 40px; display: flex; align-items: center; gap: 14px; }
 .hd h1 { margin: 0; font-size: 22px; white-space: nowrap; text-shadow: 0 1px 6px rgb(8 8 24 / 0.9); }
 .hint { margin-left: auto; font-size: 12px; white-space: nowrap; color: var(--text-muted); text-shadow: 0 1px 6px rgb(8 8 24 / 0.9); }
 .out { margin-left: auto; }
