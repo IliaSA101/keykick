@@ -6,7 +6,7 @@ import type { Keymap, Layout } from './typing/keymap';
 export interface WeakKey {
   code: string;
   /**
-   * Символ клавиши в раскладке урока (буква — заглавной), у служебной — её подпись.
+   * Символ клавиши в раскладке урока (нижний слой), у служебной — её подпись.
    * Пробел так и остаётся « »: слово для него берёт экран из ru.ts.
    */
   label: string;
@@ -27,6 +27,6 @@ export function weakKeys(
     .map(([code, errors]) => {
       const key = map.byCode.get(code);
       const ch = key?.chars?.[layout]?.[0];
-      return { code, errors, label: ch ? ch.toUpperCase() : (key?.label ?? code) };
+      return { code, errors, label: ch ?? (key?.label ?? code) };
     });
 }

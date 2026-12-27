@@ -13,14 +13,14 @@ import { headWithoutClub, isLongClub, nbText, photoUrl } from './news';
 import './news.css';
 import './news-decor.css';
 
-const props = defineProps<{ view: PaperView; wide: boolean; color: string }>();
+const props = withDefaults(defineProps<{ view: PaperView; wide: boolean; color: string; pins?: boolean }>(), { pins: true });
 const t = ru.story.paper;
 const art = (k: StoryArtKey): string => storyArtUrl(k);
 const long = computed(() => isLongClub(props.view.club));
 const head = computed(() => nbText(long.value ? headWithoutClub(props.view.head, props.view.club) : props.view.head));
 const vars = computed(() => {
   const u = (k: StoryArtKey): string => `url(${storyArtUrl(k)})`;
-  return { '--c1': props.color, '--u-ink6': u('storyPaperInk6'), '--u-ink7': u('storyPaperInk7'), '--u-ink9': u('storyPaperInk9'), '--u-ink11': u('storyPaperInk11'), '--u-print': u('storyPaperStationery10') };
+  return { '--c1': props.color, '--u-paper': u('storyPaperSheet1920'), '--u-ink6': u('storyPaperInk6'), '--u-ink7': u('storyPaperInk7'), '--u-ink9': u('storyPaperInk9'), '--u-ink11': u('storyPaperInk11'), '--u-print': u('storyPaperStationery10') };
 });
 const icons = [art('storyPaperInk3'), art('storyPaperInk2')];
 const photo = computed(() => (props.view.pic === 'title' ? '' : photoUrl(props.view.pic, props.wide)));
@@ -38,7 +38,7 @@ const photo = computed(() => (props.view.pic === 'title' ? '' : photoUrl(props.v
       :src="art('storyPaperStationery9')"
       alt=""
     >
-    <template v-else>
+    <template v-else-if="pins">
       <img
         class="nw-stat nw-pin l"
         :src="art('storyPaperStationery1')"

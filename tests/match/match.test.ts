@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { courseLessons, dictionary, keymap } from '../course/yard';
 import { createRandom, randomInt } from '../../src/engine/random';
-import { idleMatch, replay, replayWithEffects, snapshotRules, starsOf, step } from '../../src/engine/match';
+import { attackRules, customSettings, idleMatch, methodSettings, presetRules, replay, replayWithEffects, snapshotRules, starsOf, step } from '../../src/engine/match';
 import type { Effect, KeyEvent, MatchEvent, MatchRules, MatchState, Outcome, PenaltyAnswer, RunningMatch, StartEvent } from '../../src/engine/match';
 import { expectedHit } from '../../src/engine/typing/typing';
 import type { CourseLesson } from '../../src/engine/plan/lesson';
@@ -49,7 +49,7 @@ class Bench {
     for (;;) {
       const s = running(this.state);
       if (s.typing === null || s.at !== at || s.phase === 'result') return;
-      const miss = left > 0 && typedOk;
+      const miss = left > 0 && typedOk && s.typing.missed.at(-1) !== s.typing.pos;
       const hit = expectedHit(keymap, s.typing);
       const ev: KeyEvent = miss
         ? { type: 'key', code: '', key: '§', t: this.t }
@@ -130,6 +130,47 @@ describe('К27: исход атаки по ошибкам', () => {
     expect(outcomeFor(2, { goalMax: 2, concedeMin: 1 })).toBe('goal');
   });
 
+  it('К13 (071-Т65-Р2) значение из сохранения и умолчание — через snapshotRules: 0/3, у Миши 1/4', () => {
+    // Ловит: отсутствующий раздел даёт NaN или методику вместо прежнего 0/3; custom попадает в правила движка лишним полем.
+    expect(attackRules()).toEqual({ goalMax: 0, concedeMin: 3, breakMs: 5000 });
+    expect(attackRules({ goalMax: 1, concedeMin: 4, custom: true })).toEqual({ goalMax: 1, concedeMin: 4, breakMs: 5000 });
+  });
+
+  it('К13 (071-Т65-Р2, 074-Р1) «По методике» берёт g/c урока: урок 17 (3 стр.) — 1/5 и custom:false', () => {
+    // Ловит: сброс возвращает всегда 0/3 вместо порогов выбранного урока или оставляет признак ручной настройки.
+    const lesson17 = courseLessons.find((l) => l.n === 17)!;
+    expect({ g: lesson17.g, c: lesson17.c }).toEqual({ g: 1, c: 5 });
+    expect(methodSettings(lesson17)).toEqual({ goalMax: 1, concedeMin: 5, custom: false });
+  });
+
+  it('К13 (071-Т65-Р2, 074-Р1) ручная ступень ограничена 0…3 и 1…7, c строго больше g; входы не мутируются', () => {
+    // Ловит: ручная правка не ставит custom, выводит c за 7, допускает пересечение порогов или перезаписывает объект настроек родителя.
+    const current = { goalMax: 0, concedeMin: 3, custom: false };
+    const patch = { goalMax: 1, concedeMin: 4 };
+    expect(customSettings(current, patch)).toEqual({ goalMax: 1, concedeMin: 4, custom: true, preset: 'custom' });
+    expect(current).toEqual({ goalMax: 0, concedeMin: 3, custom: false });
+    expect(patch).toEqual({ goalMax: 1, concedeMin: 4 });
+    expect(customSettings(current, { goalMax: 3 })).toEqual({ goalMax: 3, concedeMin: 4, custom: true, preset: 'custom' });
+    expect(customSettings(current, { goalMax: 9, concedeMin: 99 })).toEqual({ goalMax: 3, concedeMin: 7, custom: true, preset: 'custom' });
+    expect(customSettings(current, { goalMax: -2, concedeMin: -4 })).toEqual({ goalMax: 0, concedeMin: 1, custom: true, preset: 'custom' });
+  });
+
+  it('К1 (074-Р1) presetRules: 4 пресета строгости (classic, soft, strict, custom) для 1–5 строк', () => {
+    const cases: Array<{ lesson: { rows: number; g: number; c: number }; classic: [number, number]; soft: [number, number]; strict: [number, number] }> = [
+      { lesson: { rows: 1, g: 0, c: 3 }, classic: [0, 3], soft: [1, 4], strict: [0, 3] },
+      { lesson: { rows: 2, g: 1, c: 4 }, classic: [1, 4], soft: [2, 5], strict: [0, 3] },
+      { lesson: { rows: 3, g: 1, c: 5 }, classic: [1, 5], soft: [2, 6], strict: [1, 4] },
+      { lesson: { rows: 4, g: 2, c: 5 }, classic: [2, 5], soft: [3, 6], strict: [1, 5] },
+      { lesson: { rows: 5, g: 2, c: 6 }, classic: [2, 6], soft: [3, 7], strict: [1, 6] },
+    ];
+    for (const tc of cases) {
+      expect(presetRules(tc.lesson, undefined)).toEqual({ goalMax: tc.classic[0], concedeMin: tc.classic[1], custom: false, preset: 'classic' });
+      expect(presetRules(tc.lesson, { preset: 'soft' })).toEqual({ goalMax: tc.soft[0], concedeMin: tc.soft[1], custom: false, preset: 'soft' });
+      expect(presetRules(tc.lesson, { preset: 'strict' })).toEqual({ goalMax: tc.strict[0], concedeMin: tc.strict[1], custom: false, preset: 'strict' });
+      expect(presetRules(tc.lesson, { goalMax: 1, concedeMin: 4, custom: true })).toEqual({ goalMax: 1, concedeMin: 4, custom: true, preset: 'custom' });
+    }
+  });
+
   it('К27: ошибки считаются по всей атаке (все её строки), а не по последней строке', () => {
     // Ловит: счёт ошибок только последней строки многострочной атаки.
     const lesson = courseLessons.find((l) => planLesson(l, dictionary, keymap, 7).some((x) => x.phase === 'half1' && x.rows.length > 1))!;
@@ -204,6 +245,22 @@ describe('К27: исход атаки по ошибкам', () => {
     expect(s.typing?.pos).toBe(0);
   });
 
+  it('4.14: ранний указатель начинает второй тайм, а ранний Enter остаётся под защитой; повтор холостой', () => {
+    // Ловит: задержка breakMs, предназначенная Enter из печати, отбрасывает обычный клик или касание.
+    const b = atHalf1({ breakMs: 3000 });
+    for (let i = 0; i < N; i++) b.play(0);
+    const at = running(b.state).breakAt!;
+    b.feed({ type: 'half2', t: at + 2999 });
+    expect(running(b.state).phase).toBe('break');
+    b.feed({ type: 'half2', t: at + 3000, repeat: true });
+    expect(running(b.state).phase).toBe('break');
+    b.feed({ type: 'half2', t: at + 2999, source: 'pointer' });
+    expect(running(b.state).phase).toBe('half2');
+    const once = b.state;
+    b.feed({ type: 'half2', t: at + 3000, source: 'pointer' });
+    expect(b.state).toBe(once);
+  });
+
   it('К27: ничья после 2-го тайма — доп. время: одна атака; гол — победа', () => {
     // Ловит: матч, кончающийся вничью без доп. атаки (ТЗ-2.5); доп. атаку, которая не меняет итог.
     const b = new Bench(startOf(serious));
@@ -260,7 +317,7 @@ describe('К27: исход атаки по ошибкам', () => {
 
   it('К27: эффекты: гол и гол соперника, сейв — звук без гола, факты атак, подсказка раскладки', () => {
     // Ловит: молчащие эффекты (награды и звук Э1 слушают их), гол за сейв, потерю подсказки тренера.
-    const b = atHalf1();
+    const b = atHalf1({}, courseLessons.find((l) => !l.friendly && l.attacks.length >= 4));
     b.effects = [];
     b.play(0);
     b.play(1);
@@ -275,10 +332,12 @@ describe('К27: исход атаки по ошибкам', () => {
       { kind: 'sound', sound: 'goal' },
       { kind: 'sound', sound: 'save' },
       { kind: 'sound', sound: 'concede' },
+      { kind: 'sound', sound: 'whistle' },
     ]);
     expect(b.effects.filter((e) => e.kind === 'fact' && e.fact.fact === 'attack').map((e) => e.kind === 'fact' && e.fact.fact === 'attack' && e.fact.outcome)).toEqual(['goal', 'save', 'concede']);
+    b.feed({ type: 'half2', t: b.t + 6000, source: 'pointer' });
     b.effects = [];
-    b.feed({ type: 'key', code: 'Numpad1', key: '1', t: b.t });
+    b.feed({ type: 'key', code: 'Numpad1', key: '1', t: b.t + 6050 });
     expect(b.effects).toEqual([{ kind: 'hint', hint: 'numpad' }]);
   });
 
@@ -349,14 +408,36 @@ describe('К28: переигровка матча по семени и нажа�
     expect(running(s).plan).toEqual(running(b.state).plan);
   });
 
-  it('К28: итог зависит от семени и нажатий: другое семя — другой план, другая запись — другой счёт', () => {
+  it('К28: итог зависит от семени и нажатий: другое семя на переигровке — другой план, другая запись — другой счёт', () => {
     // Ловит: игнор семени (одинаковый план при любом) и игнор нажатий (счёт не зависит от ошибок).
+    const retry = { ...serious, attempt: 1 };
     const a = noisyMatch(11, true);
-    const other = running(replay({ ...a.start, seed: 12 }, []));
-    expect(other.plan.map((x) => x.rows)).not.toEqual(running(a.state).plan.map((x) => x.rows));
+    const r1 = running(replay(startOf(retry, {}, 11), []));
+    const r2 = running(replay(startOf(retry, {}, 12), []));
+    expect(r2.plan.map((x) => x.rows)).not.toEqual(r1.plan.map((x) => x.rows));
     const clean = new Bench(startOf(serious, {}, 11));
     clean.playAll(() => 0);
     expect(running(clean.state).result?.score).not.toEqual(running(a.state).result?.score);
+  });
+
+  it('К28 (073 Т1): на HalfTwoEvent 2-й тайм детерминированно пересобирается от seed и свежих keyErrors 1-го тайма', () => {
+    // Ловит: игнор ошибок 1-го тайма на перерыве или нарушение детерминизма replay.
+    const l = courseLessons.find((x) => x.id === 'ru.yard.return-match')!;
+    const clean = new Bench(startOf(l, {}, 17));
+    while (running(clean.state).phase === 'warmup') clean.play(0);
+    for (let i = 0; i < l.attacks.length; i++) clean.play(0);
+    clean.endBreak();
+    const cleanHalf2 = running(clean.state).plan.filter((a) => a.phase === 'half2').map((a) => a.rows);
+
+    const rough = new Bench(startOf(l, {}, 17));
+    while (running(rough.state).phase === 'warmup') rough.play(0);
+    for (let i = 0; i < l.attacks.length; i++) rough.play(2);
+    rough.endBreak();
+    const roughHalf2 = running(rough.state).plan.filter((a) => a.phase === 'half2').map((a) => a.rows);
+
+    expect(roughHalf2).not.toEqual(cleanHalf2);
+    // Переигровка того же журнала событий даёт бит-в-бит тот же 2-й тайм.
+    expect(running(replay(rough.start, rough.events)).plan).toEqual(running(rough.state).plan);
   });
 
   it('К28: пауза посреди атаки не меняет счёт и не даёт промежутка в темп: интервалы те же, что без паузы, кроме одного', () => {

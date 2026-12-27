@@ -34,7 +34,7 @@ const t = ru.cup.screen;
           width="32"
           height="38"
         >
-        <span><b>{{ r.name }}</b><small>{{ r.sub }}</small></span>
+        <span><b :class="{ long: r.name.length >= 12 }">{{ r.name }}</b><small>{{ r.sub }}</small></span>
       </span>
       <span
         v-for="(c, i) in r.cells"

@@ -1,6 +1,5 @@
 {
-  "about": "Тренировочная база (067 Т6, ТЗ-7.10, 7.12): игры на интерес. Id игр — навсегда (059): keepy — Чеканка, mini — Мини-футбол, free — Штрафной через стенку, memo — Мемори формы, keeper — Вратарь ФЫВА ОЛДЖ. open.kind: base — с открытия Базы; lesson — когда пройден урок after (номер текущего урока больше after); cup — то же и сыгран первый матч Кубка. better: high — рекорд больше, low — меньше. homeRow — ряд ФЫВА ОЛДЖ слева направо: сектора Вратаря и порядок плашек «Твои клавиши» у Штрафного. Числа с why 067-Р23 — подстановка до проверки на ребёнке.",
-  "perDay": 2,
+  "about": "Тренировочная база (067 Т6, ТЗ-7.10, 7.12; 074 Момент 21): игры на интерес без суточного лимита после 1-го матча дня. Id игр — навсегда (059): keepy — Чеканка, mini — Мини-футбол, free — Штрафной через стенку, memo — Мемори формы, keeper — Вратарь ФЫВА ОЛДЖ. open.kind: base — с открытия Базы; lesson — когда пройден урок after (номер текущего урока больше after); cup — то же и сыгран первый матч Кубка. better: high — рекорд больше, low — меньше. homeRow — ряд ФЫВА ОЛДЖ слева направо: сектора Вратаря и порядок плашек «Твои клавиши» у Штрафного. Числа с why 067-Р23 — подстановка до проверки на ребёнке.",
   "homeRow": ["ф", "ы", "в", "а", "о", "л", "д", "ж"],
   "games": [
     { "id": "keepy", "open": { "kind": "base", "after": 0 }, "better": "high" },
@@ -12,6 +11,6 @@
   "keepy": { "lives": 3, "fallMs": 1800, "minFallMs": 900, "speedUpMs": 30, "zone": 0.3, "why": "067-Р23" },
   "memo": { "maxPairs": 8, "hideMs": 900, "why": "067-Р23" },
   "keeper": { "shots": 20, "windowMs": 2500, "why": "067-Р23" },
-  "mini": { "matchMs": 90000, "minPasses": 1, "holdMs": 4000, "holdPerRankMs": 500, "foeMs": 30000, "stealsPerGoal": 3, "shotBase": 0.18, "shotPerRank": 0.03, "sizes": [{ "after": 10, "n": 4 }, { "after": 6, "n": 3 }], "tactics": { "wing": { "tour": 4, "shotBonus": 0.03 }, "press": { "tour": 8, "stealsPerGoal": 4 }, "short": { "tour": 12, "foeBonusMs": 15000 }, "counter": { "tour": 16, "restartAtForward": true } }, "why": "067-Р23" },
+  "mini": { "matchMs": 60000, "minPasses": 1, "holdMs": 3200, "minHoldMs": 1300, "holdDropPerLeadMs": 320, "holdPerRankMs": 250, "foeMs": 36000, "foeStepMs": 2400, "minFoeStepMs": 1450, "foeDropPerLeadMs": 140, "foeSteps": 2, "foeShotChance": 0.68, "stealsPerGoal": 3, "shotBase": 0.48, "shotPerRank": 0.04, "sizes": [{ "after": 10, "n": 4 }, { "after": 6, "n": 3 }], "tactics": { "wing": { "tour": 4, "shotBonus": 0.16 }, "press": { "tour": 8, "foeSteps": 3, "stealsPerGoal": 4 }, "short": { "tour": 12, "holdBonusMs": 1400, "foeBonusMs": 15000 }, "counter": { "tour": 16, "restartAtForward": true } }, "why": "067-Р23" },
   "free": { "shots": 5, "wordMs": 10000, "warnMs": 3000, "minWordLen": 2, "maxWordLen": 5, "why": "067-Р23" }
 }

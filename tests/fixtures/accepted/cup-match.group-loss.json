@@ -238,6 +238,210 @@
    1
   ],
   "after": false,
-  "correct": 800
+  "correct": 800,
+  "cpm": 16,
+  "permille": 890,
+  "presses": [
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": false
+   },
+   {
+    "ch": "в",
+    "ok": false
+   },
+   {
+    "ch": "в",
+    "ok": false
+   },
+   {
+    "ch": "в",
+    "ok": false
+   },
+   {
+    "ch": "в",
+    "ok": false
+   }
+  ]
  }
 }

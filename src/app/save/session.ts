@@ -12,15 +12,23 @@
  * `quota` (места или доступа нет: игра идёт из памяти, плашка «позови взрослого») › `ok`. Запись при `broken/readonly/busy/conflict` — отказ (З1).
  */
 import { computed, shallowRef, toRaw, type Ref } from 'vue';
+import { grantDue, starsTotal, type CupTitle } from '../../engine/album/prizes';
+import type { Album } from '../../engine/album/section';
+import { ruCourseDef } from '../../engine/course/section';
+import { clubDef, type Club } from '../../engine/club/section';
 import { MAX_PLAYERS, type EntryInput } from '../../engine/players/entry';
-import { prefix, type Channel } from '../../engine/release/keys';
+import { normalizePlayerName } from '../../engine/players/name';
+import { channelOf, prefix } from '../../engine/release/keys';
 import { APP_VERSION, createPlayer, writePlayer, type Envelope } from '../../engine/save/envelope';
-import { withPlayer, type Device } from '../../engine/save/device';
+import { withLastPlayer, withPlayer, type Device } from '../../engine/save/device';
 import type { SectionDef } from '../../engine/save/section';
+import { createBreakController, type BreakController, type BreakError, type BreakScheduler } from '../break/controller';
+import type { BreakSettings } from '../../engine/break/model';
+import { readBreak, saveBreakSettings, type BreakRead, type BreakWrite } from './break';
 import { createBin, type Bin } from './bin';
 import { browserLocks, type Hold } from './locks';
 import { SECTIONS } from './sections';
-import { browserLocal, browserSession, createKeyValue } from './storage';
+import { adoptNextToRelease, browserLocal, browserSession, createKeyValue } from './storage';
 import { createStore, newDevice, type Store } from './store';
 import { createTransfer, type Transfer } from './transfer';
 
@@ -41,6 +49,8 @@ export interface SessionDeps {
   newPid: () => string;
   /** Версия программы для файла выгрузки; по умолчанию — `APP_VERSION`. */
   app?: string;
+  /** Часы и trailing-планировщик перерыва; браузерные реализации передаёт `useSession`. */
+  break?: { now: () => number; schedule: BreakScheduler };
 }
 
 export interface Session {
@@ -51,6 +61,12 @@ export interface Session {
   transfer: Transfer;
   /** Корзина игроков (063-Р62): удалить, вернуть, очистить. После записи сеанс перечитывает устройство сам. */
   bin: Bin;
+  /** Перерыв устройства на том же Store; часы и запись не проходят через разделы игрока. */
+  break: BreakController;
+  /** Отдельно от status: ошибка часов не затирает conflict/quota игрока. */
+  breakError: Readonly<Ref<BreakError | null>>;
+  /** Настройки перерыва со страницы родителя (071-Т65-Р3): запись устройства с ожиданием rev, затем контроллер принимает свежий снимок. */
+  setBreakSettings(settings: BreakSettings): BreakWrite;
   device: Readonly<Ref<DeviceState>>;
   player: Readonly<Ref<PlayerState>>;
   status: Readonly<Ref<Status>>;
@@ -63,6 +79,8 @@ export interface Session {
    */
   init(opts?: { look?: boolean }): Promise<void>;
   reload(): Promise<void>;
+  /** Призовые формы, выданные при открытии игрока (071 Т14); забрав, список сбрасывается — праздник `kit` на входе Дома один раз, F5 не повторяет. */
+  takeEntryPrizes(): string[];
   /**
    * Запись разделов игрока: `patch` — раздел → новые данные. Данные, равные лежащим в памяти, не пишутся (двойной вызов — `rev` +1 один раз);
    * ничего нового и память равна диску — `ok` без записи; после отказа (квота) тот же вызов снова пишет на диск. Отказ — `{ ok:false, status }`, состояние выставлено.
@@ -72,8 +90,12 @@ export interface Session {
   choose(pid: string): Promise<void>;
   /** Новый игрок (и устройство, если его нет): конверт, запись устройства, `choose`. Повтор, пока идёт первый, — тот же промис. */
   create(init: { name: string }): Promise<CreateResult>;
+  /** Родительский вариант create: тот же лимит, замок и новый pid, но без choose, tabPid и удержания игрока (071-Т65-Р7). */
+  add(init: { name: string }): Promise<CreateResult>;
   /** Состояние для охраны входа: остальное (`route`, `pack`, `crash`) знает роутер. */
   entryState(): Pick<EntryInput, 'device' | 'players' | 'tabPid' | 'player'>;
+  /** Пустой клуб выбранного игрока: охрана ведёт на сборку клуба, в том числе после здорового reset. */
+  firstRun?(): boolean;
 }
 
 /** Глубокая копия без Proxy: каждый уровень — `toRaw`. Реактивный объект внутри сырого тоже раскрывается. */
@@ -109,6 +131,18 @@ export function createSession(deps: SessionDeps): Session {
   let started: Promise<void> | undefined;
   /** Вкладка в режиме просмотра (`init({ look })`): `run` игрока не берёт, пока вкладка явно не выбрала (`choose`). */
   let looking = false;
+  /** Призовые формы, выданные при открытии игрока (071 Т14): забирает вход Дома один раз. */
+  let entryPrizes: string[] = [];
+  const breakError = shallowRef<BreakError | null>(null);
+  const breakApi = createBreakController({
+    disk: store,
+    now: deps.break?.now ?? (() => 0),
+    schedule: deps.break?.schedule ?? (() => () => undefined),
+    readOnCreate: false,
+    onError: (next) => {
+      breakError.value = next;
+    },
+  });
 
   const status = computed<Status>(() => {
     const d = device.value.kind;
@@ -127,9 +161,10 @@ export function createSession(deps: SessionDeps): Session {
     holdPid = undefined;
   }
 
-  function readDevice(): void {
+  function readDevice(): BreakRead {
     const got = store.loadDevice();
     device.value = got.kind === 'ok' ? { kind: 'ok', value: got.device } : { kind: got.kind };
+    return readBreak(got);
   }
 
   /** Запись легла — сеанс перечитывает устройство (корзина и перенос пишут мимо него). */
@@ -139,12 +174,38 @@ export function createSession(deps: SessionDeps): Session {
   }
 
   function resetPlayer(): void {
+    entryPrizes = [];
     choice++;
     inflight = undefined;
     releaseHold();
     player.value = { kind: 'none' };
     busy.value = false;
     problem.value = null;
+  }
+
+  /**
+   * Награды задним числом (071 Т14): при открытии игрока выдаём недостающие призовые формы (звёзды, титул). Пишем только у владельца
+   * замка (вызов — под `held`) и только если что-то добавилось; повторный вход — без записи (идемпотентно, 071-Р11).
+   * Проверка `held` держит кадры (`frameSession` без замков): не расширять без выключения выдачи в `frameSession`.
+   * Выданное при входе откладывается в `entryPrizes` — вход Дома один раз берёт его (`takeEntryPrizes`) под праздник `kit`.
+   */
+  function grantBackdated(env: Envelope): void {
+    const data = (name: string): unknown => (Object.hasOwn(env.sections, name) ? env.sections[name]?.data : undefined);
+    const album = data('album') as Album | undefined;
+    const course = data(ruCourseDef.name) as { lessons: Record<string, { stars: number }> } | undefined;
+    if (album === undefined || course === undefined) return;
+    const granted = grantDue(album, starsTotal(course), data('cup') as CupTitle);
+    if (granted.fresh.length > 0 && save({ album: granted.album }).ok) entryPrizes = granted.fresh;
+  }
+
+  /** Запоминает последнего открытого игрока в `device.lastPid` (072 Т36): идемпотентно, только под замком `held`. */
+  function rememberLastPlayer(pid: string): void {
+    const cur = device.value;
+    if (cur.kind !== 'ok') return;
+    const next = withLastPlayer(cur.value, pid);
+    if (next === cur.value) return;
+    const wrote = store.saveDevice(next, cur.value.rev);
+    if (wrote.ok) device.value = { kind: 'ok', value: next };
   }
 
   async function pick(pid: string): Promise<void> {
@@ -168,6 +229,10 @@ export function createSession(deps: SessionDeps): Session {
     if (loaded.kind === 'ok') {
       diskRev = loaded.env.rev;
       player.value = { kind: 'ok', pid, env: loaded.env };
+      if (got.kind === 'held') {
+        rememberLastPlayer(pid);
+        grantBackdated(loaded.env);
+      }
     } else if (loaded.kind === 'newer') {
       player.value = { kind: 'newer', pid };
     } else {
@@ -197,7 +262,8 @@ export function createSession(deps: SessionDeps): Session {
     }
     resetPlayer();
     tabPid.value = undefined;
-    readDevice();
+    const snapshot = readDevice();
+    breakApi.sync(snapshot); // Тот же снимок Device: и второго чтения нет, и look по-прежнему не берёт игрока.
     try {
       const d = device.value;
       if (d.kind !== 'ok') return;
@@ -249,14 +315,31 @@ export function createSession(deps: SessionDeps): Session {
   /** Второй «Готово», пока первое пишет: тот же ответ, а не второй клуб. */
   let creating: Promise<CreateResult> | undefined;
 
-  function create(init: { name: string }): Promise<CreateResult> {
-    creating ??= createOnce(init).finally(() => {
+  function startCreate(init: { name: string }, select: boolean): Promise<CreateResult> {
+    const name = normalizePlayerName(init.name);
+    if (name === null) return Promise.resolve({ ok: false, why: 'invalid' });
+    creating ??= createOnce({ name }, select).finally(() => {
       creating = undefined;
     });
-    return creating;
+    const pending = creating;
+    if (!select) return pending;
+    // add мог начать общее создание первым: намерение create всё равно выбирает игрока и берёт замок.
+    return pending.then(async (done) => {
+      if (done.ok) await choose(done.pid);
+      return done;
+    });
   }
 
-  async function createOnce(init: { name: string }): Promise<CreateResult> {
+  function create(init: { name: string }): Promise<CreateResult> {
+    return startCreate(init, true);
+  }
+
+  function add(init: { name: string }): Promise<CreateResult> {
+    return startCreate(init, false);
+  }
+
+  async function createOnce(init: { name: string }, select: boolean): Promise<CreateResult> {
+    readDevice(); // устройство могли записать мимо сеанса (звук, другая вкладка): rev берём с диска
     const d = device.value;
     if (d.kind === 'newer') return { ok: false, why: 'readonly' };
     if (d.kind === 'broken') return { ok: false, why: 'broken' };
@@ -278,9 +361,11 @@ export function createSession(deps: SessionDeps): Session {
         return { ok: false, why: listed.err === 'conflict' ? 'conflict' : listed.err === 'invalid' ? 'invalid' : listed.err === 'readonly' ? 'readonly' : 'quota' };
       }
       device.value = { kind: 'ok', value: next };
-      if (spare?.hold.kind === 'held') spare.hold.release();
-      spare = { pid, hold: mine };
-      await choose(pid);
+      if (select) {
+        if (spare?.hold.kind === 'held') spare.hold.release();
+        spare = { pid, hold: mine };
+        await choose(pid);
+      }
       return { ok: true, pid };
     } finally {
       // Отказ записи или замок остался в `spare` — отпускаем; ушедший в `hold` отпустит `releaseHold`.
@@ -308,6 +393,35 @@ export function createSession(deps: SessionDeps): Session {
       else readDevice();
       return done;
     },
+    async setSections(pid, sections, keep, opts) {
+      const done = await moved.setSections(pid, sections, keep, opts);
+      // Записан один игрок: вкладка, что им играет (или никем — просмотр), перечитывается; чужого игрока сеанс не трогает.
+      if (done.ok && (player.value.kind === 'none' || player.value.pid === pid)) await reload();
+      return done;
+    },
+    async updateSections(pid, sections, opts) {
+      const done = await moved.updateSections(pid, sections, opts);
+      if (done.ok && (player.value.kind === 'none' || player.value.pid === pid)) await reload();
+      return done;
+    },
+    async rename(pid, name, opts) {
+      const done = await moved.rename(pid, name, opts);
+      if (done.ok && (player.value.kind === 'none' || player.value.pid === pid)) await reload();
+      return done;
+    },
+    async purgePlayers(pids) {
+      const done = await moved.purgePlayers(pids);
+      if (done.ok) await reload();
+      return done;
+    },
+    clearCopiesAndBin() {
+      return synced(moved.clearCopiesAndBin());
+    },
+    async wipeAll() {
+      const done = await moved.wipeAll();
+      if (done.ok) await reload();
+      return done;
+    },
   };
 
   const binApi = createBin({ store, defs, own: (pid) => hold?.kind === 'held' && holdPid === pid });
@@ -322,6 +436,7 @@ export function createSession(deps: SessionDeps): Session {
       return done;
     },
     restore: (pid) => synced(binApi.restore(pid)),
+    dropOne: async (pid, typed) => synced(await binApi.dropOne(pid, typed)),
     empty: (typed) => synced(binApi.empty(typed)),
     async restart(pid, fallbackName) {
       const done = await binApi.restart(pid, fallbackName);
@@ -341,6 +456,13 @@ export function createSession(deps: SessionDeps): Session {
   return {
     transfer,
     bin,
+    break: breakApi,
+    breakError,
+    setBreakSettings(settings) {
+      const done = saveBreakSettings(store, settings);
+      breakApi.sync(readDevice()); // записанное и чужое — одним снимком: контроллер не держит старых настроек
+      return done;
+    },
     device,
     player,
     status,
@@ -351,9 +473,15 @@ export function createSession(deps: SessionDeps): Session {
       return started;
     },
     reload,
+    takeEntryPrizes() {
+      const out = entryPrizes;
+      entryPrizes = [];
+      return out;
+    },
     save,
     choose,
     create,
+    add,
     entryState() {
       const d = device.value;
       return {
@@ -363,12 +491,18 @@ export function createSession(deps: SessionDeps): Session {
         player: player.value.kind === 'ok' && busy.value ? 'busy' : player.value.kind,
       };
     },
+    firstRun() {
+      const cur = player.value;
+      return cur.kind === 'ok' && (cur.env.sections[clubDef.name]?.data as Club | undefined)?.name === '';
+    },
   };
 }
 
-/** Канал сборки по адресу: `/next/` в конце — готовящаяся версия, иначе выпуск (060-Р3). */
-export function channelOf(base: string): Channel {
-  return /\/next\/?$/.test(base) ? 'next' : 'release';
+export { channelOf };
+
+/** Префикс ключей хранилища этой сборки: мажорная версия и канал по адресу (общий для сеанса и настроек звука). */
+export function storePrefix(): string {
+  return prefix(Number(APP_VERSION.split('.')[0]), channelOf(import.meta.env.BASE_URL));
 }
 
 /** Новый pid из случайных байтов браузера: `p` + 10 шестнадцатеричных знаков. */
@@ -384,16 +518,32 @@ export function setSession(s: Session | undefined): void {
   shared = s;
 }
 
+/** Текущий уже созданный сеанс без побочного создания: отчёт после раннего сбоя пометит `save` недоступным. */
+export function currentSession(): Session | undefined {
+  return shared;
+}
+
 /** Общий сеанс вкладки. Первый вызов строит его на хранилище браузера; `init()` зовёт `main.ts` до монтирования. */
 export function useSession(): Session {
-  shared ??= createSession({
-    store: createStore({
-      prefix: prefix(Number(APP_VERSION.split('.')[0]), channelOf(import.meta.env.BASE_URL)),
-      local: createKeyValue(browserLocal()),
-      session: createKeyValue(browserSession()),
-      ...(browserLocks() ? { locks: browserLocks()! } : {}),
-    }),
-    newPid: browserPid,
-  });
+  if (shared === undefined) {
+    const local = createKeyValue(browserLocal());
+    adoptNextToRelease(local, Number(APP_VERSION.split('.')[0]), channelOf(import.meta.env.BASE_URL));
+    shared = createSession({
+      store: createStore({
+        prefix: storePrefix(),
+        local,
+        session: createKeyValue(browserSession()),
+        ...(browserLocks() ? { locks: browserLocks()! } : {}),
+      }),
+      newPid: browserPid,
+      break: {
+        now: Date.now,
+        schedule: (run, delayMs) => {
+          const timer = globalThis.setTimeout(run, delayMs);
+          return () => globalThis.clearTimeout(timer);
+        },
+      },
+    });
+  }
   return shared;
 }

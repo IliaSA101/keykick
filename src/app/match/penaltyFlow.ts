@@ -4,7 +4,7 @@
  * проверяется тестом, а не глазом. Движку уходит только `PenaltyAnswer`: верно — `hit`, неверно — `miss`, «Не бить» — `skip`.
  * Не принятый ответ (пусто, не всё заполнено, не тот формат) попытку не тратит — лист остаётся открытым с подсказкой.
  */
-import { checkAnswer, emptyInput, seedFromText, type AnswerInput } from '../../engine/school/answers';
+import { checkAnswer, correctInput, emptyInput, seedFromText, type AnswerInput } from '../../engine/school/answers';
 import { createRandom } from '../../engine/random';
 import type { Task } from '../../engine/school/tasks';
 import type { PenaltyAnswer } from '../../engine/match';
@@ -25,6 +25,14 @@ export interface PenaltyFlow {
 /** Открыть лист: пустое поле под вид ответа, расстановка — по id задачи (одна и та же при повторном открытии). */
 export function openPenalty(task: Task): PenaltyFlow {
   return { task, input: emptyInput(task.answer, createRandom(seedFromText(task.id))), stage: 'ask', answer: null, hint: null };
+}
+
+/** Кадр стенда: настоящий ввод и вердикт листа из фикстуры; без них — обычное пустое открытие. */
+export function framePenalty(task: Task, show: { input?: AnswerInput; verdict?: 'goal' | 'miss' }): PenaltyFlow {
+  const open = openPenalty(task);
+  const input = show.input ?? open.input;
+  if (show.verdict === undefined) return { ...open, input };
+  return { ...open, stage: 'done', answer: show.verdict === 'goal' ? 'hit' : 'miss', input: show.verdict === 'goal' ? correctInput(task.answer) : input };
 }
 
 /** Ввод ребёнка меняет поле; после ответа лист не меняется. */

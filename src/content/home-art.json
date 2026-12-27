@@ -1117,7 +1117,7 @@
   "windows": [
    {
     "i": 0,
-    "fans": 1,
+    "fans": 2000,
     "at": [
      154,
      244
@@ -1132,7 +1132,7 @@
    },
    {
     "i": 3,
-    "fans": 6001,
+    "fans": 4500,
     "at": [
      1752,
      241
@@ -1147,7 +1147,7 @@
    },
    {
     "i": 4,
-    "fans": 8001,
+    "fans": 7000,
     "at": [
      117,
      372
@@ -1162,7 +1162,7 @@
    },
    {
     "i": 6,
-    "fans": 12001,
+    "fans": 9500,
     "at": [
      1632,
      292
@@ -1177,7 +1177,7 @@
    },
    {
     "i": 7,
-    "fans": 14001,
+    "fans": 12000,
     "at": [
      127,
      482
@@ -1192,7 +1192,7 @@
    },
    {
     "i": 9,
-    "fans": 18001,
+    "fans": 14500,
     "at": [
      230,
      525
@@ -1207,7 +1207,7 @@
    },
    {
     "i": 10,
-    "fans": 20001,
+    "fans": 17000,
     "at": [
      1595,
      360
@@ -1222,7 +1222,7 @@
    },
    {
     "i": 11,
-    "fans": 22001,
+    "fans": 19500,
     "at": [
      190,
      557
@@ -1237,7 +1237,7 @@
    },
    {
     "i": 12,
-    "fans": 24001,
+    "fans": 22000,
     "at": [
      1690,
      417
@@ -1427,19 +1427,19 @@
    "empty": {
     "file": "art/map/yard-empty.webp",
     "box": [
-     104,
-     752,
-     491,
-     1041
+     100,
+     748,
+     494,
+     1044
     ]
    },
    "full": {
     "file": "art/map/yard-full.webp",
     "box": [
-     104,
-     752,
-     491,
-     1041
+     100,
+     748,
+     494,
+     1044
     ]
    }
   },
@@ -1482,119 +1482,7 @@
   "pad": 4.0,
   "players": [
    {
-    "from": 2,
-    "x": 863,
-    "feet": 800,
-    "h": 69,
-    "w": 32.0,
-    "ch": 73.0,
-    "files": {
-     "s": "art/home/team-p4s.webp",
-     "b": "art/home/team-p4b.webp",
-     "x": "art/home/team-p4x.webp"
-    },
-    "outline": "art/home/team-o4.webp"
-   },
-   {
-    "from": 2,
-    "x": 915,
-    "feet": 800,
-    "h": 69,
-    "w": 36.0,
-    "ch": 73.0,
-    "files": {
-     "s": "art/home/team-p8s.webp",
-     "b": "art/home/team-p8b.webp",
-     "x": "art/home/team-p8x.webp"
-    },
-    "outline": "art/home/team-o8.webp"
-   },
-   {
-    "from": 2,
-    "x": 1005,
-    "feet": 800,
-    "h": 69,
-    "w": 42.0,
-    "ch": 73.0,
-    "files": {
-     "s": "art/home/team-p0s.webp",
-     "b": "art/home/team-p0b.webp",
-     "x": "art/home/team-p0x.webp"
-    },
-    "outline": "art/home/team-o0.webp"
-   },
-   {
-    "from": 2,
-    "x": 1057,
-    "feet": 800,
-    "h": 69,
-    "w": 29.0,
-    "ch": 73.0,
-    "files": {
-     "s": "art/home/team-p5s.webp",
-     "b": "art/home/team-p5b.webp",
-     "x": "art/home/team-p5x.webp"
-    },
-    "outline": "art/home/team-o5.webp"
-   },
-   {
-    "from": 4,
-    "x": 889,
-    "feet": 728,
-    "h": 65,
-    "w": 34.5,
-    "ch": 69.0,
-    "files": {
-     "s": "art/home/team-p1s.webp",
-     "b": "art/home/team-p1b.webp",
-     "x": "art/home/team-p1x.webp"
-    },
-    "outline": "art/home/team-o1.webp"
-   },
-   {
-    "from": 4,
-    "x": 1031,
-    "feet": 728,
-    "h": 65,
-    "w": 36.0,
-    "ch": 69.0,
-    "files": {
-     "s": "art/home/team-p3s.webp",
-     "b": "art/home/team-p3b.webp",
-     "x": "art/home/team-p3x.webp"
-    },
-    "outline": "art/home/team-o3.webp"
-   },
-   {
-    "from": 7,
-    "x": 800,
-    "feet": 728,
-    "h": 65,
-    "w": 38.5,
-    "ch": 69.0,
-    "files": {
-     "s": "art/home/team-p6s.webp",
-     "b": "art/home/team-p6b.webp",
-     "x": "art/home/team-p6x.webp"
-    },
-    "outline": "art/home/team-o6.webp"
-   },
-   {
-    "from": 7,
-    "x": 1120,
-    "feet": 728,
-    "h": 65,
-    "w": 34.0,
-    "ch": 69.0,
-    "files": {
-     "s": "art/home/team-p7s.webp",
-     "b": "art/home/team-p7b.webp",
-     "x": "art/home/team-p7x.webp"
-    },
-    "outline": "art/home/team-o7.webp"
-   },
-   {
-    "from": 11,
+    "finger": "lp",
     "x": 740,
     "feet": 728,
     "h": 65,
@@ -1608,7 +1496,91 @@
     "outline": "art/home/team-o2.webp"
    },
    {
-    "from": 11,
+    "finger": "lr",
+    "x": 800,
+    "feet": 728,
+    "h": 65,
+    "w": 38.5,
+    "ch": 69.0,
+    "files": {
+     "s": "art/home/team-p6s.webp",
+     "b": "art/home/team-p6b.webp",
+     "x": "art/home/team-p6x.webp"
+    },
+    "outline": "art/home/team-o6.webp"
+   },
+   {
+    "finger": "lm",
+    "x": 889,
+    "feet": 728,
+    "h": 65,
+    "w": 34.5,
+    "ch": 69.0,
+    "files": {
+     "s": "art/home/team-p1s.webp",
+     "b": "art/home/team-p1b.webp",
+     "x": "art/home/team-p1x.webp"
+    },
+    "outline": "art/home/team-o1.webp"
+   },
+   {
+    "finger": "li",
+    "x": 915,
+    "feet": 800,
+    "h": 69,
+    "w": 36.0,
+    "ch": 73.0,
+    "files": {
+     "s": "art/home/team-p8s.webp",
+     "b": "art/home/team-p8b.webp",
+     "x": "art/home/team-p8x.webp"
+    },
+    "outline": "art/home/team-o8.webp"
+   },
+   {
+    "finger": "ri",
+    "x": 1005,
+    "feet": 800,
+    "h": 69,
+    "w": 42.0,
+    "ch": 73.0,
+    "files": {
+     "s": "art/home/team-p0s.webp",
+     "b": "art/home/team-p0b.webp",
+     "x": "art/home/team-p0x.webp"
+    },
+    "outline": "art/home/team-o0.webp"
+   },
+   {
+    "finger": "rm",
+    "x": 1031,
+    "feet": 728,
+    "h": 65,
+    "w": 36.0,
+    "ch": 69.0,
+    "files": {
+     "s": "art/home/team-p3s.webp",
+     "b": "art/home/team-p3b.webp",
+     "x": "art/home/team-p3x.webp"
+    },
+    "outline": "art/home/team-o3.webp"
+   },
+   {
+    "finger": "rr",
+    "x": 1120,
+    "feet": 728,
+    "h": 65,
+    "w": 34.0,
+    "ch": 69.0,
+    "files": {
+     "s": "art/home/team-p7s.webp",
+     "b": "art/home/team-p7b.webp",
+     "x": "art/home/team-p7x.webp"
+    },
+    "outline": "art/home/team-o7.webp"
+   },
+   {
+    "finger": "rp",
     "x": 1180,
     "feet": 728,
     "h": 65,
@@ -1657,5 +1629,35 @@
   "w": 48,
   "h": 56,
   "from": 3
+ },
+ "locker": {
+  "bare": {
+   "file": "art/home/locker-bare.webp",
+   "box": [
+    296,
+    728,
+    359,
+    791
+   ]
+  },
+  "floor": {
+   "file": "art/home/locker-floor.webp",
+   "box": [
+    315,
+    742,
+    350,
+    765
+   ]
+  },
+  "shelf": {
+   "file": "art/home/locker-shelf.webp",
+   "box": [
+    376,
+    677,
+    402,
+    695
+   ],
+   "shade": "drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55))"
+  }
  }
 }

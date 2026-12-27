@@ -37,3 +37,15 @@ export const seenDef: SectionDef<Seen> = {
     return why;
   },
 };
+
+/**
+ * Отметка в `firsts`: `id` → день `day`. `null` — писать нечего: запись уже на этот день, запись есть и `overwrite` не задан
+ * (первый вход фиксируется один раз), либо для новой записи нет места (`FIRSTS_MAX` — иначе `check` отправит раздел в карантин).
+ * `overwrite` — для отметок, которые обновляются (закрытая реплика после паузы). Входной `seen` не меняется.
+ */
+export function markFirst(seen: Seen, id: string, day: string, opts: { overwrite?: boolean } = {}): Seen | null {
+  const old = seen.firsts[id];
+  if (old === day) return null;
+  if (old !== undefined ? opts.overwrite !== true : Object.keys(seen.firsts).length >= FIRSTS_MAX) return null;
+  return { ...seen, firsts: { ...seen.firsts, [id]: day } };
+}

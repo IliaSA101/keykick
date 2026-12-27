@@ -13,7 +13,7 @@ import LearnWindow from '../../components/learn/LearnWindow.vue';
 import { gameName } from '../../app/learn/view';
 import { ru } from '../../i18n/ru';
 
-const props = defineProps<{ entry: BreakEntry; deps: CommitDeps; fail: Status | null; kitBody: string; rivalBody: string; layout: string }>();
+const props = defineProps<{ entry: BreakEntry; deps: CommitDeps; fail: Status | null; kitBody: string; kitTrim?: string | undefined; rivalBody: string; layout: string }>();
 const emit = defineEmits<{ close: []; second: []; next: [id: string]; again: []; done: [game: string, r: { end: EndModel; rights: RightsCard | null }] }>();
 
 const notice = ru.frame.notice as unknown as Record<string, string>;
@@ -30,6 +30,7 @@ const why = computed(() => (props.fail === null ? '' : props.fail === 'busy' ? r
     :before="entry.before"
     :deps="deps"
     :kit-body="kitBody"
+    :kit-trim="kitTrim"
     :rival-body="rivalBody"
     :layout="layout"
     :stake="entry.stake"

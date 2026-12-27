@@ -12,14 +12,16 @@ const t = ru.result;
 /** Вид карточки: победа (в т. ч. засчитанная ничья), поражение, «Застрял» (3-й провал и дальше — помощь, 017 §4). */
 export type ResultKind = 'win' | 'draw' | 'loss' | 'stuck';
 
-/** Куда ведёт кнопка: Карта, тот же урок ещё раз, Дом. */
-export type ResultGo = 'map' | 'replay' | 'home';
+/** Куда ведёт кнопка: Карта, тот же урок ещё раз, Дом или сетка Кубка (М.М3). */
+export type ResultGo = 'map' | 'replay' | 'home' | 'cup';
 
 export interface ResultCardModel {
   kind: ResultKind;
   title: string;
   /** Звёзды этого матча (0…3); `null` — блока звёзд нет («Застрял»). */
   stars: number | null;
+  /** Сколько из звёзд матча новые (не было в рекорде урока): их рисуем ярче (StarIcon kind=new). */
+  newStars: number;
   /** Строка справа от заголовка («Застрял»): счёт и чего не хватило. */
   side: string;
   stats: { acc: string; cpm: string } | null;
@@ -79,7 +81,17 @@ function noteOf(v: ResultView, ctx: CardCtx): ResultCardModel['note'] {
   }
   const lead = v.newStars > 0 ? `+${v.newStars} ${plural(v.newStars, t.note.star)}.` : '';
   const m = v.missing;
-  const text = m === null ? '' : m.kind === 'clean' ? t.note.toTwo : m.kind === 'accuracy' ? fill(t.note.toThree, { n: Math.round(m.permille / 10) }) : '';
+  const pct = (p: number): string => (p % 10 === 0 ? String(p / 10) : (p / 10).toFixed(1).replace('.', ','));
+  const text =
+    m === null
+      ? ''
+      : m.kind === 'clean'
+        ? t.note.toTwo
+        : m.kind === 'accuracy'
+          ? fill(m.to === 2 ? t.note.toTwoAccuracy : t.note.toThree, { n: pct(m.permille) })
+          : m.kind === 'errors'
+            ? fill(t.note.toThreeErrors, { n: m.max, unit: plural(m.max, t.note.error) })
+            : '';
   return lead === '' && text === '' ? null : { lead, text };
 }
 
@@ -95,6 +107,7 @@ export function cardOf(v: ResultView, ctx: CardCtx = {}): ResultCardModel {
       kind,
       title,
       stars: null,
+      newStars: 0,
       side: `${v.total.me} : ${v.total.opp}${goalLine(v.missing) === '' ? '' : ` · ${goalLine(v.missing)}`}`,
       stats: null,
       record: null,
@@ -113,6 +126,7 @@ export function cardOf(v: ResultView, ctx: CardCtx = {}): ResultCardModel {
     kind,
     title,
     stars: v.stars,
+    newStars: v.passed ? v.newStars : 0,
     side: '',
     stats: { acc: percent(v.permille), cpm: String(v.cpm) },
     record: recordOf(v),

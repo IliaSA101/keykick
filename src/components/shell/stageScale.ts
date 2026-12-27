@@ -24,3 +24,9 @@ export function stageScale(w: number, h: number): StageBox {
 export const NARROW_BELOW = 1100;
 
 export const isNarrowStage = (width: number): boolean => width < NARROW_BELOW;
+
+/** Максимальная рабочая ширина игровой сцены — точная пропорция 16:9 при высоте 640 (как на 1920×1080: 1137,78 базовых px). */
+export const STAGE_WIDE_MAX = (1920 * 16) / 27;
+
+/** Боковой отступ единой рабочей колонны 16:9 на окнах шире 16:9; меньше полпикселя — 0 (округление 1920×1080 не включает отступ). */
+export const stageInsetOf = (width: number): number => ((width - STAGE_WIDE_MAX) / 2 < 0.5 ? 0 : (width - STAGE_WIDE_MAX) / 2);

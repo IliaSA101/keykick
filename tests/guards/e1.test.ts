@@ -229,7 +229,7 @@ describe('родитель — только по набранному адрес
   // Экраны ребёнка и общие компоненты; страница родителя и dev-кадры — не экраны ребёнка, роутер — в src/app/.
   const child = [...codeFiles('src/screens'), ...codeFiles('src/components')]
     .map((p) => [rel(p), readFileSync(p, 'utf8')] as [string, string])
-    .filter(([p]) => !p.startsWith('src/screens/parent/') && !p.startsWith('src/screens/dev/'));
+    .filter(([p]) => !p.startsWith('src/screens/parent/') && !p.startsWith('src/screens/dev/') && !p.startsWith('src/screens/frame/'));
 
   it('страж видит нарушение: адрес строкой, адрес с параметром, константу', () => {
     expect(parentLinks("router.push('/parent')")).toEqual(["'/parent'"]);

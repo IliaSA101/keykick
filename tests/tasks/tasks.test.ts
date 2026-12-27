@@ -2,7 +2,8 @@
  * Задачи для пенальти: данные из content, проверка ответов всех видов и выбор задачи по зерну.
  */
 import { describe, expect, it } from 'vitest';
-import { tasks } from '../../src/app/school/tasks';
+import { fallbackGeneratedTask as syncFallback, tasks } from '../../src/app/school/tasks';
+import { createTasksBank, fallbackGeneratedTask, loadTasks, peekTasks } from '../../src/app/school/tasksBank';
 import {
   answerKinds,
   answerText,
@@ -532,5 +533,42 @@ describe('К1: задача пенальти матча', () => {
       expect(pickPenaltyTask(tasks, s, 3).level).toBe(1);
       expect(pickPenaltyTask(tasks, s, 30).level).toBe(3);
     }
+  });
+});
+
+describe('К4 (075 Т4): ленивый банк задач tasksBank и фолбэк пенальти при reject', () => {
+  it('К4 (075 Т4): loadTasks лениво загружает и кэширует весь банк задач, заполняя синхронный peekTasks', async () => {
+    // Ловит: неполный банк при динамической загрузке или рассинхрон между loadTasks() и синхронным peekTasks().
+    const loaded = await loadTasks();
+    expect(loaded).toEqual(tasks);
+    expect(peekTasks()).toBe(loaded);
+    expect(await loadTasks()).toBe(loaded);
+  });
+
+  it('К4 (075 Т4): при сетевом reject чанка задач createTasksBank возвращает [] без краша, пенальти берёт fallbackGeneratedTask, а 2-й вызов загружает и кэширует банк', async () => {
+    // Ловит: залипание pending после обрыва сети (retry продолжает отдавать []), краш пенальти при пустом банке или отсутствие кэша после успешного retry.
+    let calls = 0;
+    const bank = createTasksBank(() => {
+      calls++;
+      return calls === 1 ? Promise.reject(new Error('ChunkLoadError: tasks')) : Promise.resolve({ tasks });
+    });
+    expect(bank.peek()).toEqual([]);
+    const empty = await bank.load();
+    expect(calls).toBe(1);
+    expect(empty).toEqual([]);
+    expect(bank.peek()).toEqual([]);
+
+    const p1 = pickPenaltyTask(empty, 4242, 7, { grade: 2, fallback: fallbackGeneratedTask });
+    const p2 = pickPenaltyTask(empty, 4242, 7, { grade: 2, fallback: syncFallback });
+    expect(p1).toEqual(p2);
+    expect(p1.verified).toBe(true);
+    expect(checkAnswer(p1.answer, correctInput(p1.answer))).toBe('correct');
+
+    const retried = await bank.load();
+    expect(calls).toBe(2);
+    expect(retried).toBe(tasks);
+    expect(bank.peek()).toBe(tasks);
+    expect(await bank.load()).toBe(tasks);
+    expect(calls).toBe(2);
   });
 });

@@ -86,22 +86,44 @@ describe('К4: «Пас стрелками» (игра 1)', () => {
     expect(moved.steps).toBe(1);
   });
 
-  it('К4: ворота на ряду мяча; цель — три клетки столбца 7 вокруг этого ряда, расстояния от всех трёх (057-Р22)', () => {
-    // Ловит: ворота на случайном ряду, а не на ряду мяча; зона из одной клетки; расстояние считается от одной клетки зоны.
-    for (let seed = 1; seed <= 20; seed++) {
-      const s = startArrows(seed);
-      expect(s.goal.y).toBe(s.ball.y);
-      expect(s.zone).toHaveLength(3);
-      expect(s.zone.every((p) => p.x === 7)).toBe(true);
-      expect(s.zone.map((p) => p.y)).toContain(s.goal.y);
-      expect(s.zone.map((p) => p.y).sort()).toEqual([s.zone[0]!.y, s.zone[0]!.y + 1, s.zone[0]!.y + 2]);
-      for (const p of s.zone) {
-        expect(s.dist[key(p.x, p.y)]).toBe(0);
-        expect(s.defenders.some((d) => d.x === p.x && d.y === p.y)).toBe(false);
-        const before = s.dist[key(p.x - 1, p.y)];
-        expect(before === undefined || before === 1).toBe(true);
+  it('К4: ворота и зона цели неподвижны по центру поля (ряд 2, строки 1–3) на всех трёх полях и при вертикальном движении (24.11 п. 2)', () => {
+    // Ловит: ворота или зона цели смещаются за рядом мяча (баг Э8.02 / старое 057-Р22); зона не из трёх центральных клеток столбца 7; вертикальный шаг сдвигает ворота.
+    const expectedGoal = { x: 7, y: 2 };
+    const expectedZone = [{ x: 7, y: 1 }, { x: 7, y: 2 }, { x: 7, y: 3 }];
+    const startRows = new Set<number>();
+    let checkedVertical = false;
+    for (let seed = 1; seed <= 30; seed++) {
+      let s = startArrows(seed);
+      startRows.add(s.ball.y);
+      for (let field = 0; field < 3; field++) {
+        expect(s.field).toBe(field);
+        expect(s.goal).toEqual(expectedGoal);
+        expect(s.zone).toEqual(expectedZone);
+        for (const p of s.zone) {
+          expect(s.dist[key(p.x, p.y)]).toBe(0);
+          expect(s.defenders.some((d) => d.x === p.x && d.y === p.y)).toBe(false);
+          const before = s.dist[key(p.x - 1, p.y)];
+          expect(before === undefined || before === 1).toBe(true);
+        }
+        if (!checkedVertical) {
+          for (const vDir of ['up', 'down'] as const) {
+            const next = moveArrows(s, vDir);
+            if (next.ball.y !== s.ball.y) {
+              expect(next.goal).toEqual(expectedGoal);
+              expect(next.zone).toEqual(expectedZone);
+              checkedVertical = true;
+            }
+          }
+        }
+        for (let guard = 0; guard < 100 && !s.done && s.field === field; guard++) {
+          const here = s.dist[key(s.ball.x, s.ball.y)]!;
+          s = moveArrows(s, DIRS.find((d) => (s.dist[key(s.ball.x + (d === 'left' ? -1 : d === 'right' ? 1 : 0), s.ball.y + (d === 'up' ? -1 : d === 'down' ? 1 : 0))] ?? Infinity) < here)!);
+        }
       }
+      expect(s.done).toBe(true);
     }
+    expect(startRows.size).toBeGreaterThan(1);
+    expect(checkedVertical).toBe(true);
   });
 
   it('К4: два промаха — серебро не дают: ступень по правилу ТЗ-7.5', () => {

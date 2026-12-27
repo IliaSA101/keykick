@@ -2,12 +2,21 @@
 /* ---------- тренер: портрет в углу, реплика по поводу (вариант А, владелец 09.11) ---------- */
 .kb-coach {
   position: absolute;
-  left: 12px;
+  left: calc(var(--stage-inset, 0px) + 12px);
   bottom: 34px;
   z-index: 5;
   display: flex;
   align-items: flex-end;
   gap: 8px;
+}
+/* Нижняя полоса под контентом экрана (База #/base, 075-Р3 Момент 11): в потоке без абсолютного наезда на карточки */
+.kb-coach.kb-coach-bar {
+  position: static;
+  align-self: flex-start;
+  margin-top: auto;
+}
+.kb-coach.kb-coach-bar .kb-bub {
+  padding: 5px 12px 6px;
 }
 .kb-coach .ava {
   flex: none;
@@ -72,6 +81,7 @@
   height: 24px;
   padding: 0 6px;
   font-size: 13px;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 .kb-bub .x i {
   font-style: normal;
@@ -81,5 +91,28 @@
   height: 24px;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.12);
+  transition: background-color 120ms ease, box-shadow 120ms ease, color 120ms ease;
+}
+.kb-bub .x:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+@media (hover: hover) {
+  .kb-bub .x:hover {
+    color: var(--text);
+  }
+  .kb-bub .x:hover kbd {
+    border-color: #fff;
+    background: rgb(255 255 255 / 0.22);
+    color: var(--text);
+  }
+  .kb-bub .x:hover i {
+    background: rgb(255 255 255 / 0.28);
+    box-shadow:
+      inset 0 0 0 1.5px #fff,
+      0 0 10px 1px rgb(255 246 224 / 0.35);
+    color: #fff;
+  }
 }
 

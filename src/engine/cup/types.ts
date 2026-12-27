@@ -64,15 +64,15 @@ export interface CupCtx {
   cur: number;
   /** Сегодняшний день `ГГГГ-ММ-ДД` (для `titleDay`). */
   day: string;
-  /** Номер игрового дня ребёнка: 1 — первый; Кубок открывается с 3-го (048-Р36). */
+  /** Номер игрового дня ребёнка: 1 — первый (замок дня 3 отменён, Момент 24). */
   dayN: number;
   /** Пауза ≥ 5 дней: перед матчем — разминка (038-Р18). */
   pause5: boolean;
   seed: number;
 }
 
-/** Состояние раунда на пути ребёнка (068 design §4). */
-export type RoundState = 'before' | 'day3' | 'later' | 'open' | 'replay' | 'wait' | 'won';
+/** Состояние раунда на пути ребёнка (068 design §4; замки day3/later сняты, Момент 24). */
+export type RoundState = 'before' | 'open' | 'replay' | 'wait' | 'won';
 
 /** Строка таблицы группы; `team` — id команды или `our`. `byTour` — исход и счёт каждого тура с точки зрения команды строки. */
 export interface TableRow {

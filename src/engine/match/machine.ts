@@ -3,11 +3,11 @@
  * Чистая функция: часы — только в `key.t` и `tick.t`, случайность — только семя `start` (через `planLesson`).
  * Печать строки — `engine/typing`; исход атаки — по порогам, снятым на `start` (059 С-25).
  */
-import { planLesson } from '../plan';
+import { planLesson, planSecondHalf } from '../plan';
 import { emptyStats, isDone, startLine, step as typeStep, type KeyPress, type TypingState, type TypingStats } from '../typing/typing';
 import { noPenalty, penaltyDue, penaltyScored } from './penalty';
 import { attackOutcome, snapshotRules } from './rules';
-import type { AttackLog, Effect, KeyEvent, MatchEvent, MatchState, Outcome, PenaltyAnswer, RunningMatch, Score, StartEvent, StepOut } from './types';
+import type { AttackLog, Effect, HalfTwoEvent, KeyEvent, MatchEvent, MatchState, Outcome, PenaltyAnswer, RunningMatch, Score, StartEvent, StepOut } from './types';
 import { isDraw, makeResult, totalOf } from './verdict';
 
 export const idleMatch: MatchState = { phase: 'idle' };
@@ -29,6 +29,8 @@ function begin(event: StartEvent): StepOut {
     rules,
     keymap: event.keymap,
     layout: event.lesson.layout,
+    lesson: event.lesson,
+    dict: event.dict,
     plan,
     at: 0,
     row: 0,
@@ -66,7 +68,7 @@ function startAttack(s: RunningMatch, at: number, forgive: boolean): RunningMatc
     at,
     row: 0,
     attackErrors: 0,
-    typing: startLine(first, s.layout, s.stats, false, forgive),
+    typing: startLine(first, s.layout, s.stats, false, forgive, s.lesson.newKeys),
   };
 }
 
@@ -154,7 +156,7 @@ function onKey(state: RunningMatch, event: KeyEvent): StepOut {
   const nextRow = attack?.rows[s.row + 1];
   // Строки одной атаки идут без перерыва: промежуток между ними — темп (joined), простить ничего не нужно.
   if (nextRow !== undefined) {
-    const line = startLine(nextRow, s.layout, typed.stats, true, false);
+    const line = startLine(nextRow, s.layout, typed.stats, true, false, s.lesson.newKeys);
     return { state: { ...s, row: s.row + 1, attackErrors: errors, typing: line, stats: typed.stats, presses }, effects };
   }
   const settled = settle({ ...s, stats: typed.stats, typing: null, presses }, errors, effects);
@@ -171,12 +173,17 @@ function onTick(state: RunningMatch, t: number): StepOut {
   return state.paused ? none(state) : none(withClock(state, t));
 }
 
-/** Enter «Второй тайм»: не раньше `breakMs` после свистка. Руки с клавиатуры ушли — первое неверное нажатие тайма прощается. */
-function onHalf2(state: RunningMatch, t: number): StepOut {
+/**
+ * Клик и касание начинают тайм сразу; Enter — не раньше `breakMs` после свистка. Первое неверное нажатие тайма прощается.
+ * При входе во 2-й тайм атаки 2-го тайма и доп. времени пересобираются детерминированно от `seed` и свежих ошибок `stats` (073 Т1).
+ */
+function onHalf2(state: RunningMatch, event: HalfTwoEvent): StepOut {
   if (state.paused || state.phase !== 'break') return none(state);
-  const s = withClock(state, t);
-  if (s.breakAt === null || t - s.breakAt < s.rules.breakMs) return none(s);
-  return { state: startAttack({ ...s, breakAt: null }, s.at, true), effects: [{ kind: 'sound', sound: 'whistle' }] };
+  const s = withClock(state, event.t);
+  if (event.source !== 'pointer' && (event.repeat === true || s.breakAt === null || event.t - s.breakAt < s.rules.breakMs)) return none(s);
+  const rebuilt = planSecondHalf(s.lesson, s.dict, s.keymap, s.seed, s.stats);
+  const plan = [...s.plan.slice(0, s.at), ...rebuilt];
+  return { state: startAttack({ ...s, plan, breakAt: null }, s.at, true), effects: [{ kind: 'sound', sound: 'whistle' }] };
 }
 
 /** Ответ на пенальти: гол (+1 к общему счёту, не к печати) или нет; дальше — следующая атака 2-го тайма, доп. время или итог. */
@@ -205,7 +212,7 @@ export function step(state: MatchState, event: MatchEvent): StepOut {
     case 'tick':
       return onTick(state, event.t);
     case 'half2':
-      return onHalf2(state, event.t);
+      return onHalf2(state, event);
     case 'penalty':
       return onPenalty(state, event.t, event.answer);
     case 'key':

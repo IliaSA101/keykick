@@ -19,12 +19,24 @@
   color: var(--text);
 }
 /* логотип целиком: 34 px в полосе 40 px, по 3 px сверху и снизу — ничего не срезано */
+.kb-top .logo-link {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.kb-top .logo-link:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
 .kb-top .logo {
   display: block;
   height: 34px;
   width: auto;
   flex: none;
   filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.5));
+  transition: filter 120ms ease;
 }
 .kb-top nav {
   display: flex;
@@ -40,6 +52,7 @@
   font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
 }
 .kb-top nav a.on {
   background: var(--accent);
@@ -74,10 +87,11 @@
   padding: 0 9px;
   border-radius: 15px;
   background: rgb(21 20 58 / 0.85);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid rgb(184 202 246 / 0.52);
   font-size: 13px;
   font-weight: 700;
   color: var(--text);
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 .kb-pause svg {
   width: 10px;
@@ -90,9 +104,10 @@
   box-sizing: border-box;
   border-radius: 50%;
   background: rgb(21 20 58 / 0.85);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid rgb(184 202 246 / 0.52);
   display: grid;
   place-items: center;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 .kb-snd svg {
   width: 17px;
@@ -100,7 +115,24 @@
   fill: var(--text);
 }
 .kb-snd.off {
-  border-color: rgb(255 107 107 / 0.6);
+  border-color: rgb(255 107 107 / 0.65);
+}
+@media (hover: hover) {
+  .kb-top .logo-link:hover .logo {
+    filter: drop-shadow(0 0 10px rgb(255 246 224 / 0.45)) brightness(1.07);
+  }
+  .kb-top nav a:not(.on):hover {
+    background: rgb(42 46 112 / 0.92);
+    box-shadow:
+      inset 0 0 0 1.5px #fff,
+      0 0 10px 1px rgb(255 246 224 / 0.28);
+  }
+  .kb-pause:hover,
+  .kb-snd:hover {
+    background: rgb(42 46 112 / 0.94);
+    border-color: #fff;
+    box-shadow: 0 0 12px 2px rgb(255 246 224 / 0.3);
+  }
 }
 
 /* ---------- клавиша-подсказка ---------- */

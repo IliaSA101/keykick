@@ -6,7 +6,7 @@
  * внешнего зазора. Ряды выравниваются по правому краю, как на ANSI; ряд с пробелом —
  * по центру между засечками (А и О): туда сами собой ложатся большие пальцы.
  */
-import type { Finger, KeyDef, Keymap } from './keymap';
+import { isLetter, shiftFor, type Finger, type KeyDef, type Keymap, type Layout } from './keymap';
 
 export interface KeyBox {
   key: KeyDef;
@@ -165,4 +165,36 @@ export function fitHands(geometry: KeyboardGeometry, tips: HandTips): HandsFit {
     left: offset(left, own('lp', 'lr', 'lm', 'li')),
     right: offset(right, own('ri', 'rm', 'rr', 'rp')),
   };
+}
+
+/** Состояние модификаторов и цели для выбора слоя подписи клавиши (072 Т37). */
+export interface KeyLayerState {
+  /** Физически зажатый Shift (`KeyboardEvent.shiftKey`). */
+  shift?: boolean;
+  /** Включённый CapsLock (`KeyboardEvent.getModifierState('CapsLock')`) — влияет только на буквы. */
+  capsLock?: boolean;
+  /** Текущая целевая клавиша тренажёра требует Shift (`KeyHit.shift === true`). */
+  targetShift?: boolean;
+}
+
+/**
+ * Подпись клавиши в выбранной раскладке с учётом нижнего/верхнего слоя (072 Т37, Момент 1):
+ * по умолчанию — строчные буквы и нижние символы (`ф ы в а ... .`); при зажатом Shift,
+ * включённом CapsLock (для букв) или цели с `targetShift: true` — верхний слой (`Ф Ы В А ... , ! ?`).
+ */
+export function keyLabel(key: KeyDef, layout: Layout, state: KeyLayerState = {}): string {
+  if (key.chars === null) return key.label;
+  const pair = key.chars[layout];
+  if (!pair) return '';
+  const [plain, shifted] = pair;
+  if (plain.trim() === '') return '';
+  if (state.targetShift === true) return shifted;
+  if (isLetter(plain)) return Boolean(state.shift) !== Boolean(state.capsLock) ? shifted : plain;
+  return state.shift === true ? shifted : plain;
+}
+
+/** Код нужного Shift другой руки для подсветки цели с `shift: true`; иначе `null`. */
+export function targetShiftCode(target: KeyDef | null, targetShift: boolean): 'ShiftLeft' | 'ShiftRight' | null {
+  if (!targetShift || target === null || target.finger === 'th') return null;
+  return shiftFor(target.finger);
 }

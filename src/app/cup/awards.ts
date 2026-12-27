@@ -4,7 +4,8 @@
  * без праздника (запрет К4). Титул (Э5.39/.40) — задача Т9: его формы окон здесь не получают. Повтор после титула окон не даёт (ТЗ-8.13).
  * Показ — `components/cup/CupAward.vue`; куда ведут кнопки, решает экран итога.
  */
-import { PRIZE_GROUP, PRIZE_SEMI, type Team } from '../../engine/cup';
+import { nameClash, PRIZE_GROUP, PRIZE_SEMI, type Team } from '../../engine/cup';
+import { teamLabel } from './groupView';
 import { prizeOf } from '../../engine/album/kit';
 import { ru } from '../../i18n/ru';
 import { fill } from '../home/texts';
@@ -29,19 +30,23 @@ export interface CupAward {
   primary: string;
   /** Что делает главная кнопка: `card` — то же, что у карточки итога, `replay` — снова матч. */
   primaryGo: 'card' | 'replay';
-  /** Тихая кнопка: форма — «В Раздевалку», серебро — «Потом» (Дом). */
+  /** Тихая кнопка: форма — «В Раздевалку», серебро — «В Дом» (068-Р103). */
   quiet: string;
   quietGo: 'locker' | 'home';
 }
 
-/** Окна наград итога по порядку показа: серебро (одно, вместо карточки) или формы по фактам; `team` — соперник раунда. */
-export function cupAwards(fin: Pick<CupFinished, 'view' | 'facts'>, team: Team | undefined): CupAward[] {
+/** Окна наград итога по порядку показа: серебро (одно, вместо карточки) или формы по фактам; `team` — соперник раунда, `club` — имя клуба ребёнка (разбор совпадений имён). */
+export function cupAwards(fin: Pick<CupFinished, 'view' | 'facts'>, team: Team | undefined, club = ''): CupAward[] {
   const v = fin.view;
   if (v.replay) return [];
   if (fin.facts.some((f) => f.fact === 'silver')) {
     const c = ru.cup.card;
-    const sub = team === undefined ? '' : v.series !== null ? fill(t.silverSeries, { name: team.name, street: team.street }) : fill(t.silverRival, { name: team.name, street: team.street, a: v.total.opp, b: v.total.me });
-    return [{ kind: 'silver', title: c.silver, lead: c.silverSub, sub, kitId: null, tags: [t.silverMuseum], primary: ru.cup.screen.playFinalAgain, primaryGo: 'replay', quiet: ru.cup.result.later, quietGo: 'home' }];
+    const clash = team !== undefined && nameClash(team, club);
+    const score = { a: v.total.opp, b: v.total.me };
+    const sub = team === undefined ? '' : v.series !== null
+      ? fill(clash ? t.silverSeriesYard : t.silverSeries, { name: teamLabel(team, club), street: team.street })
+      : fill(clash ? t.silverRivalYard : t.silverRival, { name: teamLabel(team, club), street: team.street, ...score });
+    return [{ kind: 'silver', title: c.silver, lead: c.silverSub, sub, kitId: null, tags: [t.silverMuseum], primary: ru.cup.screen.playFinalAgain, primaryGo: 'replay', quiet: ru.result.home, quietGo: 'home' }];
   }
   const out: CupAward[] = [];
   for (const f of fin.facts) {

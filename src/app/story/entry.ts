@@ -3,7 +3,7 @@
  * ставится при открытии — перезагрузка с открытым окном не повторяет его. Чистая функция: разделы и игровой день приходят снаружи.
  * Дом читает результат один раз за вход (`useStoryEntry`); «Права на компьютер» (067 ТЗ-7.6) — поставщик волны 4, сюда приходит флагом.
  */
-import { entryWindow, markComicShown, markPaperShown, releasePapers, unshownPaper, type EntryWindow, type Milestones, type PaperFixed, type Story } from '../../engine/story';
+import { dueVideos, entryWindow, markComicShown, markPaperShown, markVideosShown, releasePapers, unshownPaper, type EntryWindow, type Milestones, type PaperFixed, type Story } from '../../engine/story';
 
 export interface EntryCtx {
   /** Текущий урок Двора, 1…32; 33 — пройден. */
@@ -34,9 +34,16 @@ export function enterHome(story: Story, ctx: EntryCtx): Entered {
     const n = unshownPaper(released);
     return n === null ? { story: released, window: null } : { story: markPaperShown(released, n), window: { kind: 'paper', n } };
   }
-  const window = entryWindow(ctx.rights === undefined ? { story: released, cup: ctx.cup } : { story: released, cup: ctx.cup, rights: ctx.rights });
+  const window = entryWindow(
+    ctx.rights === undefined ? { story: released, cup: ctx.cup, cur: ctx.cur } : { story: released, cup: ctx.cup, cur: ctx.cur, rights: ctx.rights },
+  );
   if (window === null) return { story: released, window };
   if (window.kind === 'comic') return { story: markComicShown(released, window.id, ctx.day), window };
+  if (window.kind === 'video') {
+    // Правило схлопывания (074-Р6): показываем самую позднюю серию, а все накопившиеся ранние молча помечаем показанными.
+    const due = dueVideos(released, ctx.cur, ctx.cup.final === 'gold');
+    return { story: markVideosShown(released, due, ctx.day), window };
+  }
   if (window.kind === 'paper') return { story: markPaperShown(released, window.n), window };
   return { story: released, window };
 }

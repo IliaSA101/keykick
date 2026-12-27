@@ -12,11 +12,12 @@ import { DEVICE_FMT, DEVICE_KIND, deviceProblems, type Device } from '../../engi
 import { ENVELOPE_FMT, envelopeProblems, serializePlayer, validPid } from '../../engine/save/envelope';
 import { openPlayer, type Opened } from '../../engine/save/open';
 import { isInt } from '../../engine/save/section';
-import { COPIES_LIMIT, createCopies } from './copies';
+import { COPIES_LIMIT, RING, createCopies } from './copies';
 import { holdLock } from './locks';
 import { QUARANTINE_MAX, createQuarantine } from './quarantine';
 import { SECTIONS } from './sections';
-import type { DeviceLoaded, Saved, Store, StoreOptions } from './types';
+import { tabKey } from './storage';
+import type { DeviceLoaded, RawCopy, Saved, Store, StoreOptions } from './types';
 
 export type { BinErr, DeviceLoaded, PlayerLoaded, SaveErr, Saved, Store, StoreOptions } from './types';
 
@@ -45,6 +46,7 @@ export function createStore(opts: StoreOptions): Store {
   const defs = opts.defs ?? SECTIONS;
 
   const deviceKey = `${p}device`;
+  const sessionTabKey = tabKey(p);
   const playerKey = (pid: string) => `${p}player.${pid}`;
   const trashKey = (pid: string) => `${p}trash.${pid}`;
   const copies = createCopies(kv, p);
@@ -152,6 +154,10 @@ export function createStore(opts: StoreOptions): Store {
       return guardedWrite(deviceKey, raw, device.rev, expectRev, null, DEVICE_FMT);
     },
 
+    peekPlayer(pid) {
+      return validPid(pid) ? kv.read(playerKey(pid)) : { ok: false, err: 'absent' };
+    },
+
     loadPlayer(pid) {
       if (!validPid(pid)) return { kind: 'absent' };
       const got = kv.read(playerKey(pid));
@@ -239,6 +245,69 @@ export function createStore(opts: StoreOptions): Store {
       return copies.put(pid, raw);
     },
 
+    readCopies(pid) {
+      if (!validPid(pid)) return { ok: true, value: [] };
+      const value: RawCopy[] = [];
+      for (let n = 1; n <= RING; n++) {
+        const got = kv.read(copies.key(pid, n));
+        if (!got.ok) {
+          if (got.err === 'absent') continue;
+          return { ok: false, err: 'denied' };
+        }
+        value.push({ slot: n as RawCopy['slot'], raw: got.value });
+      }
+      return { ok: true, value };
+    },
+
+    dropSlot(pid, slot) {
+      if (!validPid(pid)) return { ok: true };
+      return copies.dropSlot(pid, slot);
+    },
+
+    clearCopies(pid) {
+      if (pid === undefined) return copies.dropAll();
+      if (!validPid(pid)) return { ok: true, value: 0 };
+      let removed = 0;
+      for (let n = 1; n <= RING; n++) {
+        const k = copies.key(pid, n);
+        if (!kv.read(k).ok) continue;
+        if (!kv.remove(k).ok) return { ok: false, err: 'denied' };
+        removed++;
+      }
+      return { ok: true, value: removed };
+    },
+
+    purgePlayer(pid) {
+      if (!validPid(pid)) return { ok: true };
+      if (busy.has(pid)) return { ok: false, err: 'busy' };
+      const pKey = playerKey(pid);
+      if (kv.read(pKey).ok && !kv.remove(pKey).ok) return { ok: false, err: 'denied' };
+      const tKey = trashKey(pid);
+      if (kv.read(tKey).ok) kv.remove(tKey);
+      copies.drop(pid);
+      quar.drop(pid);
+      readOnly.delete(pid);
+      unbacked.delete(pid);
+      brokenRaw.delete(pid);
+      return { ok: true };
+    },
+
+    wipeAll() {
+      const listed = kv.keys(p);
+      if (!listed.ok) return listed;
+      for (const k of listed.value) {
+        if (!kv.remove(k).ok) return { ok: false, err: 'denied' };
+      }
+      session?.remove(sessionTabKey);
+      readOnly.clear();
+      busy.clear();
+      unbacked.clear();
+      brokenRaw.clear();
+      deviceNewer = false;
+      deviceBroken = undefined;
+      return { ok: true };
+    },
+
     quarantined(owner) {
       return quar.list(owner);
     },
@@ -292,6 +361,21 @@ export function createStore(opts: StoreOptions): Store {
       return { ok: true };
     },
 
+    dropTrash(pid) {
+      if (!validPid(pid)) return { ok: false, err: 'absent' };
+      if (busy.has(pid)) return { ok: false, err: 'busy' };
+      const key = trashKey(pid);
+      const got = kv.read(key);
+      if (!got.ok) return got;
+      if (!kv.remove(key).ok) return { ok: false, err: 'denied' };
+      const live = kv.read(playerKey(pid));
+      if (!live.ok && live.err === 'absent') {
+        copies.drop(pid);
+        quar.drop(pid);
+      }
+      return { ok: true };
+    },
+
     emptyTrash() {
       const listed = kv.keys(`${p}trash.`);
       if (!listed.ok) return listed;
@@ -332,12 +416,12 @@ export function createStore(opts: StoreOptions): Store {
     },
 
     tabPid() {
-      const got = session?.read(`${p}tab`);
+      const got = session?.read(sessionTabKey);
       return got?.ok ? got.value : undefined;
     },
 
     setTabPid(pid) {
-      return session ? session.write(`${p}tab`, pid) : { ok: false, err: 'denied' };
+      return session ? session.write(sessionTabKey, pid) : { ok: false, err: 'denied' };
     },
   };
 }

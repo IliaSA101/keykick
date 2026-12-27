@@ -8,6 +8,7 @@
  */
 import { album } from './ru/album';
 import { base } from './ru/base';
+import { breakScreen } from './ru/break';
 import { club } from './ru/club';
 import { coach } from './ru/coach';
 import { cup } from './ru/cup';
@@ -24,10 +25,14 @@ import { parent } from './ru/parent';
 import { support } from './ru/support';
 import { path } from './ru/path';
 import { phone } from './ru/phone';
+import { players } from './ru/players';
 import { result } from './ru/result';
+import { rewards } from './ru/rewards';
 import { school } from './ru/school';
 import { frame, shell } from './ru/shell';
+import { sound } from './ru/sound';
 import { shop } from './ru/shop';
+import { showcase } from './ru/showcase';
 import { start } from './ru/start';
 import { day } from './ru/day';
 import { story } from './ru/story';
@@ -37,6 +42,7 @@ export const ru = {
   start,
   parent,
   phone,
+  players,
   home,
   shell,
   frame,
@@ -48,6 +54,7 @@ export const ru = {
   match,
   paper,
   result,
+  rewards,
   map,
   path,
   club,
@@ -57,11 +64,14 @@ export const ru = {
   story,
   day,
   shop,
+  showcase,
   album,
   school,
+  sound,
   learn,
   base,
   league,
+  breakScreen,
 } as const;
 
 /** Строки в `as const` — литералы; второму языку нужна форма, а не слово, поэтому литералы расширены до string. */

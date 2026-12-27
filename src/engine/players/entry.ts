@@ -17,8 +17,8 @@
  * З2 (Дом без игрока) закрыт правилами 3–4; З5 (значения ключей `keykick.*` v1 не читаются) — `app/players/v1.ts`.
  */
 
-/** Игроков на устройстве не больше (063-Р11, 059-В10: четвёртый — последний). */
-export const MAX_PLAYERS = 4;
+/** Игроков на устройстве не больше (072-Р5: поднято с 4 до 16 со скроллом на `#/who`). */
+export const MAX_PLAYERS = 16;
 
 export type DeviceKind = 'absent' | 'ok' | 'broken' | 'newer' | 'denied';
 export type PlayerKind = 'none' | 'ok' | 'busy' | 'newer' | 'broken';
@@ -32,6 +32,8 @@ export interface EntryInput {
   tabPid: string | undefined;
   /** Состояние загруженного игрока вкладки. */
   player: PlayerKind;
+  /** Клуб ещё не собран: после создания или здорового reset нужен экран первого запуска. */
+  firstRun?: boolean;
   pack: PackKind;
   /** Адрес вида `#/home`, `#/parent?tab=x`; пустой — как `#/`. */
   route: string;
@@ -51,6 +53,7 @@ export type Entry =
   | { kind: 'pack'; state: Exclude<PackKind, 'ok'> };
 
 /** Адреса, которым не нужны ни игрок, ни пакет. */
+export const SPLASH = '#/';
 export const START = '#/start';
 export const WHO = '#/who';
 export const PARENT = '#/parent';
@@ -64,10 +67,25 @@ function pathOf(route: string): string {
   return cut < 0 ? route : route.slice(0, cut);
 }
 
+/** Адрес титульной заставки входа `#/` (072 Т36, Момент 12, П17). */
+export const isSplashRoute = (route: string): boolean => {
+  const p = pathOf(route);
+  return p === '' || p === '#' || p === SPLASH;
+};
+
 /** Адрес страницы родителя (`#/parent`, `#/parent?tab=x`): вкладка только смотрит, игрока не берёт (063-Р59). */
 export const isParentRoute = (route: string): boolean => {
   const p = pathOf(route);
   return p === PARENT || p.startsWith(`${PARENT}/`);
+};
+
+/**
+ * Адрес стенда кадра (`#/f/<код|id>`, `#/dev/frame/<id>`; 069): сеанс браузера не открывается, хранилище не читается и не пишется —
+ * стенд ставит свой сеанс в памяти. Сами маршруты есть только под `NEXT_TOOLS`; в выпуске адрес уходит на `/home`.
+ */
+export const isFrameRoute = (route: string): boolean => {
+  const p = pathOf(route);
+  return p.startsWith('#/f/') || p.startsWith('#/dev/frame/');
 };
 
 export function enter(input: EntryInput): Entry {
@@ -79,6 +97,7 @@ export function enter(input: EntryInput): Entry {
 
   if (input.device === 'newer') return { kind: 'help', why: 'device-newer' };
   if (input.device === 'broken') return { kind: 'help', why: 'device-broken' };
+  if (isSplashRoute(input.route)) return { kind: 'stay' };
   if (input.device === 'absent' || input.device === 'denied' || input.players.length === 0) {
     return path === START ? { kind: 'stay' } : { kind: 'go', to: START };
   }
@@ -93,6 +112,7 @@ export function enter(input: EntryInput): Entry {
   if (path === START || path === WHO) return { kind: 'stay' };
   if (input.player === 'none') return { kind: 'choose', pid: tab };
   if (input.player === 'broken') return { kind: 'help', why: 'player-broken' };
+  if (input.firstRun === true) return path === START ? { kind: 'stay' } : { kind: 'go', to: START };
 
   if (input.pack !== 'ok') return { kind: 'pack', state: input.pack };
   return path === '' || path === '#' || path === '#/' ? { kind: 'go', to: HOME } : { kind: 'stay' };

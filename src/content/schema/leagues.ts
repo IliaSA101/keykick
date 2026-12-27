@@ -20,6 +20,8 @@ export interface LeagueFrame {
   status: LeagueStatus;
   /** Id пакета с уроками (`ru.yard`) или `null`, пока лига строится. */
   pack: string | null;
+  /** Число новых букв/клавиш слоя лиги (параметр анонса следующей лиги, 076-Р3). */
+  newKeys?: number;
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -35,6 +37,9 @@ export function checkFrame(x: unknown, at = 'лига'): string[] {
   if (x.status !== 'ready' && x.status !== 'building') errs.push(`${at}.status: ready или building`);
   if (x.pack !== null && (typeof x.pack !== 'string' || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x.pack))) {
     errs.push(`${at}.pack: ожидалось null или id вида ru.yard`);
+  }
+  if (x.newKeys !== undefined && (typeof x.newKeys !== 'number' || !Number.isInteger(x.newKeys) || x.newKeys < 0)) {
+    errs.push(`${at}.newKeys: ожидалось целое от 0`);
   }
   if (x.status === 'ready' && x.pack === null) errs.push(`${at}: готовая лига без пакета`);
   if (x.status === 'building' && x.pack !== null) errs.push(`${at}: строящаяся лига уже с пакетом`);

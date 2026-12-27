@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { courseLessons, dictionary, keymap } from './yard';
 import { focusFor, makeCourseHalf, makeExtraAttack, wrapRows } from '../../src/engine/plan/attack';
+import { splitSyllables } from '../../src/engine/plan/lessonHalf';
 import { makeCourseWarmup } from '../../src/engine/plan/warmup';
 import type { CourseLesson, Dictionary } from '../../src/engine/plan/lesson';
 import { isLetter } from '../../src/engine/typing/keymap';
@@ -13,7 +14,9 @@ import { letterWeights } from '../../src/engine/plan/lessonPlan';
 import { ru } from '../../src/i18n/ru';
 import { emptyStats, type TypingStats } from '../../src/engine/typing/typing';
 
-const yard = courseLessons.filter((x) => x.league === 'yard');
+/** Уроки Двора без `recipe` — для проверки алгоритмического генератора (минута тренера 017 и будущие лиги без recipes.json). */
+const yard: CourseLesson[] = courseLessons.filter((x) => x.league === 'yard').map(({ recipe: _r, ...rest }) => rest);
+const liveYard: CourseLesson[] = courseLessons.filter((x) => x.league === 'yard');
 const seeds = Array.from({ length: 10 }, (_, i) => i);
 const lesson = (n: number): CourseLesson => yard[n - 1]!;
 const stats: TypingStats = { ...emptyStats, keyErrors: { KeyA: 4, Semicolon: 3, Quote: 2, KeyF: 1 } };
@@ -73,8 +76,8 @@ describe('генератор: свойства на 32 уроках × зёрн�
     expect(makeExtraAttack(l, dictionary, keymap, 3)).toBe(makeExtraAttack(l, dictionary, keymap, 3));
   });
 
-  it('материал — по ступеням лесенки: буквы — одиночные, слова — из словаря, фразы — из фраз, слово не дважды подряд', () => {
-    // Ловит: атаку не той ступени (design §3) и «слово слово» подряд в словах и фразах.
+  it('материал — по ступеням лесенки: буквы — одиночные, слова — из словаря, фразы — из фраз, фразы без повторов, серии не длиннее 3×', () => {
+    // Ловит: атаку не той ступени (design §3), повтор фраз, серии 4+ одинаковых токенов подряд (Момент 26).
     const bad: string[] = [];
     for (const l of yard.filter((x) => !x.chants)) {
       for (const seed of seeds) {
@@ -84,7 +87,10 @@ describe('генератор: свойства на 32 уроках × зёрн�
           if (step === 'letters' && !t.every((x) => x.length === 1)) bad.push(`${l.id} буквы: «${line}»`);
           if (step === 'words' && !l.noWords && !t.every((x) => dictionary.words.includes(x))) bad.push(`${l.id} слова: «${line}»`);
           if (step === 'phrases' && !dictionary.phrases.some((p) => line.includes(p))) bad.push(`${l.id} фразы: «${line}»`);
-          if ((step === 'words' || step === 'phrases') && t.some((x, k) => k > 0 && x === t[k - 1])) bad.push(`${l.id} повтор: «${line}»`);
+          // На фразах и поздних словах (stage > 4) — без повтора подряд; на ранних словах, парах и сочетаниях — серии 2–3×, никогда 4+.
+          if (step === 'phrases' && t.some((x, k) => k > 0 && x === t[k - 1])) bad.push(`${l.id} повтор фразы: «${line}»`);
+          if (step === 'words' && l.stage > 4 && t.some((x, k) => k > 0 && x === t[k - 1])) bad.push(`${l.id} повтор слова: «${line}»`);
+          if (t.some((x, k) => k >= 3 && x === t[k - 1] && x === t[k - 2] && x === t[k - 3])) bad.push(`${l.id} серия 4+: «${line}»`);
         });
       }
     }
@@ -94,7 +100,7 @@ describe('генератор: свойства на 32 уроках × зёрн�
   it('noWords: без слов словаря ступени слов и фраз становятся сочетаниями; wordLen: слова нужной длины', () => {
     // Ловит: слова в уроке «пальцы, а не слова» (30) и длинные слова в уроке коротких слов (22).
     const inDict = (l: CourseLesson) => seeds.flatMap((s) => tokens(makeCourseHalf(l, dictionary, keymap, s, undefined, true)));
-    const words: CourseLesson = { ...lesson(30), noWords: false, ladder: ['words', 'words', 'words', 'words'] };
+    const words: CourseLesson = { ...lesson(30), noWords: false, ladder: lesson(30).attacks.map(() => 'words') };
     expect(inDict(words).every((x) => dictionary.words.includes(x))).toBe(true);
     const barred = inDict({ ...words, noWords: true });
     expect(barred.filter((x) => dictionary.words.includes(x)).length).toBeLessThan(barred.length / 4);
@@ -141,7 +147,14 @@ describe('генератор: свойства на 32 уроках × зёрн�
           makeCourseHalf(l, dictionary, keymap, seed, undefined, second).forEach((line, i) => {
             const step = l.ladder[i];
             if (step !== 'pairs' && step !== 'combos') return;
-            for (const t of line.split(' ')) {
+            const toks = line.split(' ');
+            // Если строка начинается со слоговой сборки (2–3 слога + целое слово ≥ 6 букв из словаря) — проверяем её целиком.
+            let start = 0;
+            if (step === 'combos' && !l.noWords && l.stage >= 5) {
+              const wordIdx = toks.findIndex((w, idx) => idx >= 2 && idx <= 3 && w.length >= 6 && dictionary.words.includes(w) && toks.slice(0, idx).join('') === w);
+              if (wordIdx > 0) start = wordIdx + 1;
+            }
+            for (const t of toks.slice(start)) {
               if (dictionary.words.includes(t) && t.length <= (step === 'pairs' ? 4 : 5)) continue;
               const doubled = [...t].some((ch, k) => k > 0 && ch === t[k - 1]);
               const ok = step === 'pairs' ? t.length === 2 && !doubled : t.length >= 3 && t.length <= 5 && !doubled;
@@ -285,6 +298,41 @@ describe('генератор: свойства на 32 уроках × зёрн�
     const lines = makeCourseHalf(l, make(12), keymap, 5, undefined, true);
     expect(lines.every((x) => /^\S+( \S+)*$/.test(x))).toBe(true);
   });
+
+  it('К26.2 ритмические серии 2–3×: в парах, сочетаниях и ранних словах есть повторы/перевёртыши 2–3×, никогда 4+ подряд', () => {
+    const sample = [lesson(4), lesson(9), lesson(12), lesson(13)].flatMap((l) => seeds.flatMap((s) => both(l, s)));
+    let bursts = 0;
+    let fourPlus = 0;
+    for (const line of sample) {
+      const t = line.split(' ');
+      for (let i = 1; i < t.length; i++) {
+        const cur = t[i]!;
+        const prev = t[i - 1]!;
+        if (cur === prev || (cur.length >= 2 && cur === [...prev].reverse().join(''))) bursts++;
+        if (i >= 3 && cur === prev && cur === t[i - 2] && cur === t[i - 3]) fourPlus++;
+      }
+    }
+    expect(bursts).toBeGreaterThan(20);
+    expect(fourPlus).toBe(0);
+  });
+
+  it('К26.3 слоговая сборка длинных слов: splitSyllables делит водопад/прорыв/форвард и режим встречается в атаках сочетаний', () => {
+    expect(splitSyllables('водопад')).toEqual(['во', 'до', 'пад']);
+    expect(splitSyllables('прорыв')).toEqual(['про', 'рыв']);
+    expect(splitSyllables('форвард')).toEqual(['фор', 'вард']);
+    let found = 0;
+    for (const n of [17, 18, 23, 24]) {
+      const l = lesson(n);
+      for (const s of seeds) {
+        const comboLines = makeCourseHalf(l, dictionary, keymap, s).filter((_, i) => l.ladder[i] === 'combos');
+        for (const line of comboLines) {
+          const t = line.split(' ');
+          if (t.some((w, idx) => idx >= 2 && idx <= 3 && w.length >= 6 && dictionary.words.includes(w) && t.slice(0, idx).join('') === w)) found++;
+        }
+      }
+    }
+    expect(found).toBeGreaterThan(5);
+  });
 });
 
 describe('генератор: разминка и снимок', () => {
@@ -305,13 +353,13 @@ describe('генератор: разминка и снимок', () => {
     expect(bad).toEqual([]);
   });
 
-  it('разминка: два удара по 2–3 строки (урок 1 тоже); одна новая буква — удар и пары с соседом по фокусу, не одна «э»', () => {
+  it('разминка: два удара по 1–3 строки (урок 1 тоже); одна новая буква — удар и пары с соседом по фокусу, не одна «э»', () => {
     // Ловит: разминку «э э э…» в 5–6 строк (016-Р12) и удар в 4 строки; правило v1: «эж жэ».
     for (const l of yard.filter((x) => x.warmup > 0)) {
       for (const seed of seeds) {
         const blocks = makeCourseWarmup(l, dictionary, keymap, seed);
         expect(blocks.length, l.id).toBe(2);
-        expect(blocks.every((b) => b.length >= 2 && b.length <= 3), `${l.id} ${seed}: ${JSON.stringify(blocks)}`).toBe(true);
+        expect(blocks.every((b) => b.length >= 1 && b.length <= 3), `${l.id} ${seed}: ${JSON.stringify(blocks)}`).toBe(true);
       }
     }
     const l = lesson(19);
@@ -325,10 +373,27 @@ describe('генератор: разминка и снимок', () => {
     }
   });
 
+  it('К26.4 умная Разминка: на уроках закрепления (newKeys === "") 1-й удар — пары со слабыми, 2-й — короткие слова; на 22–26 подкормка «э»', () => {
+    const l = lesson(24);
+    expect(l.newKeys).toBe('');
+    const [first, second] = makeCourseWarmup(l, dictionary, keymap, 3, stats);
+    const t1 = first!.join(' ').split(' ');
+    const t2 = second!.join(' ').split(' ');
+    // 1-й удар — пары (не одиночные буквы), и в них есть подкормка «э» и слабые из stats («ф», «ж»).
+    expect(t1.filter((x) => x.length === 2).length).toBeGreaterThan(t1.length / 2);
+    expect(first!.join(' ')).toContain('э');
+    expect(first!.join(' ')).toContain('ф');
+    // 2-й удар — короткие настоящие слова из словаря.
+    const dictWords = t2.filter((x) => dictionary.words.includes(x) && x.length >= 2);
+    expect(dictWords.length).toBeGreaterThanOrEqual(t2.length - 2);
+  });
+
   it('снимок v2: отпечаток 32 уроков × 10 зёрен (разминка, оба тайма, доп. атака, с ошибками и без)', () => {
     // Ловит: любое изменение текстов атак — его делают осознанно, меняя отпечаток (К8).
     // Сдвиг 08.11 (владелец, вопрос 10): уроки 15–18 короче на 3–5 знаков, g/c 1/6, разминка длиннее — объём тот же.
     // Сдвиг 016-Т4д: доля фокуса 0,6 → 0,4; разминка — два удара по 2–3 строки, одна буква — с парами; фразы равномерно и без повтора в матче.
+    // Сдвиг 13.12 (Момент 26, Методика v2): 6 турнирных Горок, ритмические серии 2–3×, слоговая сборка, обновлённый словарь, умная Разминка.
+    // Сдвиг 17.12 (073 Т1, Методика keykick v2.4): 8 вершин, синусоида 24→29, обновлённый словарь (рэп/алоэ), защита стыка фраз.
     const hash = createHash('sha256');
     for (const l of yard) {
       for (const seed of seeds) {
@@ -339,7 +404,15 @@ describe('генератор: разминка и снимок', () => {
         }
       }
     }
-    expect(hash.digest('hex')).toBe('df32665152cfe98df5f75e9bea9472ca10a9e79c1a021d2e32a320aeae11dc94');
+    expect(hash.digest('hex')).toBe('8f752a8de2390beb05f6d9cff6c3f9a5f79f65e40fce86ddf78240a23fafaba3');
+  });
+  it('рецепты v2.4 (073 Т1): при attempt === 0 и без ошибок всегда канон [0]; при attempt > 0 и keyErrors выбираются дублёры', () => {
+    // Ловит: потерю канона на 1-й попытке, игнор attempt при переигровке или игнор keyErrors при адаптации.
+    const l = liveYard.find((x) => x.id === 'ru.yard.return-match')!;
+    expect(l.recipe).toBeDefined();
+    expect(makeCourseHalf(l, dictionary, keymap, 1)).toEqual(makeCourseHalf(l, dictionary, keymap, 99));
+    expect(makeCourseHalf({ ...l, attempt: 1 }, dictionary, keymap, 1)).not.toEqual(makeCourseHalf({ ...l, attempt: 2 }, dictionary, keymap, 1));
+    expect(makeCourseHalf(l, dictionary, keymap, 1, stats, true)).not.toEqual(makeCourseHalf(l, dictionary, keymap, 1, undefined, true));
   });
 });
 

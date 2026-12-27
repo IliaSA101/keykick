@@ -10,6 +10,7 @@ import qwerty from '../../src/content/layouts/qwerty-win.json';
 import enLessons from '../fixtures/courses/en/packs/en.yard/lessons.json';
 import { createRandom, pick, randomInt } from '../../src/engine/random';
 import {
+  DEBOUNCE_MISS_MS,
   FINGER_HINT_AFTER,
   accuracy,
   charsPerMinute,
@@ -126,13 +127,36 @@ describe('движок печати: события', () => {
     }
   });
 
-  it(`после ${FINGER_HINT_AFTER} ошибок подряд — подсказка пальца; верная клавиша её снимает`, () => {
-    let s = type(startLine('ж', 'jcuken-win', begun), [press('д'), press('д')]);
-    expect(s.hint).toBeNull();
+  it(`после ${FINGER_HINT_AFTER} ошибок подряд на знакомой клавише — подсказка пальца и fingerPulse; на новой клавише урока — с 1-й ошибки`, () => {
+    // Знакомая клавиша: 1-я ошибка без пульса, 2-я подряд — finger + fingerPulse; верная снимает.
+    let s = step(keymap, startLine('ж', 'jcuken-win', begun), press('д'));
+    expect([s.hint, s.fingerPulse]).toEqual([null, false]);
     s = step(keymap, s, press('д'));
-    expect(s.hint).toBe('finger');
+    expect([s.hint, s.fingerPulse]).toEqual(['finger', true]);
     s = step(keymap, s, press('ж'));
-    expect([s.hint, s.streak]).toEqual([null, 0]);
+    expect([s.hint, s.streak, s.fingerPulse]).toEqual([null, 0, false]);
+
+    // Новая клавиша урока (`newKeys`): подсказка пальца и пульс включаются сразу с 1-й ошибки.
+    const freshKey = step(keymap, startLine('эж', 'jcuken-win', begun, false, false, 'э'), press('д'));
+    expect([freshKey.hint, freshKey.fingerPulse]).toEqual(['finger', true]);
+    const afterOk = step(keymap, freshKey, press('э'));
+    expect([afterOk.hint, afterOk.fingerPulse]).toEqual([null, false]);
+  });
+
+  it(`анти-дребезг ${DEBOUNCE_MISS_MS} мс: повторный промах той же клавишей на той же позиции за < 90 мс не портит точность %`, () => {
+    const base = startLine('фы', 'jcuken-win', begun, false, false);
+    const p1 = press('в', { time: 1000 });
+    const s1 = step(keymap, base, p1);
+    expect([s1.last, s1.stats.errors, s1.lineErrors]).toEqual(['error', 1, 1]);
+    // Через 50 мс та же клавиша «в» на той же позиции — дребезг, игнорируется.
+    const s2 = step(keymap, s1, { ...p1, time: 1000 + DEBOUNCE_MISS_MS - 40 });
+    expect([s2.last, s2.stats.errors, s2.lineErrors]).toEqual(['ignored', 1, 1]);
+    // Другая клавиша на той же позиции за 50 мс — не дребезг, идёт в статистику %, но шарик атаки тот же (1 позиция = 1 шарик).
+    const s3 = step(keymap, s1, { ...press('а'), time: 1050 });
+    expect([s3.last, s3.stats.errors, s3.lineErrors]).toEqual(['error', 2, 1]);
+    // Через ≥ 90 мс та же клавиша — уже осознанный промах (идёт в stats.errors, но lineErrors остаётся 1).
+    const s4 = step(keymap, s1, { ...p1, time: 1000 + DEBOUNCE_MISS_MS });
+    expect([s4.last, s4.stats.errors, s4.lineErrors]).toEqual(['error', 2, 1]);
   });
 
   it('пробел — большой палец; ожидаемая клавиша для подсветки', () => {
@@ -299,8 +323,8 @@ describe('движок печати: события', () => {
     let s = step(keymap, startLine('фы ва', 'jcuken-win'), press('в'));
     expect(s.missed).toEqual([]);
     s = type(s, [press('ф'), press('в'), press('в'), press('ы')]);
-    // Две ошибки на «ы» — одна отметка; курсор ушёл дальше, отметка осталась.
-    expect([s.missed, s.lineErrors, s.pos]).toEqual([[1], 2, 2]);
+    // Две ошибки на «ы» — одна отметка и 1 ошибка атаки (1 позиция = макс. 1 шарик атаки, 073 Т1); курсор ушёл дальше, отметка осталась.
+    expect([s.missed, s.lineErrors, s.pos]).toEqual([[1], 1, 2]);
     // Ошибка на пробеле — отмечен пробел.
     s = type(s, [press('в'), press(' ')]);
     expect(s.missed).toEqual([1, 2]);
@@ -311,15 +335,15 @@ describe('движок печати: события', () => {
     expect([s.missed, isDone(s)]).toEqual([[1, 2, 4], true]);
     // Новая строка — след с чистого листа, счётчики тайма идут дальше.
     expect(startLine('ф', 'jcuken-win', s.stats, true).missed).toEqual([]);
-    expect(typeLine(keymap, startLine('фыва', 'jcuken-win'), 2, 0, 100).missed).toEqual([1]);
+    expect(typeLine(keymap, startLine('фыва', 'jcuken-win'), 2, 0, 100).missed).toEqual([1, 2]);
   });
 
-  it('набор строки без клавиатуры (проверки при разработке): до конца, с заданным числом ошибок', () => {
+  it('набор строки без клавиатуры (проверки при разработке): до конца, с заданным числом ошибок по разным позициям', () => {
     // Начало тайма: первое нажатие верное, иначе промах простился бы и ошибок вышло бы меньше.
     const s = typeLine(keymap, startLine('фыва Фыва', 'jcuken-win'), 2, 1000, 250);
     expect(isDone(s)).toBe(true);
     expect([s.lineErrors, s.stats.errors, s.stats.correct]).toEqual([2, 2, 9]);
-    expect(s.stats.keyErrors).toEqual({ KeyS: 2 });
+    expect(s.stats.keyErrors).toEqual({ KeyS: 1, KeyD: 1 });
     expect([s.stats.startedAt, s.stats.lastAt, halfTime(s.stats)]).toEqual([1000, 3500, 2500]);
     expect(typeLine(keymap, startLine('олдж', 'jcuken-win', begun), 0, 0, 100).lineErrors).toBe(0);
   });
@@ -354,7 +378,8 @@ describe('движок печати: 200 случайных нажатий', () 
         const sum = (r: object) => Object.values(r as Record<string, number>).reduce((a, b) => a + b, 0);
         expect(sum(s.stats.keyErrors)).toBe(s.stats.errors);
         expect(sum(s.stats.fingerErrors)).toBe(s.stats.errors);
-        expect(s.lineErrors).toBe(s.stats.errors);
+        expect(s.lineErrors).toBe(s.missed.length);
+        expect(s.stats.errors).toBeGreaterThanOrEqual(s.lineErrors);
         if (s.last === 'error') errorsAt.add(prev.pos);
         expect(s.missed).toEqual([...errorsAt].sort((a, b) => a - b));
         for (const [j, at] of s.missed.entries()) {

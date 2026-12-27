@@ -4,13 +4,14 @@
  * событие `load`) и «Начать заново» / «Новый клуб» (шаг-подтверждение того же вида, что «Удалить игрока?»: фокус на «Отмена», Esc закрывает и возвращает фокус).
  * Что показывать и чем отвечать на отказ — `engine/parent/repair.ts`; запись — `session.bin` (замки и отказы там). Успех — `changed` (страница перечитывает диск) и `say` (заметка).
  */
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import { useSession } from '../../app/save/session';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import { repairNoteKey, type TroubleRow } from '../../engine/parent/repair';
 import { ru } from '../../i18n/ru';
+import { useParentStand } from './stand';
 
-defineProps<{ rows: readonly TroubleRow[] }>();
+const props = defineProps<{ rows: readonly TroubleRow[] }>();
 const emit = defineEmits<{ load: []; changed: []; say: [text: string] }>();
 
 const session = useSession();
@@ -33,6 +34,12 @@ watch(asked, async (row, was) => {
     opener = keyOf(row);
     root.value?.querySelector<HTMLElement>('[role="alertdialog"] [data-cancel]')?.focus();
   } else if (was) root.value?.querySelector<HTMLElement>(`[data-opens="${opener}"]`)?.focus();
+});
+
+// стенд кадров (только в разработке): шаг «Начать заново» у первого битого игрока уже открыт
+const stand = useParentStand();
+onMounted(() => {
+  if (stand().step === 'restart') asked.value = props.rows.find((r) => r.pid !== null && r.actions.includes('restart')) ?? null;
 });
 
 const close = (): void => {
@@ -60,6 +67,7 @@ async function go(): Promise<void> {
 <template>
   <div
     ref="root"
+    class="pa-stuck"
     @keydown.esc="close"
   >
     <template

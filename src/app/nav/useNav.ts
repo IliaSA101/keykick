@@ -7,16 +7,16 @@
  * Счёт входов — раздел `path` (067-Р11), растёт на входе из Дома до `fullEntries`, с Карты не растёт (054-Р11).
  */
 import { shallowRef } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import { isScreen, type NavEffect, type NavInput, type Via } from '../../engine/nav';
 import { pathInput, type Path, type Stop } from '../../engine/path';
+import { clubWindowTo } from '../head/windows';
 import { useSession } from '../save/session';
 
 /** Вид входа, с которым открыт Путь клуба: берёт экран при показе и сразу забывает (адрес, F5 и «назад» — без движения). */
 const entering = shallowRef<Via | null>(null);
-/** Последний упор колёсика; `bumps` растёт при каждом показанном упоре — экран по нему запускает движение плашки. */
+/** Последний упор колёсика. */
 let stop: Stop | null = null;
-const bumps = shallowRef(0);
 /** Идёт переход: `router.push` ещё не завершился, адрес прежний. */
 let moving = false;
 
@@ -26,9 +26,6 @@ export function takeEntering(): Via | null {
   entering.value = null;
   return v;
 }
-
-/** Сколько упоров колёсика показано за сеанс (счётчик для экрана Пути). */
-export const bumpCount = bumps;
 
 export function useNav() {
   const router = useRouter();
@@ -41,7 +38,7 @@ export function useNav() {
   };
 
   /** Толкнуть роутер; пока он не вернулся, новые вводы не считаются. Не вышло (тот же адрес, отмена) — вид входа не остаётся висеть. */
-  function push(to: string, via: Via | null): void {
+  function push(to: RouteLocationRaw, via: Via | null): void {
     moving = true;
     entering.value = via; // экран Пути берёт его при показе — раньше, чем вернётся `push`
     void router
@@ -63,10 +60,13 @@ export function useNav() {
    */
   function send(input: NavInput, now: number = performance.now()): NavEffect {
     const screen = String(route.name ?? '');
-    // 068-Р17: «Клуб» с Карты — окно «Карточка клуба» над Картой (Э2.31/38), а не экран /club над Домом
-    if (screen === 'map' && input.t === 'menu' && input.item === 'club') {
-      if (!moving) push('/map?win=club', null);
-      return { kind: 'none' };
+    // 071 Т3: «Клуб» с любого экрана Двора — окно `?win=club` поверх текущего экрана (Э2К.32), а не экран /club над Домом
+    if (input.t === 'menu' && input.item === 'club') {
+      const to = clubWindowTo(screen, route);
+      if (to) {
+        if (!moving) push(to, null);
+        return { kind: 'none' };
+      }
     }
     if (!isScreen(screen)) {
       if (input.t === 'menu' && !moving) push(`/${input.item}`, null);
@@ -76,7 +76,6 @@ export function useNav() {
     const cur = pathOf();
     const step = pathInput(cur, stop, screen, input, now, { reduced, busy: moving });
     stop = step.stop;
-    if (step.effect.kind === 'bump') bumps.value += 1;
     if (step.path !== cur && session.status.value === 'ok') session.save({ path: step.path });
     if (step.effect.kind === 'go') push(`/${step.effect.to}`, step.via);
     return step.effect;

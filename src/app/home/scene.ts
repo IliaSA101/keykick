@@ -5,11 +5,14 @@
  */
 import art from '../../content/home-art.json';
 import yard from '../../content/home-yard.json';
+import type { DecorLook } from '../../engine/club/decor';
 import type { HomeInput } from '../../engine/home';
 import { createRandom } from '../../engine/random';
 import type { HomeView } from '../../engine/home/view';
 import { scoreboardBuilt } from '../../engine/home/stadium';
-import { teamOf } from './team';
+import { ru } from '../../i18n/ru';
+import { lockerOf, teamOf } from './team';
+import { fill } from './texts';
 
 export type Box = [number, number, number, number];
 /** Картинка в кадре 1920×1072: левый верх `x, y`, размер `w, h`; `clip` — до какой высоты видна (ноги за бортом). */
@@ -22,6 +25,8 @@ export interface Piece {
   h: number;
   flip?: boolean;
   clip?: number;
+  /** CSS-фильтр слоя: тень пары на полке, серебро кубковой пары (071 Т8). */
+  filter?: string;
 }
 export interface Scene {
   base: string;
@@ -107,12 +112,62 @@ function crowd(places: Place[], n: number, pool: { file: string; w: number; h: n
 /** Кадр Двора для ступени `built` (нет такого — первый): Дом, врезка Музея и догрузка графики берут основу отсюда. */
 export const baseOf = (built: number): string => art.bases.find((b) => b.n === built)?.file ?? art.bases[0]!.file;
 
-/** Слои сцены по виду Дома. */
-export function sceneOf(i: HomeInput, v: HomeView, seed: number): Scene {
+/** Слои убранства, которым форма клуба меняет цвет (071 Т10; Момент 12; Момент 8, 17.12): флаги, углы, сиденья, вещи, флажки окон, вывеска; 3D-позолота железа (`gold-*-1..7,9,10`) остаётся золотой у всех клубов. */
+export const isDecorFile = (file: string): boolean => /art\/home\/(flags-|corner-|seats-|item-|window-|sign\.)/.test(file);
+
+/** Слой золотой звезды поверх полотна флага (`gold-*-8.webp`, Момент 8, 17.12): у синих клубов серебрится, у красных скрыт. */
+export const isFlagStarGoldFile = (file: string): boolean => /art\/home\/gold-[^/]*-8\.webp$/.test(file);
+
+/** Какой способ перекраски нужен слою сцены Дома: игроки (`team-[pk]`) → `'team'`, болельщики/щит → `'fan'`, звезда флага (`gold-*-8.webp`) → `'gold'`, убранство → `'decor'`, прочее (включая 3D-позолоту железа `gold-*-1..7,9,10`) → `null`. */
+export function homeSpriteKind(file: string): 'team' | 'fan' | 'gold' | 'decor' | null {
+  if (/team-[pk]/.test(file)) return 'team';
+  if (/sprite-fans-|shield-/.test(file)) return 'fan';
+  if (isFlagStarGoldFile(file)) return 'gold';
+  if (isDecorFile(file)) return 'decor';
+  return null;
+}
+
+/** Живая надпись на растяжке Дома и в Лавке (Момент 20): подставляет город и название клуба текущего игрока. */
+export function bannerText(city?: string, name?: string, short = false): string {
+  const c = city?.trim() ?? '';
+  const n = name?.trim() ?? '';
+  if (short) {
+    if (c) return fill(ru.home.bannerShort, { city: c });
+    return n ? fill(ru.home.bannerClub, { name: n }) : '';
+  }
+  if (c && n) return fill(ru.home.bannerFull, { city: c, name: n });
+  if (c) return `${fill(ru.home.bannerShort, { city: c })}!`;
+  if (n) return fill(ru.home.bannerClub, { name: n });
+  return '';
+}
+
+/** Слой золота ступеней, где на флагах нарисована звезда: у красных и бордовых палитр звёзд нет (ТАБУ: красное со звездой — нет). */
+const FLAG_STAR_GOLD = 8;
+
+/** Симметричное кадрирование обоих ворот вокруг оси поля `x = 960` в сцене `1920×1072` (витрина, ТВ и фотоальбом Музея, 075-Р6). */
+export const PHOTO_CROP = { x: 400, y: 308, w: 1120, h: 644, cx: 960, cy: 630 } as const;
+
+/** Вписывание сцены `1920×1072` в фото-рамку `width × height`: при `fullScene = false` — центровка обоих ворот вокруг `x = 960`, при `true` — вся панорама Двора `1920×1072` целиком без пустых полей (076-Р4b). */
+export function photoTransformOf(width: number, height = (width * PHOTO_CROP.h) / PHOTO_CROP.w, fullScene = false): { left: number; top: number; k: number } {
+  const w = Math.max(1, width);
+  const h = Math.max(1, height);
+  if (fullScene) {
+    const k = Math.max(w / 1920, h / 1072);
+    return { left: (w - 1920 * k) / 2, top: (h - 1072 * k) / 2, k };
+  }
+  const k = Math.max(w / PHOTO_CROP.w, h / 1072);
+  const left = Math.min(0, Math.max(w - 1920 * k, w / 2 - PHOTO_CROP.cx * k));
+  const top = Math.min(0, Math.max(h - 1072 * k, h / 2 - PHOTO_CROP.cy * k));
+  return { left, top, k };
+}
+
+/** Слои сцены по виду Дома; `look` — вид убранства по форме клуба (`decorOf`), `showSoon = false` убирает призрак ступени и контуры будущих игроков (фото Музея). */
+export function sceneOf(i: HomeInput, v: HomeView, seed: number, look: DecorLook | null = null, showSoon = true): Scene {
   const built = v.stadium.built;
   const under: Piece[] = [];
   const over: Piece[] = [];
   const put = (z: string, p: Piece): void => void (z === 'under' ? under : over).push(p);
+  under.push(...lockerOf(i.bought, i.boots)); // Раздевалка без бутс и свои пары — под всеми накладками (071 Т8)
   // порядок — как в макете (`compose_layers.compose`, 068-Р87): сиденья — в основу, под всё; накладки ступени (угловые флажки, арка, флаги клуба)
   // — до золота, чтобы золотые флажки и звезда на флагах легли поверх белых и синих; арка (на ней — синий флаг основы) ниже флагов клуба
   // (023-Р30, макет `h-done`, 068 Т9-4); растяжка звёздного сектора — после золота
@@ -124,7 +179,7 @@ export function sceneOf(i: HomeInput, v: HomeView, seed: number): Scene {
   if (arch) over.push(piece('arch', arch.file, arch.box as Box));
   const flags = art.overlays.flags.find((f) => f.n === built);
   if (flags) over.push(piece('flags', flags.file, flags.box as Box));
-  for (const g of art.golds) if (g.n === built && v.stadium.golds.includes(g.k)) put(g.z, piece(`gold${g.k}`, g.file, g.box as Box));
+  for (const g of art.golds) if (g.n === built && v.stadium.golds.includes(g.k) && !(g.k === FLAG_STAR_GOLD && look?.star === false)) put(g.z, piece(`gold${g.k}`, g.file, g.box as Box));
   if (i.cur > 18 && v.stadium.sector) over.push(piece('sector', art.overlays.sector.file, art.overlays.sector.box as Box));
   const shield = shieldOf(i.cur, i.extras.emblemN ?? 0);
   if (shield) over.push(shield);
@@ -136,7 +191,7 @@ export function sceneOf(i: HomeInput, v: HomeView, seed: number): Scene {
   for (const id of i.bought) {
     const key = ITEM_OF[id];
     const it = key === undefined ? undefined : ITEMS[key];
-    if (key !== undefined && it !== undefined && (key !== 'garland' || i.cur >= 27)) put(it.z, piece(`item-${key}`, it.file, it.box));
+    if (key !== undefined && it !== undefined) put(it.z, piece(`item-${key}`, it.file, it.box));
   }
   for (const w of art.overlays.windows) {
     if (i.fans < w.fans) continue;
@@ -164,8 +219,8 @@ export function sceneOf(i: HomeInput, v: HomeView, seed: number): Scene {
     if (star) people.push(...crowd(seatsOf(yard.seats.sector.rows, yard.fanGap).filter((p) => s0 <= p[0] && p[0] <= s1), 99, art.sprites.stars, rnd, 's', false));
   }
   const base = baseOf(built);
-  const ghost = v.stadium.ghost ? (art.ghosts.find((g) => g.n === built)?.file ?? null) : null;
-  return { base, ghost, under, people, over, team: teamOf(i.cur, i.bought, built) };
+  const ghost = showSoon && v.stadium.ghost ? (art.ghosts.find((g) => g.n === built)?.file ?? null) : null;
+  return { base, ghost, under, people, over, team: teamOf(i.cur, i.bought, built, showSoon, i.boots) };
 }
 
 /** Ступень выросла после прошлого показа Дома (моушн М4): `prev` — сколько ступеней видели; не видели — не играем. */

@@ -6,6 +6,7 @@
 import { albumDef } from '../../engine/album/section';
 import { baseDef } from '../../engine/base/section';
 import { coachDef } from '../../engine/coach/section';
+import { matchDef } from '../../engine/match/section';
 import { cupDef } from '../../engine/cup/section';
 import { clubDef } from '../../engine/club/section';
 import { dayDef } from '../../engine/day/section';
@@ -21,7 +22,7 @@ import type { SectionDef } from '../../engine/save/section';
 import { seenDef } from '../../engine/seen/section';
 import { storyDef } from '../../engine/story/section';
 
-export const SECTIONS: readonly SectionDef<unknown>[] = [clubDef, ruCourseDef, seenDef, walletDef, dayDef, schoolDef, formDef, stadiumDef, pathDef, albumDef, shopDef, learnDef, baseDef, coachDef, cupDef, storyDef] as readonly SectionDef<unknown>[];
+export const SECTIONS: readonly SectionDef<unknown>[] = [clubDef, ruCourseDef, seenDef, walletDef, dayDef, schoolDef, formDef, stadiumDef, pathDef, albumDef, shopDef, learnDef, baseDef, coachDef, matchDef, cupDef, storyDef] as readonly SectionDef<unknown>[];
 
 /**
  * Кошелёк игрока для чтения (063 С1): экран не импортирует раздел `wallet`, а берёт баланс здесь, в слое app.

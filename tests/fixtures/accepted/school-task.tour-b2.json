@@ -285,7 +285,9 @@
    "firsts": [
     true
    ],
-   "size": 5
+   "size": 5,
+   "taskId": "t-expr-field",
+   "hint": true
   }
  }
 }

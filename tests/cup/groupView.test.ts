@@ -2,12 +2,13 @@
  * Вид вкладки «Группа» экрана Кубка (068 Т5, Э5.01–.08): строка статуса, панель «Следующий матч», ячейки таблицы.
  * Модель — `cupView` (семя 1 из `ctx`); тексты сверяются с `ru`, числа чужих счетов — не проверяются (это модель).
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cupView } from '../../src/engine/cup/view';
 import { emptyCup, recordKo, recordTour } from '../../src/engine/cup/section';
 import type { Cup } from '../../src/engine/cup/types';
 import { emblemKey, groupScreen } from '../../src/app/cup/groupView';
-import { fill } from '../../src/app/home/texts';
+import { fill, rivalName } from '../../src/app/home/texts';
 import { ru } from '../../src/i18n/ru';
 import { ctx, playGroup } from './model';
 
@@ -69,12 +70,14 @@ describe('068-Т5: вкладка «Группа» — «Следующий ма
     expect(screen(lostR16(), 24, 5).next!.note).toBe(s.sameRound); // якорь 1/4 (24) ещё не пройден: cur 24 — урок впереди
   });
 
-  it('068-Т5-К7 day1: первый день, якорь не пройден — «игры — после урока 9»; пройден — «в следующий раз» (день 2), день 1 — тот же', () => {
-    // Ловит: на 1-й день обещано «после урока N» вместо правила дня 3 (048-Р36).
+  it('К13 Момент 24 (068-Т5-К7): до урока 9 — «игры — после урока 9» в любой день; с урока 10 — открыт в 1-й и 2-й день', () => {
+    // Ловит: до урока 9 не показано «игры — после урока 9» или после урока 9 в день 1/2 нет кнопки «На матч».
     expect(screen(emptyCup(), 1, 1).next!.status).toBe(ru.home.cup.before);
-    expect(screen(emptyCup(), 10, 1).next!.status).toBe(ru.cup.card.later);
-    expect(screen(emptyCup(), 10, 2).next!.status).toBe(ru.cup.card.later);
-    expect(screen(emptyCup(), 10, 2).next!.action).toBeNull();
+    expect(screen(emptyCup(), 9, 5).next!.status).toBe(ru.home.cup.before);
+    expect(screen(emptyCup(), 10, 1).next!.status).toBeNull();
+    expect(screen(emptyCup(), 10, 1).next!.action).toBe(ru.home.go);
+    expect(screen(emptyCup(), 10, 2).next!.status).toBeNull();
+    expect(screen(emptyCup(), 10, 2).next!.action).toBe(ru.home.go);
   });
 
   it('068-Т5-К8 before g3: до третьего тура — «после урока 18 · хватит ничьей»', () => {
@@ -117,5 +120,43 @@ describe('068-Т5: вкладка «Группа» — ячейки таблиц
     expect(t.some((n) => n.seg)).toBe(false);
     const t2 = screen(recordKo(won(), 'r16', 2, 1, null, 'd'), 25, 5).track;
     expect(t2.map((n) => [n.lit, n.seg])).toEqual([[true, true], [true, false], [false, false], [false, false]]);
+  });
+
+  it('4.18: у одноимённого соперника улица названа один раз, а «дома»/«в гостях» сохранено; у обычного адрес не сокращается', () => {
+    // Ловит: повтор «с двором на Парковой» + «едем: двор на Парковой» и потерю места матча при удалении повтора.
+    const away = groupScreen(cupView(playGroup(['D']), ctx({ cur: 14, dayN: 3 })), { cur: 14, dayN: 3 }, 'Маяк').next!;
+    expect(away.withOpp).toBe('с двором на Парковой');
+    expect(away.where).toBe(ru.map.away);
+    expect(`${away.withOpp} ${away.where}`.match(/Парковой/g)).toHaveLength(1);
+    const home = groupScreen(cupView(emptyCup(), ctx({ cur: 10, dayN: 3 })), { cur: 10, dayN: 3 }, 'Гранит').next!;
+    expect(home.where).toBe(ru.map.home);
+    expect(`${home.withOpp} ${home.where}`.match(/Строителей/g)).toHaveLength(1);
+    const ordinary = groupScreen(cupView(playGroup(['D']), ctx({ cur: 14, dayN: 3 })), { cur: 14, dayN: 3 }, 'Прогресс').next!;
+    expect(ordinary.where).toBe(fill(ru.home.away, { rival: rivalName('Парковой') }));
+  });
+
+  it('068-Т5-К13 / 4.18 / К40.2: при nameClash в таблице группы — «Двор» + «на <улице>», в «Остальных группах» — компактно «на <улице>», панель — «с двором на …»', () => {
+    // Ловит: две одинаковые строки, пустую вторую строку sub при nameClash в GroupTable или длинное «двор на …» в мини-строке OtherGroups.
+    const g = groupScreen(cupView(emptyCup(), ctx({ cur: 10, dayN: 3 })), { cur: 10, dayN: 3 }, 'Импульс');
+    expect(g.rows.find((r) => r.our)!.name).toBe('Импульс');
+    expect(g.others.find((x) => x.letter === 'E')!.rows.map((r) => r.name)).toContain('на Озёрной');
+    const c = groupScreen(cupView(emptyCup(), ctx({ cur: 10, dayN: 3 })), { cur: 10, dayN: 3 }, 'Гранит');
+    const clash = c.rows.find((r) => r.emblem === emblemKey('granit'))!;
+    expect(clash.name).toBe(ru.match.board.rivalShort);
+    expect(clash.sub).toBe('на Строителей');
+    expect(c.next!.withOpp).toBe('с двором на Строителей');
+    const renamed = groupScreen(cupView(emptyCup(), ctx({ cur: 10, dayN: 3 })), { cur: 10, dayN: 3 }, 'Прогресс');
+    const ordinary = renamed.rows.find((r) => r.emblem === emblemKey('granit'))!;
+    expect(ordinary.name).toBe('Гранит');
+    expect(ordinary.sub).toBe('Строителей');
+    expect(renamed.next!.withOpp).toBe('с «Гранитом»');
+  });
+
+  it('4.18: длинное имя команды переносится внутри своей колонки, не наезжая на счёт и не обрезаясь', () => {
+    // Структурная проверка вёрстки без координат: гибкая колонка может сжиматься, текст внутри неё — переноситься.
+    const css = readFileSync(new URL('../../src/components/cup/cup.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.ch-th,\s*\.ch-tr\s*\{[^}]*grid-template-columns:\s*20px minmax\(0,\s*1fr\)/s);
+    expect(css).toMatch(/\.ch-tm\s*>\s*span\s*\{[^}]*min-width:\s*0/s);
+    expect(css).toMatch(/\.ch-tm b\s*\{[^}]*white-space:\s*normal/s);
   });
 });

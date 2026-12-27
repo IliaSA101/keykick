@@ -10,6 +10,12 @@ import type { FunInput } from './input';
 
 const K = cfg.free;
 
+export interface FreeMiss {
+  reason: 'letter' | 'time';
+  /** Какая буква была нужна (для подсказки сразу после промаха). */
+  expected: string;
+}
+
 export interface FreeState {
   /** Слова всех ударов серии. */
   words: string[];
@@ -18,6 +24,8 @@ export interface FreeState {
   /** Сколько букв текущего слова набрано. */
   typed: number;
   goals: number;
+  /** Причины только неудачных ударов, по порядку серии (067-Р286); в сохранение не входят. */
+  misses: FreeMiss[];
   startedAt: number;
   /** Когда начался текущий удар, мс. */
   since: number;
@@ -40,21 +48,22 @@ export function wordsFor(keys: string[], seed: number, words: readonly string[])
 /** `ctx.words` — слова курса (из словаря, который держит экран). */
 export function startFree(ctx: { keys: string[]; words: readonly string[] }, seed: number, t = 0): FreeState {
   const words = wordsFor(ctx.keys, seed, ctx.words);
-  return { words, shot: 0, typed: 0, goals: 0, startedAt: t, since: t, endedAt: words.length === 0 ? t : null, over: words.length === 0 };
+  return { words, shot: 0, typed: 0, goals: 0, misses: [], startedAt: t, since: t, endedAt: words.length === 0 ? t : null, over: words.length === 0 };
 }
 
-function next(s: FreeState, goal: boolean, t: number): FreeState {
+function next(s: FreeState, goal: boolean, t: number, miss?: FreeMiss): FreeState {
   const goals = s.goals + (goal ? 1 : 0);
-  if (s.shot + 1 >= K.shots) return { ...s, goals, typed: 0, endedAt: t, over: true };
-  return { ...s, goals, shot: s.shot + 1, typed: 0, since: t };
+  const misses = miss === undefined ? s.misses : [...s.misses, miss];
+  if (s.shot + 1 >= K.shots) return { ...s, goals, misses, typed: 0, endedAt: t, over: true };
+  return { ...s, goals, misses, shot: s.shot + 1, typed: 0, since: t };
 }
 
 export function stepFree(s: FreeState, input: FunInput, t: number): FreeState {
   if (s.over) return s;
   const word = s.words[s.shot] ?? '';
-  if (t - s.since > K.wordMs) return next(s, false, t);
+  if (t - s.since > K.wordMs) return next(s, false, t, { reason: 'time', expected: word[s.typed] ?? '' });
   if (input.kind === 'tick') return s;
-  if (input.key !== word[s.typed]) return next(s, false, t);
+  if (input.key !== word[s.typed]) return next(s, false, t, { reason: 'letter', expected: word[s.typed] ?? '' });
   if (s.typed + 1 < word.length) return { ...s, typed: s.typed + 1 };
   return next(s, true, t);
 }

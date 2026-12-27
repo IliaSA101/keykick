@@ -433,6 +433,7 @@
  "exportedAgo": 2,
  "stand": {
   "tab": "p2",
+  "section": "danger",
   "step": "back",
   "scroll": "players"
  }

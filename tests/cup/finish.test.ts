@@ -2,12 +2,14 @@
  * finishCup (068-Т2, К-Б; ТЗ-3.1, 5.1, 8.5–8.7, 8.13): награды раунда, серия печатью, повтор после титула. Своя подготовка — полное сохранение.
  */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { computed } from 'vue';
+import type { Router } from 'vue-router';
+import { describe, expect, it, vi } from 'vitest';
 import { albumDef } from '../../src/engine/album/section';
 import { coachDef } from '../../src/engine/coach/section';
 import { dayDef, playedMatch } from '../../src/engine/day/section';
 import { emptyStory } from '../../src/engine/story/section';
-import { finishCup, type CupFinishCtx, type CupSave } from '../../src/engine/cup/finish';
+import { cupPatch, finishCup, type CupFinishCtx, type CupSave } from '../../src/engine/cup/finish';
 import { formDef } from '../../src/engine/form/section';
 import { stadiumDef } from '../../src/engine/home/section';
 import type { MatchResult } from '../../src/engine/match';
@@ -20,8 +22,9 @@ import { needsSeries } from '../../src/app/cup/seriesFlow';
 import { emptyStats } from '../../src/engine/typing/typing';
 import { playGroup, playKo } from './model';
 import { courseLessons } from '../course/yard';
-import { dictionaryOf, type Run } from '../../src/app/match/run';
-import { cupMatchFrame } from '../../src/app/cup/frame';
+import { dictionaryOf, startRun, type Run } from '../../src/app/match/run';
+import { cupFrameResult, cupMatchFrame, playedResult } from '../../src/app/cup/frame';
+import { cupResultKeeper } from '../../src/app/cup/resultScene';
 import { frameRun } from '../../src/app/match/frame';
 import { cupAwards } from '../../src/app/cup/awards';
 import { cupMoreGo, cupStep, stripMoreAct } from '../../src/app/cup/exit';
@@ -32,6 +35,12 @@ import { cupMatchInfo, cupStart, finishCupRun, playableRound, roundOf, type CupF
 import { cupView } from '../../src/engine/cup/view';
 import { emptyForm } from '../../src/engine/form/rank';
 import { recordKo, recordTour } from '../../src/engine/cup/section';
+import { rivalName } from '../../src/app/home/texts';
+import { useCupMatch } from '../../src/app/cup/useCupMatch';
+import type { useSession } from '../../src/app/save/session';
+
+vi.mock('../../src/app/home/useHomeInput', () => ({ useHomeInput: () => ({ input: { value: { cur: 10, day: 3, pause5: false } } }) }));
+vi.mock('../../src/app/journal/app', () => ({ matchJournal: () => ({ put: () => Promise.resolve() }) }));
 
 const stats = (correct: number) => ({ correct, errors: 0, keyErrors: {}, fingerErrors: {}, startedAt: 0, lastAt: 60000, intervals: Array.from({ length: Math.max(1, correct) }, () => 60000 / Math.max(1, correct)) });
 /** Итог матча Кубка со счётом печатью `me:opp` и верными нажатиями. */
@@ -67,6 +76,17 @@ describe('068-К3: finishCup', () => {
     const again = finishCup(a.save, played(2, 1, 45), null, at('g1', 'c1'));
     expect(again.save).toBe(a.save);
     expect(again.view).toBeNull();
+  });
+
+  it('4.17: повторная победа в засчитанном раунде не даёт пак, запись свистка Кубка не содержит course', () => {
+    // Ловит: второй пак за тот же раунд под новым matchId; случайную запись прогресса урока наградой Кубка.
+    const first = finishCup(fresh(), played(2, 1), null, at('g1', 'cup-source-1'));
+    expect(first.save.album.packs).toBe(1);
+    expect(cupPatch(first.save)).not.toHaveProperty('course');
+    const repeat = finishCup(first.save, played(3, 0), null, at('g1', 'cup-source-2'));
+    expect(repeat.save).toBe(first.save);
+    expect(repeat.view).toBeNull();
+    expect(repeat.save.album.packs).toBe(1);
   });
 
   it('068-К3 ничья в группе засчитана, поражение — тур снова без пака; раунд вне очереди — без изменений', () => {
@@ -186,10 +206,10 @@ describe('068-Т6: app/cup — матч Кубка', () => {
   const ctxAt = (cup: Cup, cur: number, dayN = 5) => cupView(cup, { cur, day: '2026-11-20', dayN, pause5: false, seed: 1 });
 
   it('068-Т6-К1 играть можно открытый раунд и переигровку; ждущий, закрытый и взятый Кубок — нет', () => {
-    // Ловит: кнопка «На матч» ведёт в матч раунда, который ещё закрыт (до якоря, день < 3, прошлый раунд не выигран).
+    // Ловит: кнопка «На матч» ведёт в матч раунда, который ещё закрыт (до якоря, прошлый раунд не выигран).
     expect(playableRound(ctxAt(emptyCup(), 10).next)).toBe('g1');
     expect(playableRound(ctxAt(emptyCup(), 5).next)).toBeNull();
-    expect(playableRound(ctxAt(emptyCup(), 10, 2).next)).toBeNull();
+    expect([1, 2].map((d) => playableRound(ctxAt(emptyCup(), 10, d).next))).toEqual(['g1', 'g1']);
     expect(playableRound(ctxAt(recordTour(emptyCup(), 1, 0, 1), 10).next)).toBe('g1');
     expect(playableRound(ctxAt(playKo(playGroup(['W', 'W', 'W']), 4), 33).next)).toBeNull();
     expect(roundOf('r16')).toBe('r16');
@@ -205,6 +225,32 @@ describe('068-Т6: app/cup — матч Кубка', () => {
     expect(g.lesson.id).toMatch(/\.cup-9$/);
     expect(k.lesson.friendly).toBe(false);
     expect(cupStart('g1', 99, lessons, emptyForm(), 1, dictionaryOf())).toBeNull();
+  });
+
+  it('К13 (071-Т65-Р2) cupStart необязательно принимает правила: старый вызов 0/3, сохранённые 1/4 доходят до состояния', () => {
+    // Ловит: Кубок всегда играет 0/3; добавленный аргумент ломает прежние вызовы; нормализация теряет breakMs или порядок g < c.
+    const old = cupStart('g1', 9, lessons, emptyForm(), 1, dictionaryOf())!;
+    expect(startRun(old.start).run.state).toMatchObject({ rules: { goalMax: 0, concedeMin: 3, breakMs: 5000 } });
+    const saved = { goalMax: 1, concedeMin: 4, custom: true };
+    const custom = cupStart('g1', 9, lessons, emptyForm(), 1, dictionaryOf(), saved)!;
+    expect(startRun(custom.start).run.state).toMatchObject({ rules: { goalMax: 1, concedeMin: 4, breakMs: 5000 } });
+    const normalized = cupStart('g1', 9, lessons, emptyForm(), 1, dictionaryOf(), { goalMax: 3, concedeMin: 1 })!;
+    expect(normalized.start.rules).toEqual({ goalMax: 3, concedeMin: 4, breakMs: 5000 });
+  });
+
+  it('К13 (071-Т65-Р2, 073) cup.prepare: custom 1/4 идёт в Run, без custom — методические пороги якоря', () => {
+    // Ловит: удаление sec(matchDef) из cup.prepare; Кубок без custom играет 0/3 вместо g/c урока-якоря.
+    const prep = (match: { goalMax: number; concedeMin: number; custom: boolean }) =>
+      useCupMatch({
+        session: {} as ReturnType<typeof useSession>,
+        router: {} as Router,
+        player: computed(() => ({ pid: 'p1', env: { sections: { match: { data: match }, cup: { data: emptyCup() }, form: { data: formDef.empty() } } } })),
+        frame: undefined,
+        today: () => '2026-11-20',
+      }).prepare('g1', lessons, 1000);
+    expect(prep({ goalMax: 1, concedeMin: 4, custom: true })?.run.state).toMatchObject({ rules: { goalMax: 1, concedeMin: 4, breakMs: 5000 } });
+    // Якорь 9 в Кубке v2.5 имеет 5 строк → 2/6
+    expect(prep({ goalMax: 0, concedeMin: 3, custom: false })?.run.state).toMatchObject({ rules: { goalMax: 2, concedeMin: 6 } });
   });
 
   it('068-Т6-К3 свисток пишет раздел cup и кошелёк один раз; повтор того же matchId — repeat; не свисток — none', () => {
@@ -239,6 +285,8 @@ describe('068-Т6: app/cup — матч Кубка', () => {
     const loss = card(playGroup(['W']), 'g2', 0, 1, 15);
     expect(loss.title).toBe('Не беда! 0:1');
     expect(loss.primary).toEqual({ label: 'Переиграть сейчас', go: 'replay' });
+    expect(loss.quiet).toBe('В Дом'); // 068-Р103: тихая кнопка называет место назначения
+    expect(loss.purse).toMatchObject({ fans: '+40', icons: 1 }); // Г11: в «Что выросло» число без слова «болельщиков», монета — нашей иконкой
     expect(loss.pack).toBeNull();
     expect(loss.table!.rows.find((x) => x.our)).toMatchObject({ p: 1, rep: true });
     expect(loss.stats).toEqual({ acc: '100 %', cpm: '40' }); // 068-Т6-К4: «Точность» и «Скорость» поражения (Э5.28); победа — без них
@@ -251,8 +299,8 @@ describe('068-Т6: app/cup — матч Кубка', () => {
     const k = cupMatchInfo(ctxAt(lostR16, 22), 'r16', 'дл')!;
     expect(k.title).toBe('Кубок двора · 1/8 финала · ответный матч');
     expect(k.board).toBe('Ответный матч');
-    expect(k.rules[0]).toBe('всё пройденное, трудные клавиши чаще: Д Л'); // 068-Р46: прописными, как на макете Э5.23 и на клавишах
-    expect(k.rules).toContain('ничья — доп. время, потом серия печатью');
+    expect(k.rules[0]).toBe('всё пройденное, трудные клавиши чаще: д л'); // 072 Т37: строчные клавиши нижнего слоя
+    expect(k.rules).toContain('Ничья — играем дальше, пока кто-то не забьёт'); // 068-Р102: простое правило на всех стартовых карточках Кубка
     expect(k.team.id).toBe('strizh');
     expect(cupMatchInfo(ctxAt(lostR16, 22), 'r16', '', true)!.board).toBe('1/8 финала'); // 068-Т6-К15: табло итога (Э5.41) называет сыгранный раунд
     const g = cupMatchInfo(ctxAt(emptyCup(), 10), 'g1', '')!;
@@ -393,13 +441,13 @@ describe('068-Т6: app/cup — матч Кубка', () => {
     expect(cupAwards(finish(fresh(playGroup(['W'])), 0, 1, 'g2', 'f'), strizh)).toEqual([]); // поражение — без окон
   });
 
-  it('068-Т6-К11 серебро: окно вместо карточки без праздника — один раз; «Сыграть финал снова» и «Потом»; серия — «выиграл серию»', () => {
-    // Ловит: серебро без окна (Э5.41); окно серебра повторно после второго проигранного финала; кнопка «Потом» не в Дом; праздник (титул) при серебре.
+  it('068-Т6-К11 серебро: окно вместо карточки без праздника — один раз; «Сыграть финал снова» и «В Дом»; серия — «выиграл серию»', () => {
+    // Ловит: серебро без окна (Э5.41); окно серебра повторно после второго проигранного финала; тихая кнопка не в Дом; праздник (титул) при серебре.
     const toFinal = fresh(playKo(playGroup(['W', 'W', 'W']), 3));
     const first = finish(toFinal, 1, 2, 'f', 's1');
     const w = cupAwards(first, strizh);
     expect(w).toHaveLength(1);
-    expect(w[0]).toMatchObject({ kind: 'silver', kitId: null, title: 'Финал: серебро', lead: 'за золотом — сыграть снова', primary: 'Сыграть финал снова', primaryGo: 'replay', quiet: 'Потом', quietGo: 'home' });
+    expect(w[0]).toMatchObject({ kind: 'silver', kitId: null, title: 'Финал: серебро', lead: 'за золотом — сыграть снова', primary: 'Сыграть финал снова', primaryGo: 'replay', quiet: 'В Дом', quietGo: 'home' });
     expect(w[0]!.sub).toBe(`«Стриж» · двор на ${strizh.street} победил 2:1`);
     expect(w[0]!.tags).toEqual(['в Музее клуба — серебро Кубка двора']);
     expect(first.view.title).toBe('silver');
@@ -410,19 +458,44 @@ describe('068-Т6: app/cup — матч Кубка', () => {
     expect(bySeries[0]!.sub).toBe(`«Стриж» · двор на ${strizh.street} выиграл серию`);
   });
 
-  it('068-Т6-К12 повтор после титула: карточка победы без пака, таблицы и очков, справа «Кубок уже наш…»; вступление — той же строкой первой', () => {
-    // Ловит: повтор показан как «ничья/поражение» (раунд не засчитан); пак или таблица группы у повтора (ТЗ-8.13, Э5.43); вступление повтора со старыми правилами.
+  it('068-Т13-К1 повтор после титула: «Победа в повторе», маленький уже полученный кубок, монеты; без пака, таблицы и очков', () => {
+    // Ловит: старый заголовок Р61 вместо Р110; повтор без маленького кубка у пояснения; пак, таблица или большой титул у повтора (ТЗ-8.13, Э5.43).
     const gold = finishCup(fresh(playKo(playGroup(['W', 'W', 'W']), 3)), played(2, 1), null, at('f', 'g')).save;
     const rep = finish(gold, 2, 1, 'f', 'rep');
     const view = ctxAt(rep.after, 33);
     const card = cupCard(rep, view, 'Прогресс');
-    expect(card).toMatchObject({ kind: 'win', replay: true, pack: null, done: null, table: null, stats: null, title: 'Победа 2:1', note: 'Кубок уже наш: пак и титул не повторяются, монеты — как за матч' });
+    expect(card).toMatchObject({ kind: 'win', replay: true, ownedCup: true, pack: null, done: null, table: null, stats: null, title: 'Победа в повторе 2:1', note: 'Кубок уже твой — этот матч на монеты' });
     expect(card.primary).toEqual({ label: 'Дальше', go: 'next' });
+    expect(card.lead).toMatch(/^Финал · /); // Г11: подзаголовок повтора Э5.43 называет раунд
     const lost = cupCard(finish(gold, 0, 1, 'f', 'rep2'), view, 'Прогресс');
-    expect(lost).toMatchObject({ kind: 'loss', replay: true, note: 'Кубок уже наш: пак и титул не повторяются, монеты — как за матч' });
+    expect(lost).toMatchObject({ kind: 'loss', replay: true, ownedCup: false, note: 'Кубок уже твой — этот матч на монеты' });
     const intro = cupMatchInfo(view, 'f', 'дл')!;
-    expect(intro.rules).toEqual(['Кубок уже наш: пак и титул не повторяются, монеты — как за матч', 'ничья — доп. время, потом серия печатью']);
+    expect(intro.rules).toEqual(['Кубок уже твой — этот матч на монеты', 'Ничья — играем дальше, пока кто-то не забьёт']);
     expect(cupMatchInfo(ctxAt(playKo(playGroup(['W', 'W', 'W']), 3), 33), 'f', '')!.rules[0]).toBe('всё пройденное, трудные клавиши чаще'); // Кубок не взят — обычное вступление
+  });
+
+  it('К4 Г11: кадр поражения Э5.28 берёт скорость из модели ребёнка, а не из числа верных за минуту', () => {
+    // Ловит: неправдоподобные 800 знаков/мин при 800 верных; потерян параметр скорости фикстуры.
+    const fin = cupFrameResult(fresh(playGroup(['D'])), { round: 'g2', score: [0, 1], correct: 800, cpm: 16, permille: 890 }, 1, '2026-11-20')!;
+    expect(cupCard(fin, ctxAt(fin.after, 17), 'Прогресс').stats).toEqual({ acc: '89 %', cpm: '16' });
+  });
+
+  it('К4 Г11: исходные TypingStats кадра сами дают свистку скорость и точность, без подмены готового вида', () => {
+    // Ловит: cpm/permille дописаны в view после finishCup — stats и play не описывают матч, побочные решения видят другие числа.
+    const result = playedResult(0, 1, 800, 16, 890);
+    expect(result.play).toMatchObject({ correct: 800, errors: 98, startedAt: 0, lastAt: 3_000_000 });
+    expect(result.play.intervals).toEqual(Array.from({ length: 3000 }, () => 1000));
+    expect(result.stats).toBe(result.play);
+    const fin = finishCup(fresh(playGroup(['D'])), result, null, at('g2', 'source-stats'));
+    expect(fin.view).toMatchObject({ passed: false, correct: 800, cpm: 16, acc: 890 });
+  });
+
+  it('К7 Г11: на итоге Кубка вратарь повторяет исход — грусть при победе, радость с мячом при поражении, стоит с мячом при ничьей', () => {
+    // Ловит: пустые ворота на Э5.28/.41/.43; перепутанные позы после повтора финала.
+    expect(cupResultKeeper('win')).toMatchObject({ art: 'cupKeeperSad', height: 104, dx: 40 });
+    expect(cupResultKeeper('loss')).toMatchObject({ art: 'cupKeeperJoy', height: 128 });
+    expect(cupResultKeeper('draw')).toMatchObject({ art: 'cupKeeperBall', height: 142 });
+    expect(cupResultKeeper(undefined)).toBeNull();
   });
 
   it('068-Т6-К13 кадр финала Э5.36 (068-Р52): стенд встаёт на атаку 2-го тайма при 1:1, а не на вступлении', () => {
@@ -436,6 +509,24 @@ describe('068-Т6: app/cup — матч Кубка', () => {
     expect(s.phase).toBe('half2');
     expect(s.score).toEqual({ me: 1, opp: 1 });
     expect(s.log.filter((a) => a.phase === 'half2')).toHaveLength(2);
+  });
+
+  it('К13 071-Т54 Э5.25/.29/.36: DEV-постановка несёт принятую строку, позицию, следующие строки и цель «д»', () => {
+    // Ловит: cupMatchFrame снова отдаёт только spec — стенд показывает строки курса вместо принятого кадра (038-Р35, 068-Р47/Р52).
+    const show = {
+      text: 'ждал выла двор жара пары вод',
+      pos: 10,
+      next: ['ладов жала арфы дров воды', 'дары овод рады полы плод'],
+      target: 'KeyL',
+    };
+    for (const [round, step, row] of [
+      ['r16', 'play', { n: 2, of: 4 }],
+      ['r16', 'extra', { n: 1, of: 1 }],
+      ['f', 'attack', { n: 2, of: 4 }],
+    ] as const) {
+      expect(cupMatchFrame({ round, step }, 7).show, `${round}/${step}`).toEqual({ ...show, row });
+    }
+    expect(cupMatchFrame({ round: 'r16', step: 'intro' }, 7).show).toBeUndefined();
   });
 
   it('068-Т6-К14 фикстуры кадров Э5.36–.38 несут шаг и окно награды: стенд не откатывается к вступлению и карточке итога', () => {
@@ -463,6 +554,29 @@ describe('068-Т6: app/cup — матч Кубка', () => {
     expect(titleStart({ reduced: false, frame: true })).toBe('window');
     expect(titleNext('video')).toBe('window');
     expect(titleNext('window')).toBeNull();
+  });
+
+  it('4.18: итог, серия, серебро и титул различают одноимённого соперника целой русской фразой без повтора улицы', () => {
+    const toFinal = fresh(playKo(playGroup(['W', 'W', 'W']), 3));
+    const finalRival = TEAMS.find((t) => t.id === 'rassvet')!;
+    const gold = finish(toFinal, 2, 1, 'f', 'clash-title');
+    expect(cupTitle(gold, finalRival, ' рассвет ')!.sub).toBe(`Финал 2:1 — победа над двором на ${finalRival.street}`);
+    const card = cupCard(gold, ctxAt(gold.after, 33), 'Рассвет');
+    expect(card.lead).toBe(`двор на ${finalRival.street}`);
+    const silver = cupAwards(finish(toFinal, 1, 2, 'f', 'clash-silver'), finalRival, 'Рассвет');
+    expect(silver[0]!.sub).toBe(`двор на ${finalRival.street} победил 2:1`);
+    const seriesWin = finish(fresh(koCup()), 1, 1, 'r16', 'clash-series', series(true));
+    expect(cupCard(seriesWin, ctxAt(seriesWin.after, 22), 'Стриж').series?.rows[1]!.name).toBe(rivalName(strizh.street));
+    const groupDone = finish(fresh(playGroup(['W', 'D'])), 1, 1, 'g3', 'clash-next');
+    expect(cupCard(groupDone, ctxAt(groupDone.after, 19), 'Стриж').note).toBe(`1/8 финала — двор на ${strizh.street}, после урока 21`);
+  });
+
+  it('4.18 silverSeriesYard: одноимённый победитель серии подписан двором один раз', () => {
+    const toFinal = fresh(playKo(playGroup(['W', 'W', 'W']), 3));
+    const finalRival = TEAMS.find((t) => t.id === 'rassvet')!;
+    const silver = cupAwards(finish(toFinal, 1, 1, 'f', 'clash-silver-series', series(false)), finalRival, 'Рассвет');
+    expect(silver[0]!.sub).toBe(`двор на ${finalRival.street} выиграл серию`);
+    expect(silver[0]!.sub.match(new RegExp(finalRival.street, 'g'))).toHaveLength(1);
   });
 
   it('068-Т9-К17 после титула: повтор финала играбелен, праздник Дома — только в день титула, формат раздела прежний', () => {

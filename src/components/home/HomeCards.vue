@@ -10,9 +10,9 @@ import KitChip from '../../components/kit/KitChip.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
 import KitTag from '../../components/kit/KitTag.vue';
 import { ru } from '../../i18n/ru';
-import { MAIN_BOTTOM, mainWidth } from '../../engine/home';
+import { MAIN_BOTTOM, mainWidth, mapChipShown } from '../../engine/home';
 
-defineProps<{ main: ReturnType<typeof mainText>; cup: ReturnType<typeof cupText>; width: number; narrow: boolean; canPlay: boolean }>();
+defineProps<{ main: ReturnType<typeof mainText>; mainKind: string; cup: ReturnType<typeof cupText>; width: number; narrow: boolean; canPlay: boolean }>();
 const emit = defineEmits<{ play: []; map: []; cup: [] }>();
 const t = ru.home;
 </script>
@@ -56,7 +56,10 @@ const t = ru.home;
     class="homerow"
     :style="{ left: `${width / 2 + mainWidth(narrow) / 2 + 10}px` }"
   >
-    <KitChip @click="emit('map')">
+    <KitChip
+      v-if="mapChipShown(mainKind)"
+      @click="emit('map')"
+    >
       {{ t.mapChip }}
     </KitChip>
     <CupCard

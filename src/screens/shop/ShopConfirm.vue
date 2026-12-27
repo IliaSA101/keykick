@@ -5,14 +5,16 @@
  */
 import { ref } from 'vue';
 import { fill } from '../../app/home/texts';
-import { coin, type ShopItem } from '../../app/shop/input';
+import { coin, coinParts, type ShopItem } from '../../app/shop/input';
+import CoinIcon from '../../components/kit/CoinIcon.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitModal from '../../components/panel/KitModal.vue';
 import { ENTER_DELAY } from '../../components/panel/focusCycle';
+import type { ClubKit } from '../../engine/club/section';
 import { ru } from '../../i18n/ru';
 import ShopThumb from './ShopThumb.vue';
 
-const props = defineProps<{ item: ShopItem; coins: number }>();
+const props = defineProps<{ item: ShopItem; coins: number; kit?: ClubKit | null | undefined; clubCity?: string | undefined; clubName?: string | undefined }>();
 const emit = defineEmits<{ buy: []; close: [] }>();
 const t = ru.shop;
 const sent = ref(false);
@@ -26,16 +28,29 @@ function buy(): void {
 <template>
   <KitModal
     :title="fill(t.confirm.title, { name: item.name })"
-    :lead="fill(t.confirm.lead, { price: coin(item.price), rest: coin(coins - item.price) })"
     :width="480"
     :top="110"
     :enter-delay="ENTER_DELAY"
     @close="emit('close')"
   >
+    <template #lead>
+      <template
+        v-for="(p, i) in coinParts(fill(t.confirm.lead, { price: coin(item.price), rest: coin(coins - item.price) }))"
+        :key="i"
+      >
+        <CoinIcon
+          v-if="i"
+          :size="14"
+        />{{ p }}
+      </template>
+    </template>
     <ShopThumb
       :id="item.id"
       :height="116"
       tall
+      :kit="kit"
+      :club-city="clubCity"
+      :club-name="clubName"
     />
     <p class="muted">
       {{ fill(t.confirm.where, { where: t.where[props.item.id] ?? '' }) }}

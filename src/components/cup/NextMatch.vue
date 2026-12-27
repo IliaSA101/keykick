@@ -5,7 +5,7 @@ import type { NextView } from '../../app/cup/groupView';
 import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 
-defineProps<{ next: NextView }>();
+defineProps<{ next: NextView; loading?: boolean }>();
 defineEmits<{ play: [] }>();
 </script>
 
@@ -34,9 +34,10 @@ defineEmits<{ play: [] }>();
             primary
             md
             :sub="ru.kit.enter"
+            :loading="loading"
             @click="$emit('play')"
           >
-            {{ next.action }}
+            {{ loading ? ru.kit.going : next.action }}
           </KeyButton>
         </div>
         <p

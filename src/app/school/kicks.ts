@@ -11,6 +11,7 @@ import { finishKicks } from '../../engine/school/finish';
 import { kicksPlan } from '../../engine/school/kicks';
 import type { School } from '../../engine/school/section';
 import type { Task } from '../../engine/school/tasks';
+import { fallbackGeneratedTask } from './tasksBank';
 import { openRun, type TourRun } from './tour';
 
 /** Зерно «штрафных» этого матча дня: тот же матч — те же задачи. */
@@ -30,7 +31,7 @@ export const kicksEntry = (sessionOk: boolean, wallet: Wallet, day: string, toda
 
 /** Сеанс «штрафных»; задач для них нет — `null`: цепочка пропускает звено. */
 export function kicksRun(school: School, bank: readonly Task[], day: string, todayN: number, letters?: string): TourRun | null {
-  const plan = kicksPlan(school, bank, school.grade, kicksSeed(day, todayN), letters);
+  const plan = kicksPlan(school, bank, school.grade, kicksSeed(day, todayN), letters, fallbackGeneratedTask);
   return plan === null ? null : openRun(plan);
 }
 

@@ -15,6 +15,8 @@ export interface JournalEntry {
   at: number;
   /** Скорость доигранного матча, знаков в минуту (067 Т17: ставка учебных игр, ТЗ-3.3); у старых записей и брошенных матчей нет. */
   cpm?: number;
+  /** Ровность темпа доигранного матча, 0…1 (Момент 26, `typing.evenness`); у старых записей и брошенных матчей нет. */
+  evenness?: number;
 }
 
 /** Запись из значения неизвестной формы; не похоже на запись — `null` (битое не роняет). */
@@ -27,6 +29,7 @@ export function parseEntry(raw: unknown): JournalEntry | null {
   if (typeof r.at !== 'number' || !Number.isFinite(r.at)) return null;
   const entry: JournalEntry = { matchId: r.matchId, seed: r.seed, events: r.events as MatchEvent[], at: r.at };
   if (typeof r.cpm === 'number' && Number.isFinite(r.cpm) && r.cpm >= 0) entry.cpm = r.cpm;
+  if (typeof r.evenness === 'number' && Number.isFinite(r.evenness) && r.evenness >= 0 && r.evenness <= 1) entry.evenness = r.evenness;
   return entry;
 }
 

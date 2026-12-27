@@ -1,20 +1,29 @@
 /**
  * К6: порядок паков Двора и альбом (067 Т8, ТЗ-5.1, 5.2, 5.4; 049-Р3 Б′). У каждого теста строка «Ловит:».
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { albumView, grantPrize, markShown, pendingPack } from '../../src/engine/album/award';
 import { isCollected, KIT_IDS, packAt, PACKS_YARD, PARTS, PRIZE_IDS } from '../../src/engine/album/order';
 import { albumDef } from '../../src/engine/album/section';
 import cfg from '../../src/content/album-yard.json';
 import { wear } from '../../src/engine/album/wear';
-import { closePack, packExit, packView } from '../../src/app/album/input';
+import { closePack, packExit, packSource, packView } from '../../src/app/album/input';
+import { isWearable } from '../../src/engine/album/wear';
+import { homeInputOf } from '../../src/app/home/input';
+import { houseText } from '../../src/app/home/texts';
+import { homeView } from '../../src/engine/home';
+import { dayDef } from '../../src/engine/day/section';
+import { stadiumDef } from '../../src/engine/home/section';
+import { walletDef } from '../../src/engine/rewards/section';
 import { feetOf } from '../../src/app/home/team';
 import { kitOf, prizeOf } from '../../src/engine/album/kit';
 import { bootPairs, lockerView, lockerWear, neighbour } from '../../src/engine/album/locker';
-import { lookOf } from '../../src/app/album/locker';
-import { playersView } from '../../src/engine/album/players';
+import { lookOf, wornLook } from '../../src/app/album/locker';
+import { playerKeyTip, playersView, rankLadder, thumbsView, type PlayersPackSource } from '../../src/engine/album/players';
 import { emptyForm } from '../../src/engine/form/rank';
 import { markShownTo } from '../../src/engine/album/award';
+import yardLessons from '../../src/content/packs/ru.yard/lessons.json';
 
 const album = (packs: number, over = {}) => ({ ...albumDef.empty(), packs, shown: packs, ...over });
 
@@ -95,6 +104,13 @@ describe('К6: состав и порядок Двора (059: навсегда)
     expect(albumDef.check({ ...albumDef.empty(), packs: 40, shown: 40 })).toEqual(['packs']);
     expect(albumDef.check({ ...albumDef.empty(), prize: ['p-nope'] })).toEqual(['prize']);
     expect(albumDef.check({ ...albumDef.empty(), packs: 39, shown: 39, prize: ['p-turq'] })).toEqual([]);
+  });
+});
+
+describe('К6: видимое правило частей альбома (071 Т42, worklist 4.24)', () => {
+  it('Ловит: правило объявлено в i18n, но не выведено из того же ключа над силуэтами', () => {
+    const source = readFileSync(new URL('../../src/screens/album/LockerScreen.vue', import.meta.url), 'utf8');
+    expect(source).toMatch(/<p\s+class="pack-rule">\s*\{\{ t\.partsRule \}\}\s*<\/p>[\s\S]*?<ul class="grid g7">/);
   });
 });
 
@@ -270,11 +286,11 @@ describe('К6: игроки (067 Т13, ТЗ-5.11, 5.12)', () => {
   it('К6 игроки: 8 карточек в порядке клавиатуры, приход по урокам, «набор N/300» до 50 нажатий', () => {
     // Ловит: порядок Ф Ы В А | О Л Д Ж, приход не по урокам, число при коротком окне.
     const cards = playersView(emptyForm(), 3);
-    expect(cards.map((c) => c.key).join('')).toBe('ФЫВАОЛДЖ');
-    expect(cards.filter((c) => c.here).map((c) => c.key).join('')).toBe('ВАОЛ');
+    expect(cards.map((c) => c.key).join('')).toBe('фываолдж');
+    expect(cards.filter((c) => c.here).map((c) => c.key).join('')).toBe('ваол');
     expect(cards.every((c) => c.rank === 0 && c.acc === null && c.fill === 0)).toBe(true);
     const f = { fingers: { li: { w: '1'.repeat(40), max: 0, cand: { rank: 0, n: 0 } } } };
-    expect(playersView(f, 3).find((c) => c.key === 'А')).toMatchObject({ acc: null, n: 40, window: 300 });
+    expect(playersView(f, 3).find((c) => c.key === 'а')).toMatchObject({ acc: null, n: 40, window: 300 });
   });
 
   it('К6 игроки: полоса — между порогом своего ранга и следующего; ранг не падает; звезда — полная', () => {
@@ -286,9 +302,233 @@ describe('К6: игроки (067 Т13, ТЗ-5.11, 5.12)', () => {
       li: { w: win(150, 300), max: 4, cand: { rank: 0, n: 0 } },
     };
     const by = (k: string) => playersView({ fingers }, 99).find((c) => c.key === k)!;
-    expect(by('Ф')).toMatchObject({ acc: 90, fill: 1, next: 90, kept: false });
-    expect(by('Ы')).toMatchObject({ rank: 1, kept: false, next: 95 });
-    expect(by('В')).toMatchObject({ rank: 2, kept: true, fill: 0, next: 97 });
-    expect(by('А')).toMatchObject({ rank: 4, fill: 1, next: null, kept: true });
+    expect(by('ф')).toMatchObject({ acc: 90, fill: 1, next: 90, kept: false });
+    expect(by('ы')).toMatchObject({ rank: 1, kept: false, next: 95 });
+    expect(by('в')).toMatchObject({ rank: 2, kept: true, fill: 0, next: 97 });
+    expect(by('а')).toMatchObject({ rank: 4, fill: 1, next: null, kept: true });
+  });
+});
+
+describe('К3.4: надетая форма с отделкой для матча и итога (072 Т2)', () => {
+  const club = prizeOf('p-turq')!.kit!;
+  it('К3.4: клубная форма без призовой — кант вехи только с 20 ★; «Звёздная» несёт свою отделку независимо от звёзд', () => {
+    // Ловит: матч рисует палитру клуба без вехи; кант появляется раньше 20 ★; призовая теряет свою отделку.
+    expect(wornLook({ worn: null }, club, 19)).toMatchObject({ kit: club, deco: {} });
+    expect(wornLook({ worn: null }, club, 20).deco).toEqual({ chest: true, kant: true }); // 10 ★ — знак на груди (Момент 19), 20 ★ — ещё и кант
+    expect(wornLook({ worn: 'p-star1' }, club, 0).deco).toEqual(lookOf('p-star1', club).deco);
+    expect(Object.keys(wornLook({ worn: 'p-star1' }, club, 0).deco)).not.toEqual([]);
+  });
+  it('К3.4: неизвестный id (старое сохранение) — форма клуба, экран не ломается', () => {
+    // Ловит: исключение или пустая форма на неизвестном id.
+    expect(wornLook({ worn: 'нет-такой' }, club, 25)).toMatchObject({ kit: club, deco: { kant: true } });
+  });
+});
+
+describe('Момент 9: синхронизация показа паков album.shown без спойлеров', () => {
+  it('К9.1: невскрытый пак (shown < packs) не спойлерит части, счётчик и need в albumView и lockerView', () => {
+    // Ловит: подсчёт открытых частей по album.packs вместо album.shown.
+    const a = album(4, { shown: 3 });
+    const av = albumView(a);
+    expect(av.full).toBe(1);
+    expect(av.kits[1]!.have).toEqual([false, false, false]);
+    const lv = lockerView(a);
+    expect(lv.parts).toBe(3);
+    expect(lv.pending).toBe(1);
+    expect(lv.kits[1]!.need).toBe(3);
+  });
+
+  it('К9.2: isWearable не даёт надеть невскрытую форму, но страхует уже надетую форму от тихого сброса', () => {
+    // Ловит: надевание невскрытой формы при shown < packs и тихий сброс уже надетой формы при переходе на shown.
+    const locked = album(6, { shown: 3, worn: null });
+    expect(isWearable(locked, KIT_IDS[1]!)).toBe(false);
+    expect(wear(locked, KIT_IDS[1]!).ok).toBe(false);
+    const alreadyWorn = album(6, { shown: 3, worn: KIT_IDS[1]! });
+    expect(isWearable(alreadyWorn, KIT_IDS[1]!)).toBe(true);
+    expect(wear(alreadyWorn, KIT_IDS[1]!).ok).toBe(true);
+  });
+
+  it('К9.3: packSource возвращает точный урок или раунд Кубка для каждого пака из очереди и fallback для старых сохранений', () => {
+    // Ловит: подпись cur - 1 для всех отложенных паков вместо реального урока/раунда Кубка.
+    const order = ['ru.yard.l1', 'ru.yard.l2', 'ru.yard.l3'];
+    const withSources = album(3, { shown: 0, sources: ['lesson:ru.yard.l1', 'cup:g1', 'lesson:ru.yard.l2'] });
+    expect(packSource(withSources, 1, order, 3, false)).toEqual({ kind: 'lesson', n: 1 });
+    expect(packSource(withSources, 2, order, 3, false)).toEqual({ kind: 'cup', round: 'g1' });
+    expect(packSource(withSources, 3, order, 3, false)).toEqual({ kind: 'lesson', n: 2 });
+    const legacy = album(2, { shown: 0 });
+    expect(packSource(legacy, 1, order, 3, false)).toEqual({ kind: 'lesson', n: 1 });
+    expect(packSource(legacy, 2, order, 3, false)).toEqual({ kind: 'lesson', n: 2 });
+  });
+
+  it('К9.4: при packs > shown на Доме ярлык Раздевалки показывает «Открыть пак (N)» и бейдж «новое»', () => {
+    // Ловит: потерю напоминания о невскрытых паках на Доме.
+    const hi = homeInputOf(
+      { course: { current: 'l1', lessons: {}, archive: {}, leaguesDone: {} }, day: dayDef.empty(), wallet: walletDef.empty(), stadium: stadiumDef.empty(), album: album(3, { shown: 1 }) },
+      { order: ['l1', 'l2'], friendly: new Set() },
+      {},
+      '2026-12-13',
+    );
+    const ht = houseText(homeView(hi).houses.locker);
+    expect(ht.rows).toEqual(['Открыть пак (2)']);
+    expect(ht.mark).toBe('новое');
+  });
+});
+
+describe('Момент 3: отлёт упаковки пака за угол и разрыв фольги на всех формах 8–13', () => {
+  it('К3.1: PackScreen передаёт view.part (без подмены на shirt) и view.foil в PackRoll и .corner, а PackRoll уводит упаковку и фольгу в угол', () => {
+    // Ловит: подмену socks на shirt при kind=full, фольгу только на 22-м паке вместо всех форм 8–13, гашение упаковки на месте в центре.
+    const packScreen = readFileSync(new URL('../../src/screens/album/PackScreen.vue', import.meta.url), 'utf8');
+    const packRoll = readFileSync(new URL('../../src/screens/album/PackRoll.vue', import.meta.url), 'utf8');
+    expect(packScreen).toContain(':part="view.part"');
+    expect(packScreen).toContain(':foil="view.foil"');
+    expect(packScreen).toContain("artUrl(view.foil ? 'albumPackFoil' : 'albumPackOpen')");
+    expect(packRoll).toContain('foil?: boolean');
+    expect(packRoll).toContain('albumPackFoil');
+    expect(packRoll).toContain('@keyframes pack-to-corner');
+    expect(packRoll).toContain('@keyframes foil-to-corner');
+  });
+});
+
+describe('Момент 10: дистанция N/300 и подтверждающий матч в Карточках игроков', () => {
+  const win = (ones: number, n: number): string => '1'.repeat(ones) + '0'.repeat(n - ones);
+
+  it('К10.1: при точности ≥ 97 % и n < 300 выводит gate=presses с fill=n/300; при n=300 и cand.n=1 — gate=confirm', () => {
+    // Ловит: противоречие «сейчас 98 % → сборная с 97 %» без объяснения 300 нажатий или 2-го подтверждающего матча.
+    const fingers = {
+      lp: { w: win(118, 120), max: 2, cand: { rank: 0, n: 0 } }, // 98.3 %, но только 120/300
+      lr: { w: win(294, 300), max: 2, cand: { rank: 3, n: 1 } }, // 98.0 %, 300/300, 1-й матч подтверждён
+      lm: { w: win(298, 300), max: 3, cand: { rank: 4, n: 1 } }, // 99.3 %, 300/300, 1-й матч на звезду
+    };
+    const by = (k: string) => playersView({ fingers }, 99).find((c) => c.key === k)!;
+    expect(by('ф')).toMatchObject({ rank: 2, gate: 'presses', n: 120, window: 300, fill: 120 / 300, next: 97 });
+    expect(by('ы')).toMatchObject({ rank: 2, gate: 'confirm', confirmLeft: 1, next: 97 });
+    expect(by('в')).toMatchObject({ rank: 3, gate: 'confirm', confirmLeft: 1, next: 99 });
+  });
+
+  it('К10.2: rankLadder помечает СБОРНУЮ (3) и ЗВЕЗДУ (4) признаком fullWindow для пометки «от 300 нажатий»', () => {
+    // Ловит: отсутствие пометки «от 300 нажатий» у верхних плашек СБОРНАЯ и ЗВЕЗДА.
+    expect(rankLadder().map((l) => l.fullWindow)).toEqual([false, false, false, true, true]);
+  });
+});
+
+describe('К3 (076-Р3): динамические клавиши Игроков по курсу/раскладке и Пробел th', () => {
+  const win = (ones: number, n: number): string => '1'.repeat(ones) + '0'.repeat(n - ones);
+  const enPack: PlayersPackSource = {
+    order: ['en.yard.fj', 'en.yard.semi', 'en.yard.shift'],
+    stages: [
+      { n: 1, newKeys: 'fj' },
+      { n: 2, newKeys: 'a;' },
+      { n: 3, newKeys: 'qAJ' },
+    ],
+    lessons: {
+      'en.yard.fj': { stage: 1 },
+      'en.yard.semi': { stage: 2 },
+      'en.yard.shift': { stage: 3 },
+    },
+  };
+
+  it('К3: ru.yard — на ур. 1 только а/о, на ур. 15 добавляются (а)(п) и (о)(р), на ур. 19 — (ж)(э), с точностью из coach', () => {
+    // Ловит: захардкоженную одну букву на карточке, сдвиг уроков прихода 1/3/6/10/15/19 и потерю точности клавиши из coach.
+    const coach = { keys: { а: win(95, 100), п: win(80, 100), э: win(90, 100) } };
+    const at1 = playersView(emptyForm(), 1, { layout: 'jcuken-win', pack: yardLessons, coach });
+    expect(at1.filter((c) => c.here).map((c) => [c.finger, c.from, c.keys.map((k) => k.label)])).toEqual([
+      ['li', 1, ['а']],
+      ['ri', 1, ['о']],
+    ]);
+    expect(at1.find((c) => c.finger === 'lp')?.from).toBe(10);
+    expect(at1.find((c) => c.finger === 'lm')?.from).toBe(3);
+    expect(at1.find((c) => c.finger === 'lr')?.from).toBe(6);
+
+    const at15 = playersView(emptyForm(), 15, { layout: 'jcuken-win', pack: yardLessons, coach });
+    expect(at15.find((c) => c.finger === 'li')?.keys.map((k) => [k.label, k.acc])).toEqual([['а', 95], ['п', 80]]);
+    expect(at15.find((c) => c.finger === 'ri')?.keys.map((k) => k.label)).toEqual(['о', 'р']);
+    expect(at15.find((c) => c.finger === 'rp')?.keys.map((k) => k.label)).toEqual(['ж']);
+
+    const at19 = playersView(emptyForm(), 19, { layout: 'jcuken-win', pack: yardLessons, coach });
+    expect(at19.find((c) => c.finger === 'rp')?.keys.map((k) => [k.label, k.acc])).toEqual([['ж', null], ['э', 90]]);
+  });
+
+  it('К3: qwerty-win — правый мизинец получает `;`, будущие ряды и ShiftLeft/ShiftRight ложатся на lp/rp без падения без coach.keys', () => {
+    // Ловит: привязку к русской раскладке, падение на небуквенных `;`/`Shift` вне coach.keys, отсутствие Shift у мизинцев.
+    const cards = playersView(emptyForm(), 3, { layout: 'qwerty-win', pack: enPack, coach: { keys: {} } });
+    expect(cards.map((c) => c.key).join('')).toBe('asdfjkl;');
+    const rp = cards.find((c) => c.finger === 'rp')!;
+    const lp = cards.find((c) => c.finger === 'lp')!;
+    expect(rp.from).toBe(2);
+    expect(rp.keys.map((k) => [k.id, k.label, k.acc, k.service])).toEqual([
+      [';', ';', null, false],
+      ['ShiftRight', 'Shift', null, true],
+    ]);
+    expect(lp.keys.map((k) => [k.id, k.label, k.acc, k.service])).toEqual([
+      ['a', 'a', null, false],
+      ['q', 'q', null, false],
+      ['ShiftLeft', 'Shift', null, true],
+    ]);
+  });
+
+  it('К3: thumbsView читает точность и ранг Пробела из form.fingers.th, а PlayersView подключает coach/курс/раскладку без правок LockerScreen', () => {
+    // Ловит: отрыв нижней плашки «Большие пальцы · Пробел» от form.fingers.th или потерю плашки/тултипов в PlayersView.vue.
+    expect(thumbsView(emptyForm())).toMatchObject({ finger: 'th', rank: 0, acc: null, n: 0, window: 300 });
+    const withTh = thumbsView({ fingers: { th: { w: win(194, 200), max: 2, cand: { rank: 0, n: 0 } } } });
+    expect(withTh).toMatchObject({ finger: 'th', rank: 2, acc: 97, gate: 'presses', n: 200, window: 300 });
+    const playersVue = readFileSync(new URL('../../src/screens/album/PlayersView.vue', import.meta.url), 'utf8');
+    expect(playersVue).toContain('useHomeInput()');
+    expect(playersVue).toContain('thumbsView');
+    expect(playersVue).toContain('thumb-bar');
+  });
+
+  it('К3: playerKeyTip выбирает все 3 ветки (keyAcc / keyFingerAcc / keyEmpty) для ;, Shift и Space', () => {
+    // Ловит: смешение веток тултипа клавиши, показ точности пальца вместо личной и потерю ветки keyEmpty для небуквенных.
+    const coach = { keys: { a: win(95, 100) } };
+    const formFull = {
+      fingers: {
+        lp: { w: win(92, 100), max: 1, cand: { rank: 0, n: 0 } },
+        rp: { w: win(88, 100), max: 0, cand: { rank: 0, n: 0 } },
+        th: { w: win(194, 200), max: 2, cand: { rank: 0, n: 0 } },
+      },
+    };
+    const cardsAcc = playersView(formFull, 3, { layout: 'qwerty-win', pack: enPack, coach });
+    const lpAcc = cardsAcc.find((c) => c.finger === 'lp')!;
+    const rpAcc = cardsAcc.find((c) => c.finger === 'rp')!;
+    expect(playerKeyTip(lpAcc, lpAcc.keys.find((k) => k.id === 'a')!)).toEqual({
+      kind: 'keyAcc',
+      key: { id: 'a', label: 'a' },
+      acc: 95,
+      n: 100,
+      w: 300,
+    });
+    expect(playerKeyTip(rpAcc, rpAcc.keys.find((k) => k.id === ';')!)).toEqual({
+      kind: 'keyFingerAcc',
+      key: { id: ';', label: ';' },
+      acc: 88,
+    });
+    expect(playerKeyTip(lpAcc, lpAcc.keys.find((k) => k.id === 'ShiftLeft')!)).toEqual({
+      kind: 'keyFingerAcc',
+      key: { id: 'ShiftLeft', label: 'Shift' },
+      acc: 92,
+    });
+    const thAcc = thumbsView(formFull);
+    expect(playerKeyTip(thAcc, { id: 'Space', label: thAcc.key, acc: thAcc.acc, presses: thAcc.n })).toEqual({
+      kind: 'keyAcc',
+      key: { id: 'Space', label: ' ' },
+      acc: 97,
+      n: 200,
+      w: 300,
+    });
+
+    const cardsEmpty = playersView(emptyForm(), 3, { layout: 'qwerty-win', pack: enPack, coach: { keys: {} } });
+    const rpEmpty = cardsEmpty.find((c) => c.finger === 'rp')!;
+    expect(playerKeyTip(rpEmpty, rpEmpty.keys.find((k) => k.id === ';')!)).toEqual({
+      kind: 'keyEmpty',
+      key: { id: ';', label: ';' },
+    });
+    expect(playerKeyTip(rpEmpty, rpEmpty.keys.find((k) => k.id === 'ShiftRight')!)).toEqual({
+      kind: 'keyEmpty',
+      key: { id: 'ShiftRight', label: 'Shift' },
+    });
+    const thEmpty = thumbsView(emptyForm());
+    expect(playerKeyTip(thEmpty, { id: 'Space', label: thEmpty.key, acc: thEmpty.acc, presses: thEmpty.n })).toEqual({
+      kind: 'keyEmpty',
+      key: { id: 'Space', label: ' ' },
+    });
   });
 });

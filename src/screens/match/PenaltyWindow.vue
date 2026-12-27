@@ -4,13 +4,15 @@
  * клавиши (Enter, Esc, Пробел) ловит экран матча. Верно — «Верно — гол! Счёт матча 4 : 1» и «+1 к Знатоку»; неверно — полоса с верным ответом.
  */
 import { computed } from 'vue';
+import { fill } from '../../app/home/texts';
 import type { PenaltyFlow } from '../../app/match/penaltyFlow';
 import type { PaperVerdict } from '../../components/paper/paper';
 import TaskPaper from '../../components/paper/TaskPaper.vue';
 import { answerText, type AnswerInput } from '../../engine/school/answers';
 import { ru } from '../../i18n/ru';
 
-const props = defineProps<{ flow: PenaltyFlow; total: { me: number; opp: number }; scrollEnd?: boolean | undefined }>();
+type LeagueGenitiveKey = keyof typeof ru.league.after;
+const props = defineProps<{ flow: PenaltyFlow; total: { me: number; opp: number }; league?: LeagueGenitiveKey | undefined; scrollEnd?: boolean | undefined; autofocus?: boolean | undefined }>();
 const emit = defineEmits<{ 'update:input': [AnswerInput]; submit: []; skip: []; next: [] }>();
 const t = ru.paper;
 
@@ -18,9 +20,10 @@ const verdict = computed<PaperVerdict | null>(() => {
   const f = props.flow;
   if (f.stage !== 'done' || f.answer === null || f.answer === 'skip') return null;
   if (f.answer === 'hit') {
-    return { kind: 'goal', text: t.penalty.goal.replace('{me}', String(props.total.me)).replace('{opp}', String(props.total.opp)), badge: t.penalty.knower, next: t.penalty.next };
+    const league = ru.league.after[props.league ?? 'yard'];
+    return { kind: 'goal', text: t.penalty.goal.replace('{me}', String(props.total.me)).replace('{opp}', String(props.total.opp)), badge: fill(t.penalty.knower, { league }), next: ru.result.next, nextKey: ru.base.mini.space };
   }
-  return { kind: 'miss', text: t.penalty.miss.replace('{answer}', answerText(f.task.answer, t.letters)), next: t.penalty.next };
+  return { kind: 'miss', text: t.penalty.miss.replace('{answer}', answerText(f.task.answer, t.letters)), next: ru.result.next, nextKey: ru.base.mini.space };
 });
 const hint = computed(() => (props.flow.hint === null ? null : t.hint[props.flow.hint]));
 </script>
@@ -45,6 +48,7 @@ const hint = computed(() => (props.flow.hint === null ? null : t.hint[props.flow
       :hint="hint"
       :verdict="verdict"
       :scroll-end="scrollEnd"
+      :autofocus="autofocus"
       @update:input="emit('update:input', $event)"
       @submit="emit('submit')"
       @skip="emit('skip')"

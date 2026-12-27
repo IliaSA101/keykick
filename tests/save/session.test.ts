@@ -6,11 +6,15 @@ import { isReactive, reactive } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import { saveClubFile } from '../../src/app/save/exportFile';
 import { SECTIONS } from '../../src/app/save/sections';
-import { channelOf, plain } from '../../src/app/save/session';
+import { saveBreakSettings } from '../../src/app/save/break';
+import { channelOf, createSession, plain } from '../../src/app/save/session';
 import { PALETTES, clubFromDraft, defaultDraft, playerNameOf } from '../../src/engine/club/start';
 import { MAX_PLAYERS, enter } from '../../src/engine/players/entry';
+import { emptyBreakClock, type BreakSettings } from '../../src/engine/break/model';
 import { createPlayer } from '../../src/engine/save/envelope';
-import { FOREIGN, P } from '../fixtures/storageKit';
+import { newDevice } from '../../src/app/save/store';
+import { createSoundPrefs } from '../../src/app/sound/prefs';
+import { FOREIGN, P, setup } from '../fixtures/storageKit';
 import { browser, disk, rev, withClub } from '../fixtures/sessionKit';
 
 // Скачивание подменено: что ушло бы в файл, оседает в `downloaded`.
@@ -22,10 +26,166 @@ vi.mock('../../src/app/parent/download', () => ({
   },
 }));
 
+describe('071 Т65: настройки перерыва со страницы родителя', () => {
+  it('К13 setBreakSettings: запись устройства и свежие настройки контроллера одним действием; неверное — invalid, прежнее на месте', async () => {
+    // Ловит: родитель сохранил настройки, а контроллер вкладки до перезагрузки живёт со старыми; мусорное значение ложится на диск.
+    const { mem, tab } = browser();
+    const { store } = tab();
+    const session = createSession({ store, newPid: () => 'p9', break: { now: () => 1_800_000_000_000, schedule: () => () => undefined } });
+    await session.init();
+    expect(await session.create({ name: 'Саша' })).toEqual({ ok: true, pid: 'p9' });
+    const on: BreakSettings = { enabled: true, playMinutes: 20, breakMinutes: 10 };
+    expect(session.setBreakSettings(on)).toEqual({ ok: true });
+    expect(session.break.settings).toEqual(on);
+    expect((disk(mem, 'device') as unknown as { parent: { break: { settings: unknown } } }).parent.break.settings).toEqual(on);
+    expect(disk(mem, 'device').players).toEqual([{ pid: 'p9', order: 0 }]);
+    expect(session.setBreakSettings({ ...on, playMinutes: 17 } as unknown as BreakSettings)).toMatchObject({ ok: false, err: 'invalid' });
+    expect(session.break.settings).toEqual(on);
+  });
+});
+
+describe('071 Т65: перерыв в составе Session', () => {
+  it('К13 один Store, инъецированные часы/планировщик и отдельная реактивная ошибка без затирания quota игрока', async () => {
+    // Ловит: второй Store расходится с игроком; Date.now/setTimeout делают тест неуправляемым; break error перезаписывает status игрока.
+    const { mem, tab } = browser();
+    const { store } = tab();
+    let now = 1_800_000_000_000;
+    let pending: (() => void) | undefined;
+    const session = createSession({
+      store,
+      newPid: () => 'p9',
+      break: {
+        now: () => now,
+        schedule: (run) => {
+          pending = run;
+          return () => {
+            pending = undefined;
+          };
+        },
+      },
+    });
+    await session.init();
+    expect(await session.create({ name: 'Саша' })).toEqual({ ok: true, pid: 'p9' });
+    const settings: BreakSettings = { enabled: true, playMinutes: 15, breakMinutes: 5 };
+    expect(saveBreakSettings(store, settings)).toEqual({ ok: true });
+    session.break.transition();
+    session.break.action();
+    expect(session.break.clock.lastAction).toBe(now);
+    expect(pending).toBeTypeOf('function');
+    expect(session.break.flush()).toEqual({ ok: true });
+    expect(disk(mem, 'device').players).toEqual([{ pid: 'p9', order: 0 }]);
+
+    now += 1000;
+    session.break.action();
+    mem.failWrite = 'QuotaExceededError';
+    expect(session.break.flush()).toEqual({ ok: false, err: 'quota' });
+    expect(session.breakError.value).toBe('quota');
+    expect(session.status.value).toBe('ok');
+    const club = (session.player.value as { env: { sections: Record<string, { data: object }> } }).env.sections.club!.data;
+    expect(session.save({ club: { ...club, city: 'Омск' } })).toEqual({ ok: false, status: 'quota' });
+    expect(session.status.value).toBe('quota');
+    expect(session.breakError.value).toBe('quota');
+    mem.failWrite = undefined;
+    expect(session.break.flush()).toEqual({ ok: true });
+    expect(session.breakError.value).toBeNull();
+    expect(session.status.value).toBe('quota');
+    session.break.dispose();
+  });
+});
+
+describe('071 Т65: отложенное первичное чтение browser Session', () => {
+  const settings: BreakSettings = { enabled: true, playMinutes: 15, breakMinutes: 5 };
+  const now = 1_800_000_000_000;
+
+  function deferred(withPlayer = false) {
+    const { store, mem } = setup();
+    const device = {
+      ...newDevice(),
+      players: withPlayer ? [{ pid: 'p1', order: 0 }] : [],
+      parent: { gate: 'none' as const, break: { settings, clock: emptyBreakClock() } },
+    };
+    expect(store.saveDevice(device, null)).toEqual({ ok: true });
+    const load = vi.spyOn(store, 'loadDevice');
+    const session = createSession({ store, newPid: () => 'p9', break: { now: () => now, schedule: () => () => undefined } });
+    return { session, store, mem, load };
+  }
+
+  it('К13 desktop init загружает enabled одним снимком, а следующий storage sync читает свежий Device', async () => {
+    // Ловит: Session и контроллер читают разные rev при init; переданный снимок навсегда заменяет свежие sync или теряет dirty.
+    const { session, load } = deferred();
+    expect(load).not.toHaveBeenCalled();
+    await session.init();
+    expect(session.break.settings).toEqual(settings);
+    expect(load).toHaveBeenCalledTimes(1);
+    session.break.action();
+    expect(session.break.clock.lastAction).toBe(now);
+    expect(load).toHaveBeenCalledTimes(1);
+    const dirty = session.break.clock;
+    session.break.sync();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(session.break.clock).toEqual(dirty);
+    session.break.dispose();
+  });
+
+  it('К13 parent/look загружает перерыв одним чтением, без записей и player lock', async () => {
+    // Ловит: init родителя читает устройство дважды, а инициализация перерыва обходом берёт игрока или пишет устройство.
+    const { session, store, load } = deferred(true);
+    const hold = vi.spyOn(store, 'hold');
+    const saveDevice = vi.spyOn(store, 'saveDevice');
+    const savePlayer = vi.spyOn(store, 'savePlayer');
+    expect(load).not.toHaveBeenCalled();
+    await session.init({ look: true });
+    expect(session.break.settings).toEqual(settings);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(hold).not.toHaveBeenCalled();
+    expect(saveDevice).not.toHaveBeenCalled();
+    expect(savePlayer).not.toHaveBeenCalled();
+    expect(session.player.value.kind).toBe('none');
+    session.break.dispose();
+  });
+
+  it('К13 ошибка snapshot при init попадает в breakError без повторного чтения', async () => {
+    // Ловит: sync(snapshot) обходит readFresh/reportError, поэтому отказ устройства остаётся незамеченным в SessionNotice.
+    const { session, mem, load } = deferred();
+    mem.failRead = true;
+    await session.init();
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(session.breakError.value).toBe('denied');
+    session.break.dispose();
+  });
+
+  it('К13 успешный snapshot после reload снимает прежнюю breakError одним чтением', async () => {
+    // Ловит: успешный snapshot не сообщает об успехе, и старая ошибка записи остаётся на экране после восстановления хранилища.
+    const { session, mem, load } = deferred();
+    await session.init();
+    session.break.action();
+    mem.failWrite = 'QuotaExceededError';
+    expect(session.break.flush()).toEqual({ ok: false, err: 'quota' });
+    expect(session.breakError.value).toBe('quota');
+    mem.failWrite = undefined;
+    const before = load.mock.calls.length;
+    await session.reload();
+    expect(load).toHaveBeenCalledTimes(before + 1);
+    expect(session.breakError.value).toBeNull();
+    session.break.dispose();
+  });
+
+  it.each(['action', 'transition', 'sync'] as const)('К13 первый %s без init обязательно читает enabled:true ровно один раз', (method) => {
+    // Ловит: lazy-контроллер начинает с default enabled:false и пропускает первое действие либо читает устройство дважды.
+    const { session, load } = deferred();
+    expect(load).not.toHaveBeenCalled();
+    session.break[method]();
+    expect(session.break.settings).toEqual(settings);
+    expect(load).toHaveBeenCalledTimes(1);
+    if (method === 'action') expect(session.break.clock.lastAction).toBe(now);
+    session.break.dispose();
+  });
+});
+
 describe('session: разделы сборки и запись (К8)', () => {
   it('К8: реестр — club, course:ru, seen, wallet, day, school, form; новый игрок целиком годен, шаги `up` есть до текущей версии', () => {
     // Ловит: раздел забыт в реестре (его нет в сохранении) или поднят до `v` без шага `up`.
-    expect(SECTIONS.map((d) => d.name)).toEqual(['club', 'course:ru', 'seen', 'wallet', 'day', 'school', 'form', 'stadium', 'path', 'album', 'shop', 'learn', 'base', 'coach', 'cup', 'story']);
+    expect(SECTIONS.map((d) => d.name)).toEqual(['club', 'course:ru', 'seen', 'wallet', 'day', 'school', 'form', 'stadium', 'path', 'album', 'shop', 'learn', 'base', 'coach', 'match', 'cup', 'story']);
     for (const d of SECTIONS) for (let k = 2; k <= d.v; k++) expect(typeof d.up[k]).toBe('function');
     for (const d of SECTIONS) expect(d.check(d.empty())).toEqual([]);
     expect(createPlayer({ pid: 'a', name: 'А' }, SECTIONS).sections['seen']!.v).toBe(1);
@@ -43,7 +203,7 @@ describe('session: разделы сборки и запись (К8)', () => {
     expect(session.tabPid.value).toBe('p1');
     expect(session.entryState()).toEqual({ device: 'ok', players: ['p1'], tabPid: 'p1', player: 'ok' });
     expect(disk(mem, 'device').players).toEqual([{ pid: 'p1', order: 0 }]);
-    expect(Object.keys(disk(mem, 'player.p1').sections).sort()).toEqual(['album', 'base', 'club', 'coach', 'course:ru', 'cup', 'day', 'form', 'learn', 'path', 'school', 'seen', 'shop', 'stadium', 'story', 'wallet']);
+    expect(Object.keys(disk(mem, 'player.p1').sections).sort()).toEqual(['album', 'base', 'club', 'coach', 'course:ru', 'cup', 'day', 'form', 'learn', 'match', 'path', 'school', 'seen', 'shop', 'stadium', 'story', 'wallet']);
     for (const [k, v] of Object.entries(FOREIGN)) expect(mem.map.get(k)).toBe(v);
   });
 
@@ -230,6 +390,17 @@ describe('session: отказы записи, гонки и устройство
     expect(rev(mem, pid)).toBe(r1); // записано — снова «ничего нового»
   });
 
+  it('запись устройства мимо сеанса (звук) не ломает создание игрока', async () => {
+    // Ловит: запись устройства мимо сеанса (звук) → создание игрока падает в conflict и оставляет сироту.
+    const { mem, store, session } = await withClub();
+    createSoundPrefs(store).set({ on: false });
+    const made = await session.create({ name: 'Маша' });
+    expect(made.ok).toBe(true);
+    const files = [...mem.map.keys()].filter((k) => k.startsWith(`${P}player.`));
+    expect(files).toHaveLength(2);
+    expect(disk(mem, 'device').players).toHaveLength(2);
+  });
+
   it('К8: квота, затем пустой save({}) — тоже пишет отложенное', async () => {
     // Ловит: «ничего нового» при памяти впереди диска: экран зовёт save({}) на «сохранить ещё раз» и ничего не пишется.
     const { mem, session, pid } = await withClub();
@@ -325,76 +496,6 @@ describe('session: отказы записи, гонки и устройство
       expect(mem.snapshot()).toEqual(before);
       expect([...mem.map.keys()].some((k) => k.startsWith(`${P}player.`))).toBe(false);
     }
-  });
-});
-
-describe('session.transfer: один мост к хранилищу (063-Р5, Т11)', () => {
-  const MADE = '2026-11-18T10:00:00.000Z';
-
-  it('К11 сеанс не отдаёт Store наружу; запись файла на чистом устройстве перечитывает сеанс сама', async () => {
-    // Ловит: экран получает `store` в обход моста, или после «Вернуть клуб» сеанс остаётся пустым (Дом без игрока до перезагрузки).
-    const { session: source } = await withClub();
-    const out = source.transfer.exportText(MADE, 'https://example.org/keykick/next/');
-    if (!out.ok) throw new Error('export');
-    const { tab } = browser();
-    const { session } = tab();
-    await session.init();
-    expect('store' in session).toBe(false);
-    expect(session.device.value.kind).toBe('absent');
-    expect((await session.transfer.apply(session.transfer.plan(out.text), {})).ok).toBe(true);
-    expect(session.entryState()).toMatchObject({ device: 'ok', players: ['p1'], player: 'ok' });
-    expect(session.status.value).toBe('ok');
-  });
-
-  it('К11 отметка выгрузки обновляет устройство в сеансе: следующий create пишет по свежему rev, а не conflict', async () => {
-    // Ловит: markExported двигает rev устройства на диске, а сеанс держит старый — «новый игрок» после выгрузки падает в conflict.
-    const { session } = await withClub();
-    expect(session.transfer.markExported('2026-11-18')).toBe(true);
-    expect(await session.create({ name: 'Маша' })).toEqual({ ok: true, pid: 'p2' });
-  });
-
-  it('К11 отказ записи после первой записи своего игрока: сеанс всё равно перечитывается и видит диск', async () => {
-    // Ловит: apply записал игрока вкладки, упал на списке устройства, а сеанс показывает прежнего игрока (следующий save затрёт записанное).
-    const source = await withClub('Источник');
-    await source.session.create({ name: 'Маша' });
-    const out = source.session.transfer.exportText(MADE, 'https://example.org/keykick/next/');
-    if (!out.ok) throw new Error('export');
-    const local = await withClub('Местный');
-    const set = local.mem.setItem.bind(local.mem);
-    local.mem.setItem = (k, v) => {
-      if (k === `${P}device`) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
-      set(k, v);
-    };
-    const res = await local.session.transfer.apply(local.session.transfer.plan(out.text), { p1: 'file' });
-    expect(res).toMatchObject({ ok: false, why: 'quota', written: ['p1', 'p2'] });
-    const cur = local.session.player.value;
-    expect(cur.kind === 'ok' && (cur.env.sections.club!.data as { name: string }).name).toBe('Источник');
-  });
-
-  it('К11 чужие записи не стирают память своего игрока: квота у своего, apply дописал другого — сыгранное цело', async () => {
-    // Ловит: после apply сеанс перечитывает своего игрока с диска, хотя apply его не писал, — результат, что был только в памяти (квота), пропадает.
-    const source = await withClub('Другой');
-    const out = source.session.transfer.exportText(MADE, 'https://example.org/keykick/next/');
-    if (!out.ok) throw new Error('export');
-    const local = await withClub('Местный');
-    const set = local.mem.setItem.bind(local.mem);
-    let full = true;
-    local.mem.setItem = (k, v) => {
-      if (full && k.startsWith(`${P}player.`)) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
-      set(k, v);
-    };
-    const club = (local.session.player.value as { env: { sections: Record<string, { data: object }> } }).env.sections.club!.data;
-    expect(local.session.save({ club: { ...club, city: 'Тверь' } })).toMatchObject({ ok: false });
-    expect(local.session.status.value).toBe('quota');
-    // Файл другого игрока (p1 источника) получает свой pid: переименуем так, чтобы он не совпал со своим.
-    const text = out.text.replaceAll('"p1"', '"p9"');
-    full = false;
-    const res = await local.session.transfer.apply(local.session.transfer.plan(text), {});
-    expect(res).toMatchObject({ ok: true, added: 1, written: ['p9'] });
-    expect(local.session.device.value.kind === 'ok' && local.session.device.value.value.players.map((p) => p.pid)).toEqual(['p1', 'p9']);
-    const cur = local.session.player.value;
-    expect(cur.kind === 'ok' && (cur.env.sections.club!.data as { city: string }).city).toBe('Тверь');
-    expect(local.session.status.value).toBe('quota');
   });
 });
 

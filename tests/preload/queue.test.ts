@@ -3,7 +3,7 @@
  * Окружение очереди — подделка без DOM: простой запускается вручную, загрузка завершается по команде.
  */
 import { describe, expect, it } from 'vitest';
-import { MENU, neighbours, reach, screenOfRoute } from '../../src/app/preload/graph';
+import { EDGES, MENU, neighbours, reach, screenOfRoute } from '../../src/app/preload/graph';
 import { createPreloader, type PreloadEnv } from '../../src/app/preload/queue';
 import { isWeak } from '../../src/app/preload/browser';
 
@@ -35,11 +35,16 @@ describe('граф переходов', () => {
     expect(neighbours('home')).not.toContain('home');
   });
 
-  it('К23-Р248 Дом: Карта первой, матч сразу за ней, потом Лавка, Музей, Кубок; Школа и База — в конце', () => {
+  it('К23-Р248 Дом: Карта первой, матч сразу за ней, потом Лавка, Музей, Кубок, Раздевалка; Школа и База — следом, до меню шапки', () => {
+    // 071 Т6: ярлыки Школы и Базы ведут на их экраны — они среди своих переходов Дома (`EDGES.home`), а не «хвост» после меню.
     const r = reach('home');
-    expect(r.slice(0, 5)).toEqual(['map', 'match', 'shop', 'museum', 'cup']);
-    expect(r.slice(-2)).toEqual(['school', 'base']);
+    expect(r.slice(0, 8)).toEqual(['map', 'match', 'shop', 'museum', 'cup', 'locker', 'school', 'base']);
     expect(new Set(r).size).toBe(r.length);
+  });
+
+  it('071 Т6 Ловит: Школа и База не в соседях Дома — ярлыки ведут на экраны, а графика их не догружается', () => {
+    expect(neighbours('home')).toEqual(expect.arrayContaining(['school', 'base']));
+    expect(EDGES.home).toEqual(expect.arrayContaining(['school', 'base']));
   });
 
   it('К23-Р248 глубина 1: соседи соседей не берутся (с Дома нет игр Базы)', () => {

@@ -6,6 +6,8 @@ import type { RouteRecordRaw } from 'vue-router';
 import { ru } from '../../i18n/ru';
 
 const stub = () => import('../../screens/stubs/ScreenStub.vue');
+/** Ленивый загрузчик экрана матча: единая точка для роутера и фонового прогрева (Момент 20, 074 Т8). */
+export const loadMatchScreen = (): Promise<unknown> => import('../../screens/match/MatchScreen.vue');
 
 /** Пункты меню Двора и их заглушки: id совпадает с экраном модели навигации. */
 export const MENU_ROUTES = ['home', 'map', 'cup', 'path', 'club'] as const;
@@ -40,7 +42,8 @@ const WAVE4_SCREENS: Partial<Record<(typeof WAVE4_ROUTES)[number][0], () => Prom
 const title = (id: string): string => (id in ru.frame.menu ? ru.frame.menu[id as keyof typeof ru.frame.menu] : ru.shell.building);
 
 export const routes: RouteRecordRaw[] = [
-  { path: '/', redirect: '/home' },
+  // Титульная заставка входа v2 (072 Т36, Момент 12, П17): без обычной шапки (свой SoundButton в углу).
+  { path: '/', name: 'splash', meta: { bare: true }, component: () => import('../../screens/start/SplashScreen.vue') },
   // `title` получает только заглушка: у живых экранов проп уходил бы атрибутом на корень (всплывала подсказка «Клуб» над экраном)
   ...MENU_ROUTES.map((id) => {
     const screen = id === 'home' ? () => import('../../screens/home/HomeScreen.vue') : id === 'path' ? () => import('../../screens/path/PathScreen.vue') : id === 'map' ? () => import('../../screens/map/MapScreen.vue') : id === 'club' ? () => import('../../screens/club/ClubScreen.vue') : id === 'cup' ? () => import('../../screens/cup/CupScreen.vue') : null;
@@ -48,8 +51,9 @@ export const routes: RouteRecordRaw[] = [
   }),
   // Музей клуба (067 Т11): здание Дома — в шапке подсвечен пункт «Дом» (`meta.menu`); ярлык открывает его, когда замок снят
   { path: '/museum', name: 'museum', meta: { menu: 'home' }, component: () => import('../../screens/museum/MuseumScreen.vue') },
-  // Лавка (067 Т12): здание Дома — в шапке подсвечен «Дом»; пак после матча — сам рисует шапку «матч», как итог
+  // Лавка (067 Т12) и Награды Двора (073 Т5): здания Дома — в шапке подсвечен «Дом»; пак после матча — сам рисует шапку «матч», как итог
   { path: '/shop', name: 'shop', meta: { menu: 'home' }, component: () => import('../../screens/shop/ShopScreen.vue') },
+  { path: '/awards', name: 'awards', meta: { menu: 'home' }, component: () => import('../../screens/awards/AwardsScreen.vue') },
   { path: '/pack', name: 'pack', meta: { bare: true }, component: () => import('../../screens/album/PackScreen.vue') },
   // адреса волны 4 (067 К-А): заглушки, пока экраны не сделаны; каждая задача меняет только свою строку
   ...WAVE4_ROUTES.map(([name, path]) => {
@@ -59,22 +63,34 @@ export const routes: RouteRecordRaw[] = [
     const meta = path.startsWith('/school') || path.startsWith('/base') || name === 'locker' || name === 'coach' ? { menu: 'home' } : {};
     return screen ? { path, name, meta, component: screen } : { path, name, meta, component: stub, props: { title: ru.shell.building } };
   }),
-  // входы: оболочка без шапки и строки низа (`meta.bare`), экраны — Т6 и Т11
+  // входы: оболочка без строки низа и служебных окон (`meta.bare`); у первого запуска — особая шапка без переходов (067-Р288)
   ...ENTRY_ROUTES.map((id) => ({
     path: `/${id}`,
     name: id,
-    meta: { bare: true },
-    component: id === 'start' ? () => import('../../screens/start/StartScreen.vue') : id === 'parent' ? () => import('../../screens/parent/ParentScreen.vue') : stub,
-    props: { title: title(id) },
+    meta: id === 'start' ? { bare: true, firstRun: true } : { bare: true },
+    component:
+      id === 'start'
+        ? () => import('../../screens/start/StartScreen.vue')
+        : id === 'who'
+          ? () => import('../../screens/players/WhoScreen.vue')
+          : () => import('../../screens/parent/ParentScreen.vue'),
   })),
   // «Открой на компьютере» (059-В7, 063 Т12б): куда охрана ведёт телефон и планшет без клавиатуры; на компьютере адрес ведёт домой
   { path: '/phone', name: 'phone', meta: { bare: true }, component: () => import('../../screens/phone/PhoneScreen.vue') },
+  // Обязательный отдых на устройстве (071-Т65-Р5); перерыв матча — отдельное состояние внутри /match
+  { path: '/break', name: 'break', meta: { bare: true }, component: () => import('../../screens/break/BreakScreen.vue') },
   // матч (065 Т9): сам рисует шапку «матч»; итог (065 Т10а) забирает `takeFinished`
-  { path: '/match', name: 'match', meta: { bare: true }, component: () => import('../../screens/match/MatchScreen.vue') },
+  { path: '/match', name: 'match', meta: { bare: true }, component: loadMatchScreen },
   { path: '/result', name: 'result', meta: { bare: true }, component: () => import('../../screens/result/ResultScreen.vue') },
   // лист сверки частей ЭБ: только в разработке; в выпускную сборку ветка не попадает (страж С5)
   ...(import.meta.env.DEV ? [{ path: '/dev/kit', name: 'dev-kit', meta: { bare: true }, component: () => import('../../screens/dev/KitSheet.vue') }] : []),
-  // стенд кадров (065 К-Г): экран в состоянии фикстуры, сеанс в памяти; только в разработке
-  ...(import.meta.env.DEV ? [{ path: '/dev/frame/:id', name: 'dev-frame', meta: { bare: true }, component: () => import('../../screens/dev/FrameStand.vue') }] : []),
+  // стенд кадров (065 К-Г, 069): экран в состоянии фикстуры, сеанс в памяти; `#/f/<код доски или id>` — ссылка из карточки смотра;
+  // только под `__NEXT_TOOLS__` (разработка и канал /next/): в выпуске адрес уходит на /home, чанка стенда в сборке нет (ворота `tools/site-gate.mjs`)
+  ...(__NEXT_TOOLS__
+    ? [
+        { path: '/f/:code', name: 'frame', meta: { bare: true }, component: () => import('../../screens/frame/FrameStand.vue') },
+        { path: '/dev/frame/:id', name: 'dev-frame', meta: { bare: true }, component: () => import('../../screens/frame/FrameStand.vue') },
+      ]
+    : []),
   { path: '/:rest(.*)*', redirect: '/home' },
 ];

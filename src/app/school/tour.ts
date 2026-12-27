@@ -53,7 +53,7 @@ export function coachHint(run: TourRun): string | null {
 }
 
 export function openRun(tour: Tour): TourRun {
-  return { tour, stage: tour.trainer === null ? 'ask' : 'trainer', input: blankFor(tour.tasks[0]), hint: null, missed: null, view: null, fixIdx: null, last: null, journal: false };
+  return { tour, stage: tour.trainer === null ? 'ask' : 'trainer', input: blankFor(tour.tasks[tour.i]), hint: null, missed: null, view: null, fixIdx: null, last: null, journal: false };
 }
 
 /** Ввод ребёнка; вне `ask` и `fix` ничего не меняет. */

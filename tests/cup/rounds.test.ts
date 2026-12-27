@@ -6,6 +6,7 @@ import { anchorOf, cupRound, nextMatch, roundStates, cupStage } from '../../src/
 import { cupView } from '../../src/engine/cup/view';
 import { emptyCup, recordKo, recordTour } from '../../src/engine/cup/section';
 import { ctx, playGroup, playKo } from './model';
+import { motionRound, wonKoCount } from '../../src/app/cup/bracketView';
 import { cupHome } from '../../src/app/cup/input';
 
 describe('068-Т1-К1: раунды Кубка', () => {
@@ -14,15 +15,22 @@ describe('068-Т1-К1: раунды Кубка', () => {
     expect((['g1', 'g2', 'g3', 'r16', 'qf', 'sf', 'f'] as const).map(anchorOf)).toEqual([9, 14, 18, 21, 24, 28, 32]);
   });
 
-  it('К1 день 3: урок 9 пройден — день 1 «на 3-й день», день 2 «в следующий раз», с дня 3 — открыто (048-Р36)', () => {
-    // Ловит: матч Кубка открылся до 3-го игрового дня или «в следующий раз» перепутан с «на 3-й день».
+  it('К13 Момент 24: урок 9 пройден — 1-й матч группы открыт в любой игровой день (вкл. день 1 и 2), без замка dayN < 3', () => {
+    // Ловит: календарный замок dayN < 3 (отменённый 048-Р36) запирает Кубок после прохождения урока 9 в 1-й или 2-й день.
     const c = emptyCup();
+    expect(roundStates(c, ctx({ cur: 9, dayN: 1 }))[0]).toBe('before');
     expect(roundStates(c, ctx({ cur: 9, dayN: 5 }))[0]).toBe('before');
-    expect(roundStates(c, ctx({ cur: 10, dayN: 1 }))[0]).toBe('day3');
-    expect(roundStates(c, ctx({ cur: 10, dayN: 2 }))[0]).toBe('later');
+    expect(roundStates(c, ctx({ cur: 10, dayN: 1 }))[0]).toBe('open');
+    expect(roundStates(c, ctx({ cur: 10, dayN: 2 }))[0]).toBe('open');
     expect(roundStates(c, ctx({ cur: 10, dayN: 3 }))[0]).toBe('open');
-    expect(cupRound(c, ctx({ cur: 10, dayN: 2 }))).toBeNull();
+    expect(cupRound(c, ctx({ cur: 10, dayN: 1 }))).toBe(9);
+    expect(cupRound(c, ctx({ cur: 10, dayN: 2 }))).toBe(9);
     expect(cupRound(c, ctx({ cur: 10, dayN: 3 }))).toBe(9);
+    // М3: моушн Кубка при прохождении раунда в 1-й день работает без блокировки днём.
+    const cupBefore = playGroup(['W', 'W', 'W']);
+    const cupAfter = recordKo(cupBefore, 'r16', 2, 1, null, '2026-11-18');
+    expect(cupView(cupBefore, ctx({ cur: 22, dayN: 1 })).next.state).toBe('open');
+    expect(motionRound(wonKoCount(cupBefore), wonKoCount(cupAfter))).toBe('r16');
   });
 
   it('К1 поражение — тур снова: состояние replay, флажок прежний, тур не засчитан', () => {
@@ -62,10 +70,11 @@ describe('068-Т1-К1: раунды Кубка', () => {
 });
 
 describe('068-Т5: поставщик Кубка для Дома (cupHome)', () => {
-  it('К1 день 3: урок 9 пройден — до дня 3 «игры — в следующий раз», с дня 3 флажок 9 на главной кнопке', () => {
-    // Ловит: раунд на главной кнопке в день 2 или карточка «до урока 9» после урока 9.
+  it('К13 Момент 24: урок 9 пройден — флажок 9 на главной кнопке уже в 1-й и 2-й день, без карточки «в следующий раз»', () => {
+    // Ловит: раунд не появляется на главной кнопке в день 1/2 после урока 9 или осталась мёртвая карточка «в следующий раз».
     const c = emptyCup();
-    expect(cupHome(c, ctx({ cur: 10, dayN: 2 }))).toMatchObject({ round: null, end: false, card: { key: 'игры — в следующий раз' } });
+    expect(cupHome(c, ctx({ cur: 10, dayN: 1 }))).toEqual({ round: 9, end: false, silver: false, card: null });
+    expect(cupHome(c, ctx({ cur: 10, dayN: 2 }))).toEqual({ round: 9, end: false, silver: false, card: null });
     expect(cupHome(c, ctx({ cur: 10, dayN: 3 }))).toEqual({ round: 9, end: false, silver: false, card: null });
     expect(cupHome(c, ctx({ cur: 5, dayN: 3 })).card).toBeNull();
   });

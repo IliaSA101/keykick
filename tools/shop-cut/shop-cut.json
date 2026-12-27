@@ -1,6 +1,7 @@
 {
   "$comment": "Лавка (067 Т12): вырезки вещей для карточек — из кадров вещей Дома макета (docs/mockups/map-yard/img, e2b-item-* и kid-mid-22), рамка в px кадра 1920×1080 (из tools/mock-collection/e2k-shop.mjs CUT). Рамка расширяется до соотношения 1,9 вокруг центра и не выходит за кадр; карточка показывает вырезку по центру (object-fit: cover). «yard-whole» — весь двор целиком (кадр Дома среднего ребёнка на ур. 33) для левой колонки Э2К.04 «всё куплено» (макет: `.ce-cut.whole`). Результат — public/art/shop/<id>.webp, строит tools/shop-cut/shop_cut.py. Бутсы берутся из img/kit макета целиком. Id вещей — из yard.json, навсегда.",
   "aspect": 1.9,
+  "squareWidth": 520,
   "width": 520,
   "frame": [1920, 1080],
   "cut": {
@@ -14,6 +15,10 @@
     "garland": { "src": "e2b-item-гирлянда", "rect": [336, 140, 800, 280] },
     "goal-anim": { "src": "kid-mid-22", "rect": [632, 177, 962, 327] },
     "yard-whole": { "src": "kid-mid-33", "rect": [0, 0, 1920, 1080], "whole": true, "width": 760 }
+  },
+  "awards": {
+    "star-sector": { "src": "e2b-sector", "rect": [640, 440, 1240, 760] },
+    "full-stand": { "src": "kid-weak-33", "rect": [340, 135, 1260, 445], "quality": 82 }
   },
   "boots": { "boots-yard": "boots-white", "boots-box": "boots-green" }
 }

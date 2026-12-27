@@ -286,7 +286,16 @@
     true,
     false
    ],
-   "size": 5
+   "size": 5,
+   "taskId": "t-expr-field",
+   "mine": {
+    "kind": "expr",
+    "value": [
+     "4",
+     "3",
+     "20"
+    ]
+   }
   }
  }
 }

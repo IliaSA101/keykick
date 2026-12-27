@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { applyKeys, hardKeys, keyTile, type KeyTile } from '../../src/engine/coach/keys';
 import { coachDef, emptyCoach, type CoachKeys } from '../../src/engine/coach/section';
 import { emptyForm } from '../../src/engine/form/rank';
-import { clockText, endMinute, minuteOf, tileLine } from '../../src/app/coach/run';
+import { clockText, endMinute, lineCells, minuteOf, targetHint, tileLine } from '../../src/app/coach/run';
 import { minutePatch } from '../../src/engine/match';
-import { coachKeys, idleMinute, minuteResult, minuteStep, type MinuteState } from '../../src/engine/coach/minute';
+import { coachKeys, coachLesson, idleMinute, minuteResult, minuteStep, type MinuteState } from '../../src/engine/coach/minute';
 import { expectedHit } from '../../src/engine/typing/typing';
 import { courseLessons, dictionary, keymap } from '../course/yard';
 
@@ -128,15 +128,36 @@ describe('К3: hardKeys — худшая точность, не число ош�
 });
 
 describe('К9: keyTile — % буквы, ранг пальца (067 Т24)', () => {
-  it('К9: «ж»: % и «ещё N %» — окно буквы; ранг — палец rp; «ё» без пальца — finger: null, rank: 0', () => {
+  it('К9: «ж»: % и «ещё N %» — окно буквы; ранг — палец rp; «q» вне jcuken-win — finger: null, rank: 0', () => {
     // Ловит: % и «ещё N %» на плитке расходятся (одно считано по букве, другое — по пальцу не того окна).
     const form = { fingers: { rp: { w: win(80, 20), max: 1, cand: { rank: 0, n: 0 } } } };
-    const c: CoachKeys = { keys: { ж: win(45, 5), ё: win(10, 0) } };
+    const c: CoachKeys = { keys: { ж: win(45, 5), q: win(10, 0) } };
     const t = keyTile(c, form, 'Ж');
     expect(t).toEqual({ ch: 'ж', finger: 'rp', permille: 900, rank: 1, next: { rank: 2, need: 50 } });
-    expect(keyTile(c, form, 'ё')).toEqual({ ch: 'ё', finger: null, permille: 1000, rank: 0, next: null });
+    expect(keyTile(c, form, 'q')).toEqual({ ch: 'q', finger: null, permille: 1000, rank: 0, next: null });
     expect(keyTile(emptyCoach(), { fingers: { rp: { w: '', max: 4, cand: { rank: 0, n: 0 } } } }, 'э')).toMatchObject({ permille: null, rank: 4, next: null });
     expect(keyTile(emptyCoach(), emptyForm(), 'ж')).toMatchObject({ permille: null, rank: 0, next: { rank: 1, need: 900 } });
+  });
+
+  it('К9 (076-Р3): «ё» в jcuken-win штатно относится к левому мизинцу lp', () => {
+    // Ловит: «ё» снова потеряла палец и вернула finger: null вместо Backquote → lp.
+    const form = { fingers: { lp: { w: win(80, 20), max: 1, cand: { rank: 0, n: 0 } } } };
+    const c: CoachKeys = { keys: { ё: win(10, 0) } };
+    expect(keyTile(c, form, 'Ё')).toEqual({ ch: 'ё', finger: 'lp', permille: 1000, rank: 1, next: { rank: 2, need: 0 } });
+  });
+
+  it('К9 (076-Р3): keyTile с qwerty-win — «q» на lp, «;» на rp, «ж» без пальца', () => {
+    // Ловит: зашитую раскладку jcuken-win в keyTile (английские клавиши теряют палец и ранг).
+    const form = {
+      fingers: {
+        lp: { w: win(80, 20), max: 1, cand: { rank: 0, n: 0 } },
+        rp: { w: win(95, 5), max: 2, cand: { rank: 0, n: 0 } },
+      },
+    };
+    const c: CoachKeys = { keys: { q: win(45, 5), ';': win(19, 1), ж: win(10, 0) } };
+    expect(keyTile(c, form, 'Q', undefined, 'qwerty-win')).toEqual({ ch: 'q', finger: 'lp', permille: 900, rank: 1, next: { rank: 2, need: 50 } });
+    expect(keyTile(c, form, ';', undefined, 'qwerty-win')).toEqual({ ch: ';', finger: 'rp', permille: 950, rank: 2, next: { rank: 3, need: 20 } });
+    expect(keyTile(c, form, 'ж', undefined, 'qwerty-win')).toEqual({ ch: 'ж', finger: null, permille: 1000, rank: 0, next: null });
   });
 });
 
@@ -240,5 +261,33 @@ describe('К12: клавиши минуты — добор и подпись п�
     expect(tileLine(tile({ rank: 1, need: 7 }))).toBe('до «запас»: ещё 0,7 %');
     expect(tileLine(tile({ rank: 2, need: 40 }))).toBe('до «основа»: ещё 4 %');
     expect(tileLine(tile(null))).toBe('');
+  });
+
+  it('К26.5 3-шаговая «Минута тренера»: пары → сочетания → слова с 2 трудными (и запас на пары, если слов мало)', () => {
+    const rich = courseLessons.find((l) => l.n === 24)!;
+    expect(coachLesson(rich, 'фж', 0, dictionary).material).toBe('pairs');
+    expect(coachLesson(rich, 'фж', 1, dictionary).material).toBe('combos');
+    expect(coachLesson(rich, 'фж', 2, dictionary).material).toBe('words');
+    expect(coachLesson(rich, 'фж', 3, dictionary).material).toBe('pairs');
+    // На раннем уроке (2 клавиши «ао») настоящих слов мало — шаг 2 мягко остаётся на парах.
+    const early = courseLessons.find((l) => l.n === 1)!;
+    expect(coachLesson(early, 'ао', 2, dictionary).material).toBe('pairs');
+  });
+
+  it('К4 074 Т4 Момент 16 ч. 2–3: lineCells сохраняет пробелу cur/ok/miss, а targetHint даёт «Пробел — большой палец»', () => {
+    // Ловит: пробел теряет cur/ok/miss (остаётся только 'sp'), либо подпись пальца для пробела пустая.
+    const atSpace = lineCells('а о л', 1, []);
+    expect(atSpace[0]).toEqual({ ch: 'а', sp: false, cls: ['ok'] });
+    expect(atSpace[1]).toEqual({ ch: ' ', sp: true, cls: ['sp', 'cur'] });
+    expect(atSpace[3]).toEqual({ ch: ' ', sp: true, cls: ['sp', ''] });
+
+    const afterOkAndMiss = lineCells('а о л', 4, [3]);
+    expect(afterOkAndMiss[1]).toEqual({ ch: ' ', sp: true, cls: ['sp', 'ok'] });
+    expect(afterOkAndMiss[3]).toEqual({ ch: ' ', sp: true, cls: ['sp', 'miss'] });
+    expect(afterOkAndMiss[4]).toEqual({ ch: 'л', sp: false, cls: ['cur'] });
+
+    expect(targetHint(' ')).toEqual({ label: 'Пробел', finger: 'большой палец' });
+    expect(targetHint('а')).toEqual({ label: 'а', finger: 'левый указательный' });
+    expect(targetHint('')).toEqual({ label: '', finger: '' });
   });
 });

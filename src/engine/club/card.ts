@@ -14,6 +14,8 @@ export interface ClubCardInput {
   goals: number;
   solved: number;
   course: Pick<CourseProgress, 'lessons' | 'archive'>;
+  /** Средняя точность последних матчей (целые проценты 0…100); нет матчей — `null`. */
+  accuracy?: number | null;
   /** Трудные клавиши от поставщика: в сохранении ошибок по клавишам нет (067 Т11). */
   hardKeys: readonly string[];
 }
@@ -24,7 +26,9 @@ export interface ClubCard {
   tasks: number;
   /** Лучшая скорость, знаков в минуту, среди всех уроков; 0 — ещё не играл. */
   bestSpeed: number;
-  /** До трёх клавиш заглавными, без повторов. */
+  /** Средняя точность последних матчей, %; `null` — матчей ещё не было. */
+  accuracy: number | null;
+  /** До трёх клавиш строчными, без повторов. */
   hard: string[];
   /** Клавиши для подписи «подтянет «Минута тренера»» — первые две. */
   minute: string[];
@@ -37,11 +41,11 @@ export function bestSpeed(course: Pick<CourseProgress, 'lessons' | 'archive'>): 
   return best;
 }
 
-/** Не больше `HARD_SHOWN` разных непустых клавиш заглавными, порядок сохраняется. */
+/** Не больше `HARD_SHOWN` разных непустых клавиш строчными, порядок сохраняется. */
 export function hardKeysOf(keys: readonly string[]): string[] {
   const out: string[] = [];
   for (const k of keys) {
-    const key = k.trim().toUpperCase();
+    const key = k.trim().toLowerCase();
     if (key !== '' && !out.includes(key)) out.push(key);
   }
   return out.slice(0, HARD_SHOWN);
@@ -49,7 +53,7 @@ export function hardKeysOf(keys: readonly string[]): string[] {
 
 export function clubCard(i: ClubCardInput): ClubCard {
   const hard = hardKeysOf(i.hardKeys);
-  return { matches: i.played, goals: i.goals, tasks: i.solved, bestSpeed: bestSpeed(i.course), hard, minute: hard.slice(0, HARD_MINUTE) };
+  return { matches: i.played, goals: i.goals, tasks: i.solved, bestSpeed: bestSpeed(i.course), accuracy: i.accuracy ?? null, hard, minute: hard.slice(0, HARD_MINUTE) };
 }
 
 /** Строка «На спине»: «САША · 7»; чего нет в клубе — части в строке нет; обоих нет — пустая строка. */

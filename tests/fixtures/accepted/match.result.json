@@ -207,5 +207,16 @@
   },
   "lessonNo": 17,
   "street": "Водопроводной"
+ },
+ "match": {
+  "seed": 260717,
+  "lesson": 3,
+  "started": true,
+  "spec": {
+   "outcomes": "kkggcgss"
+  },
+  "show": {
+   "street": "Водопроводной"
+  }
  }
 }

@@ -3,12 +3,21 @@
  * кассу (`engine/rewards/cash.ts`, страж С1). Монет — 0 (ТЗ-6.6). Повторный вызов с тем же туром — сохранение не меняется
  * (тот же `sid` — запись не дописывается, решённые задачи «Знатока» второй раз не дают).
  */
+import baseCfg from '../../content/base.json';
 import { credit, isPaid, type Purse } from '../rewards/cash';
 import { bumpLevel } from './level';
-import { EMBLEM_FULL, addPart, emblemN, medalOf, type Medal } from './medal';
+import { EMBLEM_FULL, addPart, emblemN, medalOf, partOf, type Medal } from './medal';
 import { REPEAT_KIND, lastNumbered } from './order';
 import { MISS_MAX, SOLVED_MAX, TOURS_MAX, type School, type Tour as TourEntry } from './section';
 import { isFinished, type Tour } from './tour';
+
+/** Карта «номер тура → id тактики мини-футбола» из единого источника `content/base.json` (туры 4, 8, 12, 16). */
+const TACTIC_BY_TOUR: ReadonlyMap<number, string> = new Map(
+  Object.entries(baseCfg.mini.tactics).map(([id, def]) => [def.tour, id]),
+);
+
+/** Id тактики мини-футбола, привязанной к номеру тура `n` (4, 8, 12, 16), иначе `null`. */
+export const tacticForTour = (n: number): string | null => TACTIC_BY_TOUR.get(n) ?? null;
 
 export interface FinishCtx {
   /** Игровой день `ГГГГ-ММ-ДД`. */
@@ -24,6 +33,10 @@ export interface TourView {
   missed: number[];
   /** Вид, чья часть эмблемы добавлена этим туром, иначе null. */
   newPart: string | null;
+  /** Доля эмблемы этого вида уже была открыта ранее (2-й тур пары вида с медалью, Момент 28). */
+  partAlready: boolean;
+  /** Id тактики мини-футбола, открытой впервые этим туром (туры 4, 8, 12, 16 с медалью, Момент 27), иначе null. */
+  newTactic: string | null;
   emblemN: number;
   /** Эмблема стала целой именно сейчас — праздник. */
   emblemDone: boolean;
@@ -77,7 +90,12 @@ export function finishTour(save: Purse, tour: Tour, ctx: FinishCtx): { save: Pur
     const entry: TourEntry = miss.length > 0 ? { ...base, miss } : base;
     tours = old !== undefined ? before.map((t, i) => (i === at ? entry : t)) : twice ? [...before] : [...before, entry].slice(-TOURS_MAX);
   }
+  const hadTacticMedal = before.some((t) => t.n === tour.n && t.kind !== REPEAT_KIND && t.medal >= 1);
+  const tacticId = tour.repeat ? null : tacticForTour(tour.n);
+  const newTactic = tacticId !== null && medal >= 1 && !hadTacticMedal ? tacticId : null;
   const part = tour.repeat ? { mask: school.emblem, added: false } : addPart(school.emblem, tour.kind, medal);
+  const partIdx = partOf(tour.kind);
+  const partAlready = !tour.repeat && medal >= 1 && !part.added && partIdx >= 0 && (school.emblem & (1 << partIdx)) !== 0;
   const steps = merged || tour.retake ? {} : bumpLevel(school, tour.line, medal);
   school = { ...school, tours, emblem: part.mask, ...steps };
   const n = emblemN(part.mask);
@@ -87,6 +105,8 @@ export function finishTour(save: Purse, tour: Tour, ctx: FinishCtx): { save: Pur
     first,
     missed: tour.firsts.flatMap((ok, i) => (ok ? [] : [i])),
     newPart: part.added ? tour.kind : null,
+    partAlready,
+    newTactic,
     emblemN: n,
     emblemDone: part.added && n === EMBLEM_FULL,
     knower: paid.gain,

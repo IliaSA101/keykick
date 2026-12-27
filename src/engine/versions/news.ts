@@ -53,6 +53,25 @@ export function pendingNews(news: readonly NewsEntry[], seen: string, current: s
 /** Список для родителя: все записи от `NEWS_FROM`, новые сверху. */
 export const parentNews = (news: readonly NewsEntry[], current: string): NewsEntry[] => shown(news, current);
 
+/**
+ * Карточки «Что нового» для ручного открытия (заставка `#/` и меню игрока, 072 Т36, Э9.03):
+ * детские строки самой свежей версии от `NEWS_FROM` до `current`, у которой есть `kid`-пункты.
+ * Автопоказ (`pendingNews`) от этого не зависит и по-прежнему соблюдает `010-Р4`.
+ */
+export function latestKidNews(news: readonly NewsEntry[], current: string): string[] {
+  const entry = shown(news, current).find((n) => n.kid.length > 0);
+  return entry ? entry.kid.slice(0, NEWS_KID_MAX) : [];
+}
+
+/** Разделяет строку «Заголовок: описание» на жирную часть и хвост (для верстки Э9.03); без двоеточия — вся строка целиком. */
+export function splitNewsLine(line: string): { head: string; body: string } {
+  const idx = line.indexOf(': ');
+  return idx < 0 ? { head: '', body: line } : { head: line.slice(0, idx + 1), body: line.slice(idx + 2) };
+}
+
+/** Короткий номер версии для шапки и чипа: `2.0.0` → `2.0`. */
+export const shortVersionOf = (version: string): string => version.split('.').slice(0, 2).join('.');
+
 /** Игрок увидел всё до `current`: отметка растёт, назад не идёт (старая версия игры не стирает чужой прогресс). */
 export function markNewsSeen(seen: Seen, current: string): Seen {
   return isVersion(seen.news) && compareVersions(seen.news, current) >= 0 ? seen : { ...seen, news: current };

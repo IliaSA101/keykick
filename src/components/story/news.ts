@@ -6,7 +6,28 @@ import { enterAllowed, ENTER_DELAY } from '../panel/focusCycle';
 import { storyArtUrl, type StoryArtKey } from '../../app/art/storyArt';
 import type { PaperView } from '../../app/story/paperView';
 import { fill } from '../../app/home/texts';
+import { PAPER_MARK_HOME_CUR } from '../../engine/home/rules';
 import { ru } from '../../i18n/ru';
+
+/** Контекст подложки чтения газеты (075-Р6, Момент 9): во Дворе до ур. 31 (`yard`), в Музее (`museum`) или на построенной Стенгазете с ур. 31 (`stand`). */
+export type NewsContext = 'yard' | 'museum' | 'stand';
+
+/** Контекст чтения свежего выпуска во Дворе (Дом и итог дня): до постройки Стенгазееты (ур. < 31) — поверх двора, с ур. 31 — деревянный стенд. */
+export const homeNewsContext = (cur: number): 'yard' | 'stand' => (cur < PAPER_MARK_HOME_CUR ? 'yard' : 'stand');
+
+/** Контекст чтения по месту открытия (`back`) и текущему уроку Двора (`cur`). */
+export const newsContextOf = (back: 'home' | 'museum', cur: number): NewsContext => (back === 'museum' ? 'museum' : homeNewsContext(cur));
+
+/** Ключ картинки подложки `.nw-stand`: деревянный щит `stand-v3` на Стенгазете, светлый планшет в Музее или `null` над размытым Двором. */
+export const newsStandArt = (context: NewsContext): StoryArtKey | null =>
+  context === 'stand' ? 'storyPaperStandV31920' : context === 'museum' ? 'storyPaperMuseum1920' : null;
+
+/** Уличные канцелярские кнопки `nw-pin` показываются только на построенной Стенгазете (`stand`), когда угол не занят розеткой чемпиона. */
+export const newsPinsShown = (context: NewsContext, deco?: PaperView['deco']): boolean => context === 'stand' && deco !== 'champ';
+
+/** Нужен ли размытый снимок Двора `yardBg` под газетой на стенде кадров: только в контексте `yard` поверх экрана итога (`route === 'result'` или `foot === 'home'`). */
+export const standNewsUsesYardBg = (context: NewsContext, route?: string, foot?: string): boolean =>
+  context === 'yard' && (route === 'result' || foot === 'home');
 
 /** Имя клуба длиннее этого — шапка в две строки: «Газета клуба» мелко над именем, заголовок без имени (макет Э6.01). */
 export const LONG_CLUB = 20;

@@ -1,8 +1,7 @@
 /**
  * Куда можно попасть с экрана (067 Т23, журнал 19.11 «вес и качество графики»): граф переходов для фоновой догрузки графики.
  * Данные, а не разбор кода: `EDGES` — переходы, которые экран делает сам (кнопки, ярлыки, Esc), в порядке важности;
- * меню шапки (Дом, Карта, Кубок, Путь, Клуб) есть на всех экранах с шапкой и добавляется функцией; `TAIL` — переходы, которые
- * идут после меню (ярлыки-заглушки). Глубина — один переход (067-Р248). Сверка с кодом — 067-Р243.
+ * меню шапки (Дом, Карта, Кубок, Путь, Клуб) есть на всех экранах с шапкой и добавляется функцией после своих. Глубина — один переход (067-Р248). Сверка с кодом — 067-Р243.
  * Чистая функция без Vue и DOM: `reach` — соседи, `screenOfRoute` — экран по имени маршрута.
  */
 export type PreloadScreen =
@@ -16,10 +15,10 @@ const NO_MENU: ReadonlySet<PreloadScreen> = new Set(['match', 'result', 'pack', 
 
 /**
  * Свои переходы экрана, важные первыми. Дом: Карта, матч сразу за ней (кнопка «Играть» ведёт через `useGoMatch`), затем Лавка,
- * Музей и Кубок, Раздевалка; Школа и База — в `TAIL`, пока ярлыки Дома ведут на заглушку (067-Р248).
+ * Музей и Кубок, Раздевалка, Школа и База — ярлыки зданий ведут на их экраны (071 Т6, Г.35).
  */
 export const EDGES: Record<PreloadScreen, readonly PreloadScreen[]> = {
-  home: ['map', 'match', 'shop', 'museum', 'cup', 'locker'],
+  home: ['map', 'match', 'shop', 'museum', 'cup', 'locker', 'school', 'base'],
   map: ['match'],
   cup: [],
   path: [],
@@ -42,13 +41,10 @@ export const EDGES: Record<PreloadScreen, readonly PreloadScreen[]> = {
   who: ['home'],
 };
 
-/** Переходы после меню шапки: ярлыки Дома на Школу и Базу (пока заглушки). */
-const TAIL: Partial<Record<PreloadScreen, readonly PreloadScreen[]>> = { home: ['school', 'base'] };
-
 /** Прямые переходы экрана: свои, затем меню (если шапка есть); себя не возвращает, повторов нет. */
 export function neighbours(screen: PreloadScreen): PreloadScreen[] {
   const out: PreloadScreen[] = [];
-  for (const s of [...EDGES[screen], ...(NO_MENU.has(screen) ? [] : MENU), ...(TAIL[screen] ?? [])]) if (s !== screen && !out.includes(s)) out.push(s);
+  for (const s of [...EDGES[screen], ...(NO_MENU.has(screen) ? [] : MENU)]) if (s !== screen && !out.includes(s)) out.push(s);
   return out;
 }
 

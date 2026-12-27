@@ -15,6 +15,12 @@ export interface MatchRules {
   concedeMin: number;
   /** Сколько мс перерыв точно длится: «Второй тайм» (`half2`) раньше — без действия (защита от Enter из печати, 060-Р21). */
   breakMs: number;
+  /** Снимок потолка ошибок на ★★★ (Методика v2.5, 074-Р1): число или `null` в мягком режиме (там порог `threeStarPermille`). */
+  maxErrors?: number | null;
+  /** Снимок порога точности для ★★ в тысячных (970 в classic/strict/custom, 0 в soft). */
+  twoStarPermille?: number;
+  /** Снимок порога точности для ★★★ в тысячных (975 в soft). */
+  threeStarPermille?: number;
 }
 
 /** Исход атаки тайма или доп. времени. */
@@ -124,10 +130,15 @@ export interface TickEvent {
   t: number;
 }
 
-/** Enter «Второй тайм» в перерыве; раньше `breakMs` после свистка — без действия (065-Р4). */
+export type HalfTwoSource = 'keyboard' | 'pointer';
+
+/** «Второй тайм» в перерыве: задержка `breakMs` защищает только клавиатуру; старые события без источника — Enter (065-Р4, 4.14). */
 export interface HalfTwoEvent {
   type: 'half2';
   t: number;
+  source?: HalfTwoSource;
+  /** Автоповтор удержанного Enter не считается новым действием. */
+  repeat?: boolean;
 }
 
 /** Ответ на пенальти; вне фазы `penalty` не действует. */
@@ -153,6 +164,9 @@ export interface RunningMatch {
   rules: Readonly<MatchRules>;
   keymap: Keymap;
   layout: Layout;
+  /** Урок и словарь старта — для чистой пересборки 2-го тайма на перерыве (`HalfTwoEvent`, 073 Т1). */
+  lesson: CourseLesson;
+  dict: Dictionary;
   /** План урока от `planLesson`: разминка, тайм 1, тайм 2, доп. атака — по порядку. */
   plan: readonly Attack[];
   /** Индекс текущей (в перерыве — следующей) атаки в плане. */

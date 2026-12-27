@@ -3,7 +3,8 @@
  * Чистые функции от фактов свистка (`finishCup`): окно называет только то, что выдано сейчас (факты `kit`, `patch`, `boots`, `stage`, `pack`).
  * Серебро и повтор после золота титула не дают (К3, К4): фактов `title` у них нет. Показ — `components/cup/CupTitle.vue`.
  */
-import type { Team } from '../../engine/cup';
+import { nameClash, type Team } from '../../engine/cup';
+import { teamLabel } from './groupView';
 import { fill } from '../home/texts';
 import { ru } from '../../i18n/ru';
 import type { CupFinished } from './run';
@@ -28,8 +29,8 @@ export interface CupTitle {
 /** Подпись формы-награды по id: титульные формы называются в ленте своими словами (кадр Э5.39), а не именем из `prizes.json`. */
 const KIT_LABEL: Readonly<Record<string, string>> = { 'p-ystars': t.stars, 'p-champ': t.champ };
 
-/** Окно титула по свистку; титула нет (проигрыш, серебро, повтор, матч группы) — `null`. `team` — соперник финала. */
-export function cupTitle(fin: Pick<CupFinished, 'view' | 'facts'>, team: Team | undefined): CupTitle | null {
+/** Окно титула по свистку; титула нет (проигрыш, серебро, повтор, матч группы) — `null`. `team` — соперник финала, `club` — имя клуба ребёнка (разбор совпадений имён). */
+export function cupTitle(fin: Pick<CupFinished, 'view' | 'facts'>, team: Team | undefined, club = ''): CupTitle | null {
   if (!fin.facts.some((f) => f.fact === 'title')) return null;
   const v = fin.view;
   // порядок ленты — как в кадре Э5.39: кубок, нашивка, формы, бутсы, ступень, пак
@@ -40,8 +41,10 @@ export function cupTitle(fin: Pick<CupFinished, 'view' | 'facts'>, team: Team | 
   if (has('boots')) tiles.push({ kind: 'boots', label: t.boots, kitId: null });
   if (has('stage')) tiles.push({ kind: 'step', label: t.step, kitId: null });
   if (v.pack) tiles.push({ kind: 'pack', label: ru.cup.awards.pack, kitId: null });
-  const rival = team === undefined ? '' : (ru.cup.instr[team.id] ?? team.name);
-  return { head: t.head, sub: fill(t.sub, { a: v.total.me, b: v.total.opp, name: rival }), tiles, museum: t.museum, next: t.next };
+  const rival = team === undefined ? '' : ru.cup.instr[team.id] || teamLabel(team, club);
+  const score = { a: v.total.me, b: v.total.opp };
+  const sub = team !== undefined && nameClash(team, club) ? fill(t.subYard, { ...score, street: team.street }) : fill(t.sub, { ...score, name: rival });
+  return { head: t.head, sub, tiles, museum: t.museum, next: t.next };
 }
 
 /** С чего начинается титул: ролик (по запросу, грузится только сейчас) или сразу окно — «меньше движения» и кадр стенда ролика не включают (ТЗ-9.7). */

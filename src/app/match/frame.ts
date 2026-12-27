@@ -6,8 +6,9 @@
 import { expectedHit } from '../../engine/typing/typing';
 import type { Shown } from './effects';
 import type { AfterGame } from '../break/cards';
-import { feed, startRun, type Run } from './run';
+import { feed, startRun, sync, ui, type Run } from './run';
 import type { RunningMatch, StartEvent } from '../../engine/match';
+import type { AnswerInput } from '../../engine/school/answers';
 
 /** Куда доиграть. `outcomes` — по символу на атаку плана: `k` — разминка, `g` — гол, `s` — вратарь отбил, `c` — гол соперника. */
 export interface FrameSpec {
@@ -33,6 +34,10 @@ export interface FrameSpec {
   toLead?: boolean;
   /** Основное время вничью 1:1 и стоять на атаке 2-го тайма после стольких сыгранных атак этого тайма (Э5.36, финал); `outcomes` игнорируется. */
   toHalf2?: number;
+  /** Окно, открытое на кадре после доигрывания; выход и справка стоят поверх паузы, как в игре. */
+  overlay?: 'pause' | 'quit' | 'help';
+  /** Начальный шаг справки кадра, с нуля (Э1.14 — шаг 2 из 5, значит 1); в игре без кадра всегда 0. */
+  helpStep?: 0 | 1 | 2 | 3 | 4;
 }
 
 /** Матч Кубка в кадре стенда (068 Т6): раунд; урок — по якорю раунда (`cupLesson`), соперник — команда раунда. */
@@ -59,8 +64,9 @@ export interface FrameShow {
   thumb?: 'left' | 'right';
   /** Название улицы соперника: «Двор на <улица>» (родительный падеж, как в `ru.home.rival`). */
   street?: string;
-  /** Лист пенальти (065 Т10б): задача — id из `tasks.json` или своя целиком (длинная, Э1.20); `scrollEnd` — лист прокручен до конца; `verdict` — лист после ответа. */
+  /** Лист пенальти (065 Т10б): задача — id из `tasks.json` или своя целиком (длинная, Э1.20); `input` — уже сделанный ввод (Э1.21); `scrollEnd` — лист прокручен до конца; `verdict` — лист после ответа. */
   task?: string | Record<string, unknown>;
+  input?: AnswerInput;
   scrollEnd?: boolean;
   verdict?: 'goal' | 'miss';
 }
@@ -121,13 +127,16 @@ function wrong(run: Run, t: number): Run {
   return r;
 }
 
-/** Атака до конца: верно, а ошибки — в начале строки (`errors` неверных нажатий до первого верного). */
+/** Атака до конца: верно, а `errors` промахов разнесены по разным позициям (1 позиция = макс. 1 шарик атаки, 073 Т1). */
 function playAttack(run: Run, errors: number, t0: number): { run: Run; t: number } {
   let r = run;
   let t = t0;
   const at = running(r).at;
   const phase = running(r).phase;
-  for (let i = 0; i < errors; i++) r = wrong(r, (t += STEP));
+  for (let i = 0; i < errors; i++) {
+    r = wrong(r, (t += STEP));
+    if (i + 1 < errors) r = right(r, (t += STEP));
+  }
   for (let guard = 0; guard < 5000; guard++) {
     const s = running(r);
     if (s.phase !== phase || s.at !== at) break;
@@ -163,6 +172,15 @@ const reach = (s: RunningMatch): boolean => {
 };
 const onSpace = (s: RunningMatch): boolean => (s.typing === null ? false : s.typing.text[s.typing.pos] === ' ');
 
+/** Открыть окно кадра тем же переходом, что игра: выход и справка помнят паузу нижним слоем, часы остановлены. */
+function openOverlay(run: Run, overlay: FrameSpec['overlay'], t: number): Run {
+  if (overlay === undefined) return run;
+  const before = run;
+  let out = ui(run, 'pause');
+  if (overlay !== 'pause') out = ui(out, overlay);
+  return sync(before, out, t);
+}
+
 /** Доиграть матч `start` до места `spec` верной печатью; несовместимое с планом урока — ошибка (кадр не соберётся тихо неверным). */
 export function frameRun(start: StartEvent, spec: FrameSpec): Run {
   const { concedeMin } = running(startRun(start).run).rules;
@@ -195,7 +213,7 @@ export function frameRun(start: StartEvent, spec: FrameSpec): Run {
       r = next.run;
       t = next.t;
     }
-    return r;
+    return openOverlay(r, spec.overlay, t);
   }
   if (spec.penalty !== undefined) {
     if (running(r).phase !== 'penalty') throw new Error('frameRun: no penalty after the last outcome');
@@ -216,5 +234,5 @@ export function frameRun(start: StartEvent, spec: FrameSpec): Run {
   }
   const end = running(r);
   if (spec.until !== undefined && !(spec.until === 'reach' ? reach(end) : onSpace(end))) throw new Error(`frameRun: no '${spec.until}' target in the attack`);
-  return r;
+  return openOverlay(r, spec.overlay, t);
 }

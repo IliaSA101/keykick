@@ -4,6 +4,7 @@
  * Номер урока — по порядку пакета: id устойчивы, номера нет (059-Р5); `current` вне порядка — первый непройденный (063 §2).
  */
 import cfg from '../../content/yard.json';
+import type { Pack } from '../../content/schema/pack';
 import type { HomeExtras, HomeInput } from '../../engine/home';
 import { emptyCup, type Cup } from '../../engine/cup';
 import { emptyStory, storyExtras, type Story } from '../../engine/story';
@@ -14,6 +15,8 @@ import type { Day } from '../../engine/day/section';
 import type { Stadium } from '../../engine/home/section';
 import type { Wallet } from '../../engine/rewards/section';
 import type { Shop } from '../../engine/shop/section';
+import { wornBootsOf } from '../../engine/album/locker';
+import type { Album } from '../../engine/album/section';
 
 export interface HomeSections {
   course: CourseProgress;
@@ -22,6 +25,8 @@ export interface HomeSections {
   stadium: Stadium;
   /** Купленное в Лавке (067 Т12); нет раздела — ничего не куплено. */
   shop?: Shop;
+  /** Надетая пара бутс (071 Т8); нет раздела — не выбрана. */
+  album?: Album;
   /** Кубок Двора (068 Т5) и сюжет (выпуски газеты для замка Музея и метки «свежая»); нет раздела — пустой. */
   cup?: Cup;
   story?: Story;
@@ -33,6 +38,11 @@ export interface HomeSections {
 export interface PackFacts {
   order: readonly string[];
   friendly: ReadonlySet<string>;
+}
+
+/** Факты пакета Двора для входа Дома: порядок уроков и товарищеские — одна сборка для экранов и для замка по адресу. */
+export function factsOf(pack: Pick<Pack, 'lessons'>): PackFacts {
+  return { order: pack.lessons.order, friendly: new Set(Object.entries(pack.lessons.lessons).filter(([, l]) => l.friendly === true).map(([id]) => id)) };
 }
 
 const DAY_MS = 86_400_000;
@@ -66,16 +76,24 @@ export function homeInputOf(s: HomeSections, facts: PackFacts, extras: HomeExtra
   const day = gameDay(s.day, today);
   const pause5 = pausedLong(s.day, today);
   const cupIn = cupHome(s.cup ?? emptyCup(), { cur, day: today, dayN: day, pause5, seed: s.seed ?? 0 });
+  const pendingPacks = Math.max(0, (s.album?.packs ?? 0) - (s.album?.shown ?? 0));
+  const mergedExtras: HomeExtras = { ...storyExtras(s.story ?? emptyStory()), ...(cupIn.card === null ? {} : { cup: cupIn.card }), silver: cupIn.silver, ...extras };
+  if (pendingPacks > 0) {
+    mergedExtras.events = { ...mergedExtras.events, locker: mergedExtras.events?.locker ?? { key: 'pendingPack', params: { n: pendingPacks } } };
+    if (!mergedExtras.fresh?.includes('locker')) mergedExtras.fresh = [...(mergedExtras.fresh ?? []), 'locker'];
+  }
   return {
     cur,
     day,
     matchesToday: s.day.today === today ? s.day.todayN : 0,
     played: s.day.played,
+    cupPlayed: (s.cup ?? emptyCup()).first !== null,
     stars,
     best: curId === undefined ? 0 : (s.course.lessons[curId]?.best ?? 0),
     coins: s.wallet.coins,
     fans: s.stadium.fans,
     bought: s.shop?.bought ?? [],
+    boots: wornBootsOf(s.shop, s.album, s.cup),
     friendly: curId !== undefined && facts.friendly.has(curId),
     round: cupIn.round,
     end: cupIn.end,
@@ -83,6 +101,6 @@ export function homeInputOf(s: HomeSections, facts: PackFacts, extras: HomeExtra
     region: false,
     festive: titleFestive(s.cup ?? emptyCup(), today),
     pause5,
-    extras: { ...storyExtras(s.story ?? emptyStory()), ...(cupIn.card === null ? {} : { cup: cupIn.card }), silver: cupIn.silver, ...extras },
+    extras: mergedExtras,
   };
 }

@@ -5,6 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { hasV1Keys } from '../../src/app/players/v1';
 import { createKeyValue } from '../../src/app/save/storage';
 import { enter, type EntryInput } from '../../src/engine/players/entry';
+import { createPlayer } from '../../src/engine/save/envelope';
+import { SECTIONS } from '../../src/app/save/sections';
+import { buildPlayerCards, lessonNumberOf, pluralRu, safeBackPath } from '../../src/app/players/cards';
+import { buildSplashCards, pickSplashPlayer } from '../../src/screens/start/splashModel';
+import { resolveStartMode } from '../../src/engine/club/start';
+import { ru } from '../../src/i18n/ru';
 import { MemStorage } from '../fixtures/storageKit';
 
 const base = (over: Partial<EntryInput> = {}): EntryInput => ({
@@ -70,10 +76,63 @@ describe('охрана входа (К9)', () => {
     expect(enter(base({ pack: 'offline', device: 'absent', players: [], tabPid: undefined, player: 'none', route: '#/start' }))).toEqual({ kind: 'stay' });
   });
 
-  it('К9: пустой адрес при готовом игроке ведёт в Дом', () => {
-    // Ловит: вход по голому адресу сайта оставляет пустую страницу.
-    expect(enter(base({ route: '' }))).toEqual({ kind: 'go', to: '#/home' });
-    expect(enter(base({ route: '#/' }))).toEqual({ kind: 'go', to: '#/home' });
+  it('К13 (072 Т36): пустой адрес и #/ остаются на живой заставке П17 и для игрока, и для чистого устройства; сбой и телефон — выше', () => {
+    // Ловит: заставка #/ перенаправляется на /home или /start, мешая Э9.01/Э9.02 и клику по логотипу.
+    expect(enter(base({ route: '' }))).toEqual({ kind: 'stay' });
+    expect(enter(base({ route: '#/' }))).toEqual({ kind: 'stay' });
+    expect(enter(base({ device: 'absent', players: [], tabPid: undefined, player: 'none', route: '#/' }))).toEqual({ kind: 'stay' });
+    expect(enter(base({ device: 'broken', players: [], tabPid: undefined, player: 'none', route: '#/' }))).toEqual({ kind: 'help', why: 'device-broken' });
+    expect(enter(base({ phone: true, route: '#/' }))).toEqual({ kind: 'go', to: '#/phone' });
+    expect(enter(base({ crash: true, route: '#/' }))).toEqual({ kind: 'crash' });
+  });
+});
+
+describe('живая заставка входа П17 (072 Т36)', () => {
+  it('К13 072 Т36: карточка заставки выбирает lastPid с надетой формой и звёздами; без игроков — null (Э9.02)', () => {
+    // Ловит: на Э9.01 показан не последний игрок, потерян wornLook/звёзды или чистое устройство Э9.02 падает на пустом списке.
+    const p1 = createPlayer({ pid: 'p1', name: 'Саша' }, SECTIONS);
+    const p2 = createPlayer({ pid: 'p2', name: 'Миша' }, SECTIONS);
+    const p2Course = { ...(p2.sections['course:ru']!.data as { lessons: Record<string, { stars: number }> }), lessons: { 'ru.yard.ao': { stars: 3 }, 'ru.yard.vl': { stars: 2 } } };
+    p2.sections['course:ru'] = { ...p2.sections['course:ru']!, data: p2Course };
+    const dev = { kind: 'keykick-device' as const, fmt: 1, rev: 3, players: [{ pid: 'p1', order: 0 }, { pid: 'p2', order: 1 }], uiLang: 'ru', sound: {}, parent: { gate: 'none' }, lastPid: 'p2' };
+
+    const cards = buildSplashCards(dev, [p2, p1]);
+    expect(cards.map((c) => c.pid)).toEqual(['p1', 'p2']);
+    const active = pickSplashPlayer(dev, cards);
+    expect(active?.pid).toBe('p2');
+    expect(active?.stars).toBe(5);
+    expect(active?.look.kit).toBeDefined();
+    expect(pickSplashPlayer(dev, cards, 'p1')?.pid).toBe('p1');
+    expect(pickSplashPlayer({ ...dev, lastPid: 'missing' }, cards)?.pid).toBe('p1');
+    expect(pickSplashPlayer(null, [])).toBeNull();
+  });
+
+  it('К13 072 Т52: карточки П16 #/who отдают спину формы, лицо тренера, номер урока, безопасный возврат и склонение мест', () => {
+    // Ловит: на П16 пропадают имя/номер на спине, аватар тренера или номер урока; safeBackPath уводит на #/parent или внешнюю ссылку; неверное склонение мест.
+    const p1 = createPlayer({ pid: 'p1', name: 'Саша' }, SECTIONS);
+    const club = p1.sections.club!.data as Record<string, unknown>;
+    p1.sections.club = { ...p1.sections.club!, data: { ...club, name: 'Фрегат', backName: 'Саша', backNumber: 10, coach: 'veteran' } };
+    const course = p1.sections['course:ru']!.data as { current: string; lessons: Record<string, { stars: number }> };
+    p1.sections['course:ru'] = { ...p1.sections['course:ru']!, data: { ...course, current: 'ru.yard.l3', lessons: { 'ru.yard.ao': { stars: 3 }, 'ru.yard.vl': { stars: 2 } } } };
+
+    const cards = buildPlayerCards(null, [p1], ['ru.yard.ao', 'ru.yard.vl', 'ru.yard.l3']);
+    expect(cards[0]?.back).toEqual({ name: 'Саша', number: 10 });
+    expect(cards[0]?.coachAvatar).toBe('coachFaceVeteran');
+    expect(cards[0]?.lessonNo).toBe(3);
+    expect(lessonNumberOf({ lessons: { a: { stars: 3 }, b: { stars: 1 } } })).toBe(3);
+    expect(lessonNumberOf({ current: 'ru.yard.vl', lessons: {} }, ['ru.yard.ao', 'ru.yard.vl'])).toBe(2);
+
+    expect(safeBackPath('/', false)).toBe('/');
+    expect(safeBackPath('/home', true)).toBe('/home');
+    expect(safeBackPath('/map?tab=1', true)).toBe('/map?tab=1');
+    expect(safeBackPath('/who', true)).toBe('/home');
+    expect(safeBackPath('/parent', true)).toBe('/home');
+    expect(safeBackPath('//evil.example', false)).toBe('/');
+    expect(safeBackPath(undefined, true)).toBe('/home');
+    expect(safeBackPath(undefined, false)).toBe('/');
+
+    const forms = ['место', 'места', 'мест'] as const;
+    expect([1, 2, 4, 5, 11, 14, 16].map((n) => pluralRu(n, forms))).toEqual(['место', 'места', 'места', 'мест', 'мест', 'мест', 'мест']);
   });
 });
 
@@ -115,5 +174,63 @@ describe('ключи v1 (К9, З5)', () => {
     expect(getItem).not.toHaveBeenCalled();
     mem.failRead = true;
     expect(hasV1Keys(kv)).toBe(true);
+  });
+});
+
+describe('достройка пустого профиля на #/start и подпись на #/who (К8, 074 Т8)', () => {
+  it('К8: пустой профиль без create=1 достраивается в активный pid без дубля; create=1 создаёт нового; ru.players.noClub задан', () => {
+    // Ловит: достройка профиля с пустым клубом создаёт дубль через session.create или показывает лишнее окно «Новый клуб».
+    const activeEmpty = { pid: 'p2', name: 'Даня', clubName: '', grade: 4 };
+    const completeMulti = resolveStartMode({
+      create: false,
+      active: activeEmpty,
+      playersCount: 2,
+    });
+    expect(completeMulti).toEqual({
+      completePid: 'p2',
+      step: 'club',
+      backName: 'Даня',
+      grade: 4,
+      cancelTo: '/who',
+    });
+
+    const completeSingle = resolveStartMode({
+      create: false,
+      active: { pid: 'p1', name: 'Саша', clubName: '', grade: null },
+      playersCount: 1,
+    });
+    expect(completeSingle).toEqual({
+      completePid: 'p1',
+      step: 'club',
+      backName: 'Саша',
+      grade: null,
+      cancelTo: '/',
+    });
+
+    const creatingNew = resolveStartMode({
+      queryStep: 'club',
+      create: true,
+      active: activeEmpty,
+      playersCount: 2,
+      from: '/who',
+    });
+    expect(creatingNew).toEqual({
+      completePid: null,
+      step: 'club',
+      backName: '',
+      grade: null,
+      cancelTo: '/who',
+    });
+
+    const firstDevice = resolveStartMode({ create: false, playersCount: 0 });
+    expect(firstDevice).toEqual({
+      completePid: null,
+      step: 'new',
+      backName: '',
+      grade: null,
+      cancelTo: null,
+    });
+
+    expect(ru.players.noClub).toBe('Клуб ещё не создан');
   });
 });

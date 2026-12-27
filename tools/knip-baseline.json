@@ -1,0 +1,10 @@
+[
+ "exports src/app/home/texts.ts stepsOf",
+ "exports src/app/home/texts.ts streetOfLesson",
+ "exports src/app/learn/run.ts missesOf",
+ "exports src/engine/club/paint.ts OVERLAY_PATTERNS",
+ "exports src/engine/home/yard.ts stageRange",
+ "exports src/engine/museum/view.ts LEAGUES_TOTAL",
+ "exports src/engine/rewards/sources.ts PLANNED_SOURCES",
+ "types src/content/schema/text.ts CourseText"
+]

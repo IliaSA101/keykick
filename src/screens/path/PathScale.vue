@@ -1,31 +1,47 @@
 <script setup lang="ts">
 /**
  * Шкала лиг Пути клуба (Э7.113, 052-Р2, Р42): шесть делений — Двор · Район · Город · Страна · Европа · Мир (кубок мира на конце).
- * «Здесь» — флажок клуба над делением Двора, кольцо — камера (054-Р1: камера = выбор = Двор), галочка — Двор пройден (Э7.184).
- * Наведение мыши — подсказка, не выбор (Z1): сообщаем наверх. `nudge` растёт при упоре колёсика — шкала качается, «Район» светлеет (М7).
+ * «Здесь» — флажок клуба над делением Двора, кольцо — камера и выбор (054-Р1), галочка — Двор пройден (Э7.184).
+ * Наведение мыши — только подсказка, щелчок — выбор и камера (Э7 П3). Tab — одна остановка на кольце, ← → двигают фокус с камерой.
  */
+import { nextTick, ref, watch } from 'vue';
 import type { PathDot } from '../../engine/path';
+import type { League } from '../../engine/nav';
 import { artFiles } from '../../art/assets';
 import ClubFlag from '../../components/league/ClubFlag.vue';
 import { ru } from '../../i18n/ru';
 
-defineProps<{ scale: PathDot[]; nudge: number; hover: string | null; flag: string }>();
+const props = withDefaults(defineProps<{ scale: PathDot[]; level: League; nudgeAt?: League | null; hover: string | null; flag: string }>(), { nudgeAt: null });
 const base = import.meta.env.BASE_URL;
-const emit = defineEmits<{ hover: [league: string | null] }>();
+const emit = defineEmits<{ hover: [league: string | null]; select: [league: League] }>();
 const names: Record<string, string> = ru.league.names;
+const root = ref<HTMLElement | null>(null);
+
+/** Одна остановка Tab на кольце; стрелки переводят вместе с камерой и сам фокус (052-Р41, Э7 П2). */
+watch(() => props.level, async () => {
+  await nextTick();
+  const el = root.value;
+  if (!el?.contains(globalThis.document.activeElement)) return;
+  el.querySelector<HTMLButtonElement>(`[data-league="${props.level}"]`)?.focus();
+});
 </script>
 
 <template>
   <div
-    :key="nudge"
+    ref="root"
     class="scale"
-    :class="{ nudge: nudge > 0 }"
+    :class="{ nudge: nudgeAt !== null }"
   >
-    <div
+    <button
       v-for="d in scale"
       :key="d.league"
+      type="button"
       class="dv"
-      :class="[d.kind, { on: d.league === 'yard', done: d.done, hov: hover === d.league, stop: nudge > 0 && d.league === 'district' }]"
+      :class="[d.kind, { on: d.league === level, done: d.done, hov: hover === d.league, stop: d.league === nudgeAt }]"
+      :data-league="d.league"
+      :aria-pressed="d.league === level"
+      :tabindex="d.league === level ? 0 : -1"
+      @click="emit('select', d.league)"
       @mouseenter="emit('hover', d.league)"
       @mouseleave="emit('hover', null)"
     >
@@ -44,7 +60,7 @@ const names: Record<string, string> = ru.league.names;
         alt=""
       ></i>
       <span>{{ names[d.league] }}</span>
-    </div>
+    </button>
   </div>
 </template>
 
@@ -73,10 +89,19 @@ const names: Record<string, string> = ru.league.names;
   flex-direction: column;
   align-items: center;
   gap: 3px;
+  padding: 0;
+  border: 0;
   border-radius: 10px;
+  background: transparent;
+  font: inherit;
   font-size: 14px;
   line-height: 1.1;
   color: #cfd6c8;
+  cursor: pointer;
+}
+.dv:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 .dv::before {
   /* линия шкалы между точками */

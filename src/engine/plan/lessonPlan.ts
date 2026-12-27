@@ -46,3 +46,16 @@ export function letterWeights(lesson: Pick<Lesson, 'keys' | 'layout' | 'focus'>,
   }
   return weights;
 }
+
+/** До `limit` самых ошибочных клавиш игрока из букв урока (с ошибками > 0), худшая первой. */
+export function weakKeysOf(lesson: Pick<Lesson, 'keys' | 'layout'>, map: Keymap, stats: TypingStats | undefined, limit: number): string[] {
+  if (limit <= 0 || !stats) return [];
+  const errors = (ch: string): number => {
+    const code = findChar(map, lesson.layout, ch)?.key.code;
+    return code ? (stats.keyErrors[code] ?? 0) : 0;
+  };
+  return lettersOf(lesson)
+    .filter((ch) => errors(ch) > 0)
+    .sort((a, b) => errors(b) - errors(a))
+    .slice(0, limit);
+}

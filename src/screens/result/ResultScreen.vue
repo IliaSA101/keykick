@@ -8,16 +8,20 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { takeFinished, takeMeta, type FinishedMeta } from '../../app/match/handoff';
 import { rivalName } from '../../app/home/texts';
+import { setFestival } from '../../app/home/celebrate';
+import { useHead } from '../../app/head/useHead';
+import { baseOf } from '../../app/home/scene';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { cardOf, type ResultGo } from '../../app/result/card';
-import { chainNext, chainSave, schoolOpenOf, setChainTarget } from '../../app/result/chain';
+import { chainNext, chainSave, READY_STEPS, schoolOpenOf, setChainTarget } from '../../app/result/chain';
 import { useSession } from '../../app/save/session';
 import { useResultDay, type Rhythm } from '../../app/day/useResultDay';
 import { useNewsView } from '../../app/story/useNewsView';
 import DayStrip from '../../components/day/DayStrip.vue';
 import Warmup from '../../components/day/Warmup.vue';
 import NewsWindow from '../../components/story/NewsWindow.vue';
-import { emptyStory, storyDef, type Story } from '../../engine/story/section';
+import { homeNewsContext } from '../../components/story/news';
+import { emptyStory, markVideosShown, storyDef, type Story } from '../../engine/story';
 import ResultCard from '../../components/result/ResultCard.vue';
 import CupAward from '../../components/cup/CupAward.vue';
 import CupTitle from '../../components/cup/CupTitle.vue';
@@ -26,22 +30,24 @@ import { cupTitle, titleNext, titleStart, type TitleStep } from '../../app/cup/t
 import { fill } from '../../app/home/texts';
 import CupResultCard from '../../components/cup/CupResultCard.vue';
 import { cupAwards } from '../../app/cup/awards';
-import { cupStep, stripMoreAct } from '../../app/cup/exit';
+import { cupStep, isMotionKoRound, setPendingCupMotion, stripMoreAct } from '../../app/cup/exit';
 import { cupFrameResult, type CupResultFrame } from '../../app/cup/frame';
 import { cupCard } from '../../app/cup/resultCard';
-import { emblemKey } from '../../app/cup/groupView';
 import { cupMatchInfo, cupRead, cupViewFor, type CupFinished } from '../../app/cup/run';
 import { rivalFor, seedOf, TEAMS } from '../../engine/cup';
+import { cupSceneProps } from '../../app/cup/groupView';
 import ShellHeader from '../../components/shell/ShellHeader.vue';
 import { isNarrowStage, stageScale } from '../../components/shell/stageScale';
 import { albumDef, type Album } from '../../engine/album/section';
 import { rivalKitOf } from '../../engine/club/rival';
 import { rivalOf } from '../../engine/cup/teams';
 import { clubDef, type Club } from '../../engine/club/section';
+import { wornLook } from '../../app/album/locker';
 import { dayDef, type Day } from '../../engine/day/section';
 import type { ResultView, Score } from '../../engine/match';
 import { YARD_LESSONS } from '../../engine/path/view';
 import { schoolDef, type School } from '../../engine/school/section';
+import StarIcon from '../../components/kit/StarIcon.vue';
 import { ru } from '../../i18n/ru';
 import MatchScene from '../match/MatchScene.vue';
 import type { MatchView } from '../match/view';
@@ -71,6 +77,8 @@ const width = computed(() => stageScale(win.value.w, win.value.h).width);
 
 // итог забираем один раз при создании экрана; в кадре стенда он приходит пропом
 const taken = props.frame || props.cupFrame ? null : takeFinished();
+// праздник матча (071 Т7): итог передаёт его Дому; кадр стенда, Кубок и итог без праздника — пусто (новый итог затирает прежний)
+if (!props.frame && !props.cupFrame) setFestival(taken !== null && taken.kind === 'done' ? taken.celebrate : undefined);
 const meta: FinishedMeta = props.frame ? { lesson: '', no: props.frame.lessonNo } : takeMeta();
 const view: ResultView | null = props.frame ? props.frame.view : taken !== null && taken.kind === 'done' ? taken.view : null;
 const player = computed(() => (session.player.value.kind === 'ok' ? session.player.value : null));
@@ -81,13 +89,28 @@ const cupFin: CupFinished | null = props.cupFrame
 if (view === null && cupFin === null) void router.replace('/home');
 
 const club = computed<Club>(() => (player.value?.env.sections[clubDef.name]?.data as Club | undefined) ?? clubDef.empty());
+/** Имя клуба для показа (разбор совпадений с командами Кубка, worklist 4.18). */
+const clubName = computed(() => club.value.name || ru.home.defaultClub);
+/** Надетая форма и её отделка (072 Т2, 3.4): сцена итога рисует её, а не палитру клуба. */
+const starsAll = computed(() => Object.values(input.value?.stars ?? {}).reduce((a, b) => a + b, 0));
+const worn = computed(() => wornLook(data<Album>(albumDef.name, albumDef.empty()), club.value.kit, starsAll.value));
 const news = useNewsView(() => (day.paper.value === null ? null : { n: day.paper.value }));
+const headData = useHead(input);
+const newsContext = computed(() => homeNewsContext(input.value?.cur ?? 1));
+const newsYardBg = computed(() => (newsContext.value === 'yard' ? `${import.meta.env.BASE_URL}${baseOf(headData.value?.view.stadium.built ?? 0)}` : undefined));
 const baseCard = computed(() => (view === null ? null : cardOf(view, { half1: props.frame?.half1 })));
+/** Невскрытый пак ждёт после матча (Момент 9): главная кнопка итога явно зовёт «Открыть пак · Enter». */
+const hasPendingPack = computed(() => {
+  const a = data<Album>(albumDef.name, albumDef.empty());
+  return a.shown < a.packs;
+});
 /** Со строкой тренера или итогом дня кнопки карточки меняются (Э6.36–Э6.42): «Итог дня» или «Микроразминка» — первая, «Ещё матч» — вторая. */
 const card = computed(() => {
   const c = baseCard.value;
-  if (c === null || day.act.value === null || c.stuck) return c;
-  return { ...c, primary: { ...c.primary, label: day.act.value === 'warmup' ? ru.day.act.warmup : ru.day.act.summary }, home: day.act.value === 'warmup' ? ru.day.act.summary : ru.day.act.more };
+  if (c === null || c.stuck) return c;
+  if (day.act.value !== null) return { ...c, primary: { ...c.primary, label: day.act.value === 'warmup' ? ru.day.act.warmup : ru.day.act.summary }, home: day.act.value === 'warmup' ? ru.day.act.summary : ru.day.act.more };
+  if (c.primary.go !== 'replay' && hasPendingPack.value) return { ...c, primary: { ...c.primary, label: ru.album.pack.openBtn } };
+  return c;
 });
 /** Соперник Кубка: от состояния после матча и семени игрока, без пакета Двора (тот грузится позже экрана) — улица нужна журналу дня сразу. */
 const pid = session.player.value.kind === 'ok' ? session.player.value.pid : '';
@@ -98,14 +121,14 @@ const cupModel = computed(() => {
   if (cupFin === null || !i || !p) return null;
   const cv = cupViewFor(cupFin.after, i, today(), p.pid);
   const info = cupMatchInfo(cv, cupFin.view.round, '', true);
-  return { card: cupCard(cupFin, cv, club.value.name || ru.home.defaultClub), team: cupTeam, board: info?.board ?? '' };
+  return { card: cupCard(cupFin, cv, clubName.value), team: cupTeam, board: info?.board ?? '' };
 });
 // день (068 Т8): строка тренера над итогом, «Итог дня» и микроразминка; решение принято на свистке
 const day = useResultDay({
   pid,
   rhythm: taken !== null && (taken.kind === 'done' || taken.kind === 'cup') ? taken.rhythm : (props.frame ?? props.cupFrame)?.rhythm, view, no: meta.no, today,
   next: () => ((input.value?.cur ?? YARD_LESSONS + 1) > YARD_LESSONS ? null : (input.value?.cur ?? null)),
-  allStars: () => Object.values(input.value?.stars ?? {}).reduce((a, b) => a + b, 0),
+  allStars: () => starsAll.value,
   day: () => data<Day>(dayDef.name, dayDef.empty()), story: () => data<Story>(storyDef.name, emptyStory()), club: () => club.value, lessonName,
   school: () => data<School>(schoolDef.name, schoolDef.empty()), ...(meta.letters === undefined ? {} : { letters: meta.letters }),
   ...(cupFin === null ? {} : { cup: { a: cupFin.view.total.me, b: cupFin.view.total.opp, street: cupTeam?.street ?? '' } }),
@@ -115,19 +138,29 @@ const day = useResultDay({
 // кадр стенда: «Итог дня» открыт сразу, когда пак Двора загружен (иначе «Завтра» и названия уроков пусты)
 if ((props.frame ?? props.cupFrame)?.open === 'summary') watch(input, (i) => void (i !== null && day.openSummary()), { immediate: true });
 /** Окна наград (068 Т6-3): серебро идёт вместо карточки, формы — после неё («Дальше»); `null` — номер ещё не выбран, показ по умолчанию. */
-const awards = computed(() => (cupFin === null || cupModel.value === null ? [] : cupAwards(cupFin, cupModel.value.team)));
-/** Карточка Кубка: матч довёл день до итога (068-Р71) и наград впереди нет — первая кнопка «Итог дня». */
+const awards = computed(() => (cupFin === null || cupModel.value === null ? [] : cupAwards(cupFin, cupModel.value.team, clubName.value)));
+/** Карточка Кубка: матч довёл день до итога (068-Р71) и наград впереди нет — первая кнопка «Итог дня»; иначе при ожидающем паке — «Открыть пак». */
 const cupCardView = computed(() => {
   const m = cupModel.value;
-  return m === null ? null : day.act.value === 'summary' && awards.value.length === 0 ? { ...m.card, primary: { ...m.card.primary, label: ru.day.act.summary } } : m.card;
+  if (m === null) return null;
+  if (day.act.value === 'summary' && awards.value.length === 0) return { ...m.card, primary: { ...m.card.primary, label: ru.day.act.summary } };
+  if (awards.value.length === 0 && m.card.primary.go !== 'replay' && hasPendingPack.value) return { ...m.card, primary: { ...m.card.primary, label: ru.album.pack.openBtn } };
+  return m.card;
 });
 const awardNo = ref<number | null>(null);
 const awardAt = computed(() => awardNo.value ?? (awards.value[0]?.kind === 'silver' || props.cupFrame?.award === true ? 0 : -1));
 const curAward = computed(() => awards.value[awardAt.value] ?? null);
 /** Титул (068 Т9, Э5.39/.40): ролик по запросу (после победы в финале; «меньше движения» и кадр стенда — сразу окно) → окно титула → Дом. Серебро и повтор титула не дают. */
-const champion = computed(() => (cupFin === null || cupModel.value === null ? null : cupTitle(cupFin, cupModel.value.team)));
+const champion = computed(() => (cupFin === null || cupModel.value === null ? null : cupTitle(cupFin, cupModel.value.team, clubName.value)));
 const titleStep = ref<TitleStep | null>(null);
 const titleAt = computed<TitleStep | null>(() => (champion.value === null ? null : (titleStep.value ?? titleStart({ reduced: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, frame: props.cupFrame !== undefined }))));
+// Титульный ролик 5-й серии показан прямо на итоге Финала: помечаем `story.videos['5']`, чтобы Дом не запускал его второй раз (074-Р6).
+watch(titleAt, (step) => {
+  if (step !== 'video' || props.cupFrame !== undefined || session.status.value !== 'ok') return;
+  const st = data<Story>(storyDef.name, emptyStory());
+  const next = markVideosShown(st, ['5'], data<Day>(dayDef.name, dayDef.empty()).days);
+  if (next !== st) session.save({ story: next });
+}, { immediate: true });
 const skipLabel = fill(ru.story.close, { to: ru.kit.skip });
 const total = view?.total ?? cupFin?.view.total ?? null;
 const board = computed<MatchView | null>(() => total === null ? null : { phase: t.phase.result, detail: cupModel.value?.board ?? '', score: { me: total.me, opp: total.opp }, line: null, balls: [], target: null, typed: null, next: [] });
@@ -141,6 +174,7 @@ const rivalTitle = computed(() => {
   const s = rivalName(props.frame?.street ?? rivalTeam.value.street);
   return s.charAt(0).toUpperCase() + s.slice(1);
 });
+const cupScene = computed(() => cupModel.value?.team === undefined ? null : cupSceneProps(cupModel.value.team, clubName.value, rivalTitle.value));
 
 let left = false;
 /** Один переход: повтор Enter и щелчок по уже ушедшему экрану ничего не делают. */
@@ -148,6 +182,7 @@ function go(to: ResultGo): void {
   if (left || props.frame) return;
   left = true;
   if (to === 'replay') void router.push(cupFin !== null ? { path: '/match', query: { cup: cupFin.view.round } } : meta.lesson === '' ? '/match' : { path: '/match', query: { lesson: meta.lesson } });
+  else if (to === 'cup') void router.push('/cup?tab=bracket');
   else void router.push(to === 'map' ? '/map' : '/home');
 }
 /**
@@ -156,7 +191,7 @@ function go(to: ResultGo): void {
  */
 function advance(to: ResultGo): void {
   if (left || props.frame) return;
-  const next = to === 'replay' ? null : chainNext(chainSave(data<Album>(albumDef.name, albumDef.empty()), data<Day>(dayDef.name, dayDef.empty()), data<School>(schoolDef.name, schoolDef.empty()), today(), trainers()), schoolOpenOf(input.value), null, globalThis.Date.now());
+  const next = to === 'replay' ? null : chainNext(chainSave(data<Album>(albumDef.name, albumDef.empty()), data<Day>(dayDef.name, dayDef.empty()), data<School>(schoolDef.name, schoolDef.empty()), today(), trainers()), schoolOpenOf(input.value), null, globalThis.Date.now(), READY_STEPS, cupFin);
   if (next === null) return go(to);
   left = true;
   setChainTarget(to);
@@ -174,6 +209,10 @@ const toLocker = (): void => {
   left = true;
   void router.push('/locker');
 };
+/** Победа в 1/8, 1/4 или 1/2 Кубка даёт одноразовый перелёт карточки по сетке М.М3 (даже при уходе через «Итог дня» → Дом → #/cup). */
+const koWinMotion = cupFin !== null && cupFin.view.passed && !cupFin.view.replay && isMotionKoRound(cupFin.view.round);
+if (koWinMotion && cupFin !== null) setPendingCupMotion(pid, cupFin.view.round);
+
 /** Главное действие итога Кубка: шаг решает `cupStep` (титул → окна наград → карточка → «Итог дня» → уход, 068-Р71). */
 function cupPrimary(m: NonNullable<typeof cupModel.value>): void {
   const step = cupStep({
@@ -183,11 +222,17 @@ function cupPrimary(m: NonNullable<typeof cupModel.value>): void {
   if (step.kind === 'title') titleStep.value = titleNext(titleAt.value!);
   else if (step.kind === 'award') awardNo.value = step.at;
   else if (step.kind === 'summary') day.openSummary();
-  else advance(step.to);
+  else if (step.to === 'map' && koWinMotion && cupFin !== null) {
+    setPendingCupMotion(pid, cupFin.view.round);
+    advance('cup');
+  } else advance(step.to);
 }
-/** Вторая кнопка полосы «Итог дня»: у Кубка после победы — «На карту» (сыгранный раунд заново не играется), иначе «Ещё матч»; подпись и маршрут — из одного решения (068-Р99). */
-const moreAct = computed(() => stripMoreAct(cupModel.value === null ? null : { cardGo: cupModel.value.card.primary.go, awards: awards.value }));
-const stripMore = (): void => go(moreAct.value.go);
+/** Вторая кнопка полосы «Итог дня»: у Кубка после победы плей-офф — «К сетке Кубка», после победы в группе — «На карту», иначе «Ещё матч»; подпись и маршрут — из одного решения (068-Р99, 074-Р3). */
+const moreAct = computed(() => stripMoreAct(cupModel.value === null ? null : { cardGo: cupModel.value.card.primary.go, awards: awards.value, toBracket: koWinMotion }));
+const stripMore = (): void => {
+  if (moreAct.value.go === 'cup' && koWinMotion && cupFin !== null) setPendingCupMotion(pid, cupFin.view.round);
+  go(moreAct.value.go);
+};
 const dayOpen = computed(() => day.strip.value !== null || news.value !== null || day.warm.value);
 const primary = (): void => {
   if (dayOpen.value) return;
@@ -240,15 +285,18 @@ onUnmounted(() => {
   >
     <MatchScene
       :view="board"
-      :kit="club.kit"
-      :rival-kit="rivalKitOf(rivalTeam, club.kit)"
-      :us="{ name: club.name || t.sides.us, backName: club.backName, backNumber: club.backNumber }"
-      :rival="cupModel?.team ? { name: cupModel.team.name, city: rivalTitle } : { name: rivalTitle, city: club.city }"
-      :cup="cupModel?.team ? { ours: emblemKey('our'), rival: emblemKey(cupModel.team.id), rivalShort: cupModel.team.name } : undefined"
+      :kit="worn.kit"
+      :deco="worn.deco"
+      :rival-kit="rivalKitOf(rivalTeam, worn.kit)"
+      :us="{ name: club.name || t.sides.us, city: club.city, backName: club.backName, backNumber: club.backNumber }"
+      :rival="cupScene ? cupScene.rival : { name: rivalTitle, city: club.city }"
+      :cup="cupScene?.cup"
       :width="width"
       :shout="null"
       :bump="null"
       :win="(card ?? cupModel?.card)?.kind === 'win' && day.strip.value === null"
+      :cup-result="cupModel?.card.kind"
+      :night="cupFin?.view.round === 'f'"
       :lift="coachLift"
       :no-board="day.strip.value !== null"
       intro
@@ -261,21 +309,25 @@ onUnmounted(() => {
           class="mine"
           role="img"
           :aria-label="ru.result.starsOf.replace('{n}', String(card.stars))"
-        ><i
+        ><StarIcon
           v-for="i in card.stars"
           :key="i"
-        >★</i></span>
+          :kind="i > card.stars - card.newStars ? 'new' : 'full'"
+          :size="22"
+        /></span>
       </template>
     </MatchScene>
     <ShellHeader
       match
       :pause="false"
+      :sound="(card ?? cupModel?.card)?.kind === 'win' ? 'victory' : 'menu'"
     />
     <TitleVideo
       v-if="titleAt === 'video'"
       :label="skipLabel"
       :aria="ru.museum.videoTitle"
       auto-close
+      :static-motion="frame !== undefined || cupFrame !== undefined"
       @close="primary"
     />
     <CupTitle
@@ -303,6 +355,7 @@ onUnmounted(() => {
       v-else-if="card && day.strip.value === null"
       :card="card"
       :coach="day.coach.value ?? undefined"
+      :static-motion="frame !== undefined || cupFrame !== undefined"
       @primary="primary"
       @home="homeBtn"
       @minute="minute"
@@ -319,8 +372,11 @@ onUnmounted(() => {
       :view="news.view"
       :color="news.color"
       back="home"
+      :context="newsContext"
+      :yard-bg="newsYardBg"
       foot="home"
       :more-label="moreAct.label"
+      :static-motion="frame !== undefined || cupFrame !== undefined"
       @close="advance('home')"
       @more="stripMore"
     />

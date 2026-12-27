@@ -56,7 +56,7 @@ describe('догрузка и браузер', () => {
     await flush();
     const srcs = images.map((i) => i.src);
     expect(srcs).toContain(artUrl('albumMuseumIn'));
-    expect(srcs).toContain(import.meta.env.BASE_URL + 'art/map/bus-34.webp');
+    expect(srcs).toContain(import.meta.env.BASE_URL + 'art/map/bus-side.webp');
     expect(srcs.every((s) => s.startsWith(import.meta.env.BASE_URL))).toBe(true);
     expect(srcs).not.toContain(artUrl('baseSashaStand')); // Чеканка — сосед Базы: глубина 1, с Дома её нет
     expect(artFiles.albumMuseumIn).toBeTruthy();
@@ -75,5 +75,58 @@ describe('догрузка и браузер', () => {
     await expect(onRoute('home', {}, '/home')).resolves.toBeUndefined();
     await flush();
     expect(images.length).toBeGreaterThan(0);
+  });
+
+  it('К8 (074 Т8): preloadMatch прогревает чанк MatchScreen и графику матча при !isWeak, молчит в простое при weak и сразу стартует при immediate', async () => {
+    // Ловит: MatchScreen.vue не прогревается в простое на Доме/Карте/Кубке или не стартует немедленно при запуске автобуса.
+    const { preloadMatch, registerMatchLoader } = await import('../../src/app/preload/browser');
+    const loadMatch = vi.fn(() => Promise.resolve({ default: {} }));
+    registerMatchLoader(loadMatch);
+
+    await preloadMatch();
+    await flush();
+    expect(loadMatch).toHaveBeenCalledTimes(1);
+    const srcs = images.map((i) => i.src);
+    expect(srcs).toContain(artUrl('matchBgB'));
+    expect(srcs).toContain(artUrl('ball'));
+
+    // Повторный вызов переиспользует уже запущенный промис чанка
+    await preloadMatch({ immediate: true });
+    expect(loadMatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('К8 (074 Т8): при слабой сети (saveData) preloadMatch в простое молчит, а immediate запускает чанк без idle', async () => {
+    vi.stubGlobal('navigator', { connection: { saveData: true } });
+    const idleSpy = vi.fn((run: () => void) => run());
+    vi.stubGlobal('requestIdleCallback', idleSpy);
+    const { preloadMatch, registerMatchLoader } = await import('../../src/app/preload/browser');
+    const loadMatch = vi.fn(() => Promise.resolve({ default: {} }));
+    registerMatchLoader(loadMatch);
+
+    await preloadMatch();
+    await flush();
+    expect(loadMatch).not.toHaveBeenCalled();
+    expect(idleSpy).not.toHaveBeenCalled();
+    expect(images).toEqual([]);
+
+    await preloadMatch({ immediate: true });
+    expect(loadMatch).toHaveBeenCalledTimes(1);
+    expect(idleSpy).not.toHaveBeenCalled();
+  });
+
+  it('К4 (075 Т4): preloadMatch без tasks не тянет банк задач на холодном старте, а с tasks: true прогревает loadTasks()', async () => {
+    // Ловит: вызов loadTasks() из холодного preloadMatch() на Доме (возврат чанка tasks-*.js в старт #/home) или отсутствие прогрева на PickCard.
+    const loadTasksSpy = vi.fn(() => Promise.resolve([]));
+    vi.doMock('../../src/app/school/tasksBank', () => ({ loadTasks: loadTasksSpy }));
+    const { preloadMatch, registerMatchLoader } = await import('../../src/app/preload/browser');
+    registerMatchLoader(() => Promise.resolve({ default: {} }));
+
+    await preloadMatch();
+    await flush();
+    expect(loadTasksSpy).not.toHaveBeenCalled();
+
+    await preloadMatch({ immediate: true, tasks: true });
+    expect(loadTasksSpy).toHaveBeenCalledTimes(1);
+    vi.doUnmock('../../src/app/school/tasksBank');
   });
 });

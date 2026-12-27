@@ -5,6 +5,7 @@
 import cfg from '../../content/match.json';
 import { fingerOf, rank, windowPermille, type FormCfg, type FormState } from '../form/rank';
 import type { Press } from '../match/types';
+import type { Layout } from '../typing/keymap';
 import { LETTER, MAX_KEYS, type CoachKeys } from './section';
 
 /** Нажатия итога → окна букв: только буквы (пробел, знаки, цифры не пишутся), окно не длиннее `window`. */
@@ -60,9 +61,9 @@ export interface KeyTile {
   next: { rank: number; need: number } | null;
 }
 
-export function keyTile(c: CoachKeys, form: FormState, ch: string, rules: FormCfg = cfg.form): KeyTile {
+export function keyTile(c: CoachKeys, form: FormState, ch: string, rules: FormCfg = cfg.form, layout: Layout = 'jcuken-win'): KeyTile {
   const letter = ch.toLowerCase();
-  const finger = fingerOf(letter);
+  const finger = fingerOf(letter, layout);
   const permille = windowPermille(c.keys[letter] ?? '');
   if (finger === null) return { ch: letter, finger, permille, rank: 0, next: null };
   const r = rank(form, finger);

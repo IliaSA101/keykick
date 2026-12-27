@@ -35,6 +35,12 @@ export type SaveErr = 'conflict' | 'quota' | 'denied' | 'readonly';
 export type Saved = Done<SaveErr> | { ok: false; err: 'invalid'; why: string[] };
 export type BinErr = 'absent' | 'exists' | 'quota' | 'denied' | 'busy';
 
+/** Сырая существующая копия кольца; чтение не открывает и не мигрирует конверт (071-Т65-Р7). */
+export interface RawCopy {
+  slot: 1 | 2 | 3;
+  raw: string;
+}
+
 export interface StoreOptions {
   /** `prefix(major, channel)` из `engine/release/keys.ts`. */
   prefix: string;
@@ -50,6 +56,8 @@ export interface Store {
   loadDevice(): DeviceLoaded;
   saveDevice(device: Device, expectRev: number | null): Saved;
   loadPlayer(pid: string): PlayerLoaded;
+  /** Сырой конверт игрока как лежит: первичная проверка перед замком без миграции, копий и карантина. */
+  peekPlayer(pid: string): Got<string>;
   /**
    * `expectRev` — `rev`, с которым игрок был загружен; `null` — игрока ещё нет на диске (создание).
    * Перед записью: игрок не только для чтения, разделы прошли `check`, на диске тот же `rev`.
@@ -61,6 +69,16 @@ export interface Store {
    * Чужой `pid` в конверте — `invalid`; нет места даже после уступки старших копий — `quota`.
    */
   putCopy(pid: string, env: Envelope): Done<CopyErr | 'invalid'>;
+  /** Существующие сырые c1…c3 игрока, без открытия, миграции, карантина и записи (071-Т65-Р7). */
+  readCopies(pid: string): Got<RawCopy[], 'denied'>;
+  /** Удалить один слот копии игрока (1…3) со сдвигом оставшихся вверх (Момент 10, 17.12). */
+  dropSlot(pid: string, slot: 1 | 2 | 3): Done<'denied'>;
+  /** Удалить резервные копии одного игрока или всех игроков устройства (Момент 5, 13.12). */
+  clearCopies(pid?: string): Got<number, 'denied'>;
+  /** Полностью удалить файлы, копии, корзину и карантин одного игрока мимо корзины (тестовый пульт, Момент 5). */
+  purgePlayer(pid: string): Done<'denied' | 'busy'>;
+  /** Удалить все ключи сборки с префиксом `prefix` и `tabPid` (тестовый пульт, Момент 5). */
+  wipeAll(): Done<'denied'>;
   /** Сырые версии из карантина владельца (pid игрока или `device`), свежая первой: в выгрузку полем `quarantine` (063-Р10). */
   quarantined(owner: string): string[];
   /** Замок игрока. Занят другой вкладкой — запись этого игрока отказывает `readonly`, пока замок не взят. */
@@ -73,6 +91,8 @@ export interface Store {
    * Копия не легла (`quota`/`denied`) — корзина не тронута, ничего не потеряно.
    */
   trashToCopy(pid: string): Done<BinErr | CopyErr>;
+  /** Стирает одну запись корзины (`trash.<pid>`) и её хвосты, никогда не удаляя живого игрока `player.<pid>` (075-Р5). */
+  dropTrash(pid: string): Done<BinErr>;
   /** Стирает корзину и хвосты её игроков (копии, карантин). Возвращает число стёртых конвертов. */
   emptyTrash(): Got<number, 'denied'>;
   trashed(): Got<string[], 'denied'>;

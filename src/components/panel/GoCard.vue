@@ -8,8 +8,8 @@ import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 
 withDefaults(
-  defineProps<{ lead: string; lead2?: string; chip?: string; chipKind?: '' | 'nt'; where?: string; record?: string; cup?: boolean; noAction?: boolean; action?: string; variant?: 'home' | 'map' }>(),
-  { lead2: '', chip: '', chipKind: '', where: '', record: '', cup: false, action: ru.kit.go, variant: 'home' },
+  defineProps<{ lead: string; lead2?: string; chip?: string; chipKind?: '' | 'nt'; where?: string; record?: string; cup?: boolean; noAction?: boolean; action?: string; loading?: boolean; variant?: 'home' | 'map' }>(),
+  { lead2: '', chip: '', chipKind: '', where: '', record: '', cup: false, action: ru.kit.go, loading: false, variant: 'home' },
 );
 defineEmits<{ go: [] }>();
 </script>
@@ -35,9 +35,10 @@ defineEmits<{ go: [] }>();
       primary
       md
       :sub="ru.kit.enter"
+      :loading="loading"
       @click="$emit('go')"
     >
-      {{ action }}
+      {{ loading ? ru.kit.going : action }}
     </KeyButton>
     <p class="where">
       <svg

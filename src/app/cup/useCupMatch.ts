@@ -4,10 +4,12 @@
  */
 import { shallowRef, type ComputedRef } from 'vue';
 import type { Router } from 'vue-router';
-import { cupDef, weakFingerKeys, type Cup, type RoundKey, type SeriesResult } from '../../engine/cup';
+import { cupDef, cupLesson, weakFingerKeys, type Cup, type RoundKey, type SeriesResult } from '../../engine/cup';
 import { formDef } from '../../engine/form/section';
 import { storyDef, type Story } from '../../engine/story';
 import { matchIdOf } from '../../engine/journal';
+import { presetRules } from '../../engine/match';
+import { matchDef } from '../../engine/match/section';
 import type { CourseLesson } from '../../engine/plan/lesson';
 import { matchJournal } from '../journal/app';
 import { useHomeInput } from '../home/useHomeInput';
@@ -33,6 +35,7 @@ export interface WhistleCtx {
   matchId: string;
   lessonId: string;
   lessonNo: number;
+  penaltyTaskId?: string;
 }
 
 interface Sections {
@@ -67,7 +70,10 @@ export function useCupMatch(o: {
     const view = cupViewFor(sec<Cup>(cupDef), i, o.today(), p.pid);
     if (!o.frame && playableRound(view.next, true) !== r) return toHome();
     const item = view.path.find((x) => x.round === r);
-    const built = item === undefined ? null : cupStart(r, item.flag, lessons, sec(formDef), o.frame?.seed ?? t0 % 2147483647, dictionaryOf());
+    const savedRules = sec(matchDef);
+    const cupTarget = item === undefined ? null : cupLesson(item.flag, lessons, sec(formDef));
+    const cupRules = o.frame || cupTarget === null ? savedRules : presetRules(cupTarget, savedRules);
+    const built = item === undefined ? null : cupStart(r, item.flag, lessons, sec(formDef), o.frame?.seed ?? t0 % 2147483647, dictionaryOf(), cupRules);
     if (built === null) return toHome();
     const next = cupMatchInfo(view, r, weakFingerKeys(sec(formDef), [...built.lesson.keys]));
     if (next === null) return toHome();
@@ -83,7 +89,7 @@ export function useCupMatch(o: {
   /** Запись, журнал, передача итога экрану итога (`series` — исход серии или `null`). */
   function settle(r: Run, ctx: WhistleCtx, sr: SeriesResult | null): void {
     if (round.value === null) return;
-    const done = finishCupRun(r, { now: ctx.now, day: o.today(), matchId: ctx.matchId, round: round.value }, {
+    const done = finishCupRun(r, { now: ctx.now, day: o.today(), matchId: ctx.matchId, round: round.value, ...(ctx.penaltyTaskId === undefined ? {} : { penaltyTaskId: ctx.penaltyTaskId }) }, {
       read: () => cupRead(o.player.value?.env.sections),
       readStory: () => sec<Story>(storyDef),
       save: (patch) => o.session.save(patch),

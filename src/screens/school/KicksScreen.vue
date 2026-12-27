@@ -5,7 +5,7 @@
  * (ничего не пишется), Esc — Дом (звено вернётся в следующий заход). Задач нет или тур уже сдан — звено пропускается.
  * Шаги ответа — `app/school/tour.ts`, итог — `app/school/kicks.ts` (касса). Сбой записи не молчит (`saveFail`).
  */
-import { computed, inject, ref, watch } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { fill } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
@@ -13,7 +13,7 @@ import { chainNext, chainSave, endChain, escChain, schoolOpenOf } from '../../ap
 import { frameRun, type SchoolStand } from '../../app/school/frame';
 import { saveFail } from '../../app/school/gate';
 import { kicksEntry, kicksRun, settleKicks } from '../../app/school/kicks';
-import { tasks } from '../../app/school/tasks';
+import { onSchoolTasksReady } from '../../app/school/tasksBank';
 import { useTourKeys } from '../../app/school/useTourKeys';
 import { nextRun, submitRun, type TourRun } from '../../app/school/tour';
 import KeyButton from '../../components/kit/KeyButton.vue';
@@ -54,18 +54,15 @@ const gained = ref<number | null>(null);
 const fail = ref<string | null>(null);
 const letters = (): string => lettersLearned(pack.pack.value?.lessons.stages ?? [], stageOf(input.value?.cur ?? 1));
 
-// тур строим, когда пакет ответил (буквы нужны плану); сеанс не `ok` — записать некуда, звено пропускаем
-const ready = ref(false);
-watch(() => pack.state.value, (st) => {
-  if (st === 'loading' || ready.value) return;
-  ready.value = true;
+// тур строим, когда пакет и банк задач ответили параллельно; сеанс не `ok` — записать некуда, звено пропускаем
+onSchoolTasksReady(pack.state, (bank) => {
   const d = day();
   if (kicksEntry(session.status.value === 'ok', wallet(), today(), d.todayN) === 'skip') return leave();
-  const fresh = kicksRun(school(), tasks, today(), d.todayN, letters());
+  const fresh = kicksRun(school(), bank, today(), d.todayN, letters());
   const frame = stand().tour; // кадр стенда (Э3.17): часть задач уже сдана
-  run.value = fresh !== null && frame !== undefined ? frameRun(fresh.tour, frame, tasks) : fresh;
+  run.value = fresh !== null && frame !== undefined ? frameRun(fresh.tour, frame, bank) : fresh;
   if (run.value === null) leave(); // задач нет — звено пропускается (kicksPlan вернул null)
-}, { immediate: true });
+});
 
 const task = computed(() => (run.value?.stage === 'etalon' ? run.value.missed?.task : run.value?.tour.tasks[run.value.tour.i]));
 const size = computed(() => run.value?.tour.tasks.length ?? 0);
@@ -201,7 +198,7 @@ useTourKeys({
 .kicks { position: absolute; inset: 0; overflow: hidden; }
 .bg { position: absolute; inset: 0; background: linear-gradient(rgb(21 20 58 / 0.6) 0, rgb(21 20 58 / 0.6) 42px, rgb(21 20 58 / 0.4) 110px), url('/art/school/class.webp') center / cover no-repeat; }
 /* лист по центру, как у итога тура (Э3.17): номера над ним, под ним — «Ответить», «+1 к Знатоку» и «Дальше» (пропуск) */
-.sheet { position: absolute; left: 159px; top: 100px; width: 820px; max-height: 420px; display: flex; flex-direction: column; overflow-y: auto; padding: 14px 24px 16px; }
+.sheet { position: absolute; left: calc(var(--stage-inset, 0px) + 159px); top: 100px; width: 820px; max-height: 420px; display: flex; flex-direction: column; overflow-y: auto; padding: 14px 24px 16px; }
 .zad { margin-top: 10px; font-size: 13px; font-weight: 800; }
 .kind { color: #6b6b76; font-size: 14px; }
 .warn { color: var(--paper-wrong); font-weight: 700; }

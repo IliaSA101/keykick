@@ -110,6 +110,7 @@ path.ch-rc {
   gap: 5px;
   padding: 0 4px 0 5px;
   min-width: 0;
+  overflow: hidden;
   border-radius: 6px;
 }
 .narrow .ch-sl:not(.stk) {
@@ -126,22 +127,37 @@ path.ch-rc {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5));
 }
 .ch-sl > span {
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
   line-height: 1;
 }
 .ch-sl b {
   display: block;
+  max-width: 100%;
   font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: #f4f8f1;
+}
+.ch-sl b.long {
+  font-size: clamp(10.5px, 1vw, 11.5px);
+  letter-spacing: -0.02em;
 }
 .ch-sl small {
   display: block;
+  max-width: 100%;
   margin-top: 1px;
   font-size: 11px;
   color: #c4dbc9;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-sl small.long {
+  font-size: 9.5px;
 }
 .ch-sl.our b {
   color: #fff;
@@ -174,13 +190,33 @@ path.ch-rc {
   margin-top: 1px;
   font-size: 11.5px;
 }
+.ch-sl.stk b.long {
+  font-size: 9.5px;
+  letter-spacing: -0.03em;
+}
 .ch-sl.stk small {
   margin-top: 1px;
   font-size: 10px;
 }
+.ch-sl.stk small.long {
+  font-size: 9px;
+}
 /* финал — герб и имя в одну строку (улица — в панели шага ниже) */
 .ch-sl.cmp b {
   font-size: 12.5px;
+}
+.ch-sl.cmp b.long {
+  font-size: 10.5px;
+  letter-spacing: -0.02em;
+}
+.narrow .ch-sl b.long {
+  font-size: 10px;
+}
+.narrow .ch-sl.stk b.long {
+  font-size: 9px;
+}
+.narrow .ch-sl.cmp b.long {
+  font-size: 10px;
 }
 .ch-q {
   flex: none;

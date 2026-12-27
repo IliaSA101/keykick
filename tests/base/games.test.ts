@@ -4,14 +4,14 @@ import cfg from '../../src/content/base.json';
 import { fallMs, scoreKeepy, startKeepy, stepKeepy } from '../../src/engine/base/games/keepy';
 import { scoreKeeper, sectors, startKeeper, stepKeeper, type KeeperState } from '../../src/engine/base/games/keeper';
 import { finishFun } from '../../src/engine/base/finish';
-import { scoreFree, startFree, stepFree, timeFree, wordLeft, wordsFor, type FreeState } from '../../src/engine/base/games/free';
-import { TACTIC_IDS, atGoal, beginMini, foeEvery, forward, holdLimit, openTactics, scoreMini, shooter, shotChance, startMini, stealsToGoal, stepMini, type MiniState } from '../../src/engine/base/games/mini';
+import { scoreFree, startFree, stepFree, timeFree, wordsFor, type FreeState } from '../../src/engine/base/games/free';
+import { TACTIC_IDS, atGoal, beginMini, blockedTargets, foeStepLimit, foeStepsOf, forward, guardKey, holdLimit, openTactics, openTargets, scoreMini, shooter, shotChance, startMini, stepMini, type MiniState } from '../../src/engine/base/games/mini';
 import { createRandom, randomInt } from '../../src/engine/random';
 import dict from '../../src/content/dictionary.json';
-import { baseDef, type Base } from '../../src/engine/base/section';
-import { firstSeed, rollSeed, seriesPips, takeSeed } from '../../src/app/base/play';
+import { baseDef } from '../../src/engine/base/section';
 import { ru } from '../../src/i18n/ru';
-import { finishFree, freeBoards, freeChar, freeEndNote, freeFlight, freeKeyList, freeResults, freeScoreText, freeWordBar, freeWordSeconds } from '../../src/app/base/free';
+import { freeMissReasons, freeMissText } from '../../src/app/base/free';
+import { keepyStartKeys } from '../../src/app/base/keepy';
 import { scoreMemo, startMemo, stepMemo, type MemoState } from '../../src/engine/base/games/memo';
 
 const key = (k: string) => ({ kind: 'key' as const, key: k });
@@ -62,6 +62,18 @@ describe('К5 · Чеканка', () => {
     expect(fallMs(10_000)).toBe(cfg.keepy.minFallMs);
     expect(startKeepy({ keys: [] }, 1).over).toBe(true);
     expect(startKeepy({ keys: ['а', 'о', 'л'] }, 5)).toEqual(startKeepy({ keys: ['а', 'о', 'л'] }, 5));
+  });
+
+  it('Г.18 старт Чеканки: показаны четыре клавиши принятого кадра, а пул игры не урезан', () => {
+    const keys = ['в', 'а', 'о', 'л', 'ы', 'д'];
+    expect(keepyStartKeys(keys)).toEqual(['в', 'а', 'о', 'л']);
+    expect(keys).toHaveLength(6);
+  });
+
+  it('Ловит: первый старт Чеканки получает курс А О В Л Ы Д, а показывает общий ряд В А О Л (Э4.27)', () => {
+    const keys = ['а', 'о', 'в', 'л', 'ы', 'д'];
+    expect(keepyStartKeys(keys)).toEqual(['в', 'а', 'о', 'л']);
+    expect(keys).toEqual(['а', 'о', 'в', 'л', 'ы', 'д']);
   });
 });
 
@@ -173,8 +185,13 @@ describe('К5 · Вратарь ФЫВА ОЛДЖ', () => {
 describe('К5 · Мини-футбол', () => {
   const keys = ['а', 'о', 'в', 'л', 'ы', 'д'];
   const ctx = (cur: number, streak = 0, rank = 0, tactic: string | null = null) => ({ keys, cur, streak, tactic, ranks: Object.fromEntries(keys.map((k) => [k, rank])) });
-  /** Верная клавиша 2×2: у ворот — удар, иначе пас партнёру. */
-  const right = (s: MiniState): string => [s.team[1 - s.holder] as string, ' '][Number(atGoal(s))] as string;
+  /** Верная клавиша двустороннего футзала: в обороне — буква защитника `guardKey`, у ворот — Пробел, в атаке — открытый партнёр `openTargets[0]`. */
+  const right = (s: MiniState): string => {
+    if (s.foe != null) return guardKey(s) ?? ' ';
+    if (atGoal(s)) return ' ';
+    const open = openTargets(s)[0];
+    return open !== undefined ? (s.team[open] as string) : ' ';
+  };
 
   it('Ловит: размер команды по вехам урока — 6 → 2, 7 → 3, 10 → 3, 11 → 4; буквы только выученные', () => {
     expect(startMini(ctx(3), 1).team).toHaveLength(2);
@@ -186,39 +203,53 @@ describe('К5 · Мини-футбол', () => {
     expect(startMini({ keys: ['а'], cur: 11 }, 1).over).toBe(true);
   });
 
-  it('Ловит: буква партнёра — пас; неверная клавиша (своя, чужая, Пробел до ворот) — отбор', () => {
+  it('К13 Моменты 19 и 25: буква партнёра — пас; чужая клавиша — отбор; своя буква и ранний Пробел — НЕ отбор', () => {
     const s = startMini(ctx(4), 3);
     const p = stepMini(s, key(s.team[1] as string), 100);
     expect(p.holder).toBe(1);
     expect(p.passes).toBe(1);
-    for (const bad of [s.team[0] as string, 'я', ' ']) {
-      const r = stepMini(s, key(bad), 100);
-      expect(r.steals).toBe(1);
-      expect(r.passes).toBe(0);
-    }
+    const self = stepMini(s, key(s.team[0] as string), 100);
+    expect(self.steals).toBe(0);
+    expect(self.holder).toBe(s.holder);
+    expect(self.passes).toBe(0);
+    const foreign = stepMini(s, key('я'), 100);
+    expect(foreign.steals).toBe(1);
+    expect(foreign.passes).toBe(0);
+    const early = stepMini(s, key(' '), 100);
+    expect(early.steals).toBe(0);
+    expect(early.holder).toBe(s.holder);
+    expect(early.passes).toBe(0);
   });
 
-  it('Ловит: у ворот — нападающий (последний в составе) после пасов; номер бьющего отдаёт движок', () => {
-    const s = startMini(ctx(7), 3);
-    expect(shooter(s)).toBeNull();
-    const fwd = s.team.length - 1;
-    const direct = stepMini(s, key(s.team[fwd] as string), 100);
-    expect(direct.holder).toBe(fwd);
-    expect(shooter(direct)).toBe(fwd);
-    const mid = stepMini(s, key(s.team[1] as string), 100);
-    expect(shooter(mid)).toBeNull();
+  it('Ловит: в 3×3 и 4×4 прямой заброс на форварда перекрыт защитником; до ворот ведёт только пошаговый пас по открытым линиям', () => {
+    const s3 = startMini(ctx(7), 3);
+    expect(shooter(s3)).toBeNull();
+    expect(openTargets(s3)).toEqual([1]);
+    expect(blockedTargets(s3)).toEqual([2]);
+    const intercepted = stepMini(s3, key(s3.team[2] as string), 100);
+    expect(intercepted.steals).toBe(1);
+    expect(intercepted.foe).not.toBeNull();
+    const mid = stepMini(s3, key(s3.team[1] as string), 100);
+    expect(mid.holder).toBe(1);
     expect(atGoal(mid)).toBe(false);
-    expect(atGoal(direct)).toBe(true);
+    expect(openTargets(mid)).toEqual([2]);
+    const ready = stepMini(mid, key(mid.team[2] as string), 200);
+    expect(ready.holder).toBe(2);
+    expect(shooter(ready)).toBe(2);
+    expect(atGoal(ready)).toBe(true);
   });
 
-  it('Ловит: после отбора мяч у другого игрока, розыгрыш сначала', () => {
+  it('Ловит: после потери мяч переходит сопернику; верная буква защитника перехватывает, промах/таймаут приближает удар по нашим воротам', () => {
     let s = startMini(ctx(7), 3);
     s = stepMini(s, key(s.team[1] as string), 100);
     const lost = stepMini(s, key('я'), 200);
-    expect(lost.holder).not.toBe(s.holder);
-    expect(lost.holder).toBe((s.holder + 1) % 3);
+    expect(lost.foe).not.toBeNull();
+    expect(lost.foe?.stepsLeft).toBe(cfg.mini.foeSteps);
     expect(lost.passes).toBe(0);
-    expect(lost.since).toBe(200);
+    const recovered = stepMini(lost, key(guardKey(lost) as string), 350);
+    expect(recovered.foe).toBeNull();
+    expect(recovered.recovers).toBe(1);
+    expect(recovered.holder).toBe(0);
   });
 
   it('Ловит: удар нападающим — гол или сейв по надёжности; победа продолжает серию, ничья и поражение обнуляют', () => {
@@ -237,18 +268,14 @@ describe('К5 · Мини-футбол', () => {
     expect(stepMini(end, key(' '), cfg.mini.matchMs + 1)).toBe(end);
   });
 
-  it('Ловит: мяч держат дольше срока — отбор; атака соперника по своим часам идёт и без бездействия; каждый stealsPerGoal-й отбор — гол', () => {
+  it('Ловит: просрочка удержания отдаёт мяч сопернику; без перехвата соперник доходит до наших ворот и бьёт', () => {
     let s = startMini(ctx(4), 3);
     s = stepMini(s, tick, cfg.mini.holdMs + 1);
     expect(s.steals).toBe(1);
-    expect(s.them).toBe(0);
-    let busy = startMini(ctx(4), 3);
-    for (let t = 1000; t < cfg.mini.foeMs; t += 1000) busy = stepMini(busy, key(right(busy)), t);
-    busy = stepMini(busy, tick, cfg.mini.foeMs + 500);
-    expect(busy.steals).toBe(1);
-    let g = startMini(ctx(4), 3);
-    for (let i = 1; i <= cfg.mini.stealsPerGoal; i++) g = stepMini(g, key('я'), i * 10);
-    expect(g.them).toBe(1);
+    expect(s.foe).not.toBeNull();
+    const afterFoe = stepMini(s, tick, s.since + cfg.mini.foeSteps * foeStepLimit() + 50);
+    expect(afterFoe.foe).toBeNull();
+    expect(afterFoe.lastShot?.side).toBe('them');
   });
 
   it('Ловит: сила от ранга — при тех же нажатиях высокий ранг даёт не меньше голов, чем низкий, и держит мяч дольше', () => {
@@ -260,15 +287,16 @@ describe('К5 · Мини-футбол', () => {
     const low = run(0);
     const high = run(4);
     expect(high.us).toBeGreaterThanOrEqual(low.us);
-    expect(high.them).toBeLessThanOrEqual(low.them);
+    expect(high.us - high.them).toBeGreaterThanOrEqual(low.us - low.them);
+    expect(high.steals).toBeLessThanOrEqual(low.steals);
     expect(holdLimit(high, 0)).toBeGreaterThan(holdLimit(low, 0));
     expect(shotChance(high)).toBeGreaterThan(shotChance(low));
   });
 
   /** Ребёнок: клавиша раз в `pace` мс; ошибка с вероятностью `err` — мимо; `mash` — любая клавиша подряд. */
-  const play = (seed: number, pace: number, err: number, mash = false, tactic: string | null = null): MiniState => {
+  const play = (seed: number, pace: number, err: number, mash = false, tactic: string | null = null, cur = 7): MiniState => {
     const rnd = createRandom(seed * 7 + 1);
-    let s = startMini(ctx(4, 0, 1, tactic), seed);
+    let s = startMini(ctx(cur, 0, 1, tactic), seed);
     for (let t = pace; !s.over; t += pace) {
       const any = [...keys, ' '][randomInt(rnd, keys.length + 1)] as string;
       const pressed = [right(s), 'я', any][Math.min(2, Number(rnd() < err) + 2 * Number(mash))] as string;
@@ -278,40 +306,100 @@ describe('К5 · Мини-футбол', () => {
   };
   const seeds = Array.from({ length: 30 }, (_, i) => i + 1);
 
-  it('Ловит: средний ребёнок (клавиша в 1,5 с, 5 % ошибок) выигрывает с разницей 1–2; колотящий по клавишам проигрывает (067-Р52)', () => {
-    const diffs = seeds.map((x) => { const s = play(x, 1500, 0.05); return s.us - s.them; });
-    const mean = diffs.reduce((a, b) => a + b, 0) / diffs.length;
-    expect(mean).toBeGreaterThanOrEqual(1);
-    expect(mean).toBeLessThanOrEqual(2);
-    expect(diffs.filter((d) => d > 0).length).toBeGreaterThanOrEqual(16);
-    const mash = seeds.map((x) => play(x, 300, 0, true));
+  it('К13 Момент 19 Вариант А: динамический прессинг по отрыву счёта, внимательный ребёнок выигрывает ≥ 22/30 (счёт ≤ 12, живая оборона), спамер и колотящий — 0/30', () => {
+    const even = startMini(ctx(7), 3);
+    const ahead: MiniState = { ...even, us: 4, them: 0 };
+    expect(holdLimit(ahead, 0)).toBeLessThan(holdLimit(even, 0));
+    expect(foeStepLimit(ahead)).toBeLessThan(foeStepLimit(even));
+
+    const games = seeds.map((x) => play(x, 1400, 0.06, false, null, 7));
+    const diffs = games.map((s) => s.us - s.them);
+    expect(diffs.filter((d) => d > 0).length).toBeGreaterThanOrEqual(22);
+    expect(Math.max(...games.map((s) => s.us))).toBeLessThanOrEqual(12);
+    expect(games.filter((s) => (s.recovers ?? 0) > 0).length).toBeGreaterThanOrEqual(20);
+    const mash = seeds.map((x) => play(x, 300, 0, true, null, 7));
     expect(mash.filter((m) => m.us > m.them)).toHaveLength(0);
+    const spamWins = seeds.filter((x) => {
+      let s = startMini(ctx(7, 0, 1), x);
+      const locked = s.team[2] as string;
+      let toggle = false;
+      for (let t = 500; !s.over; t += 500) {
+        toggle = !toggle;
+        s = stepMini(s, key(toggle ? locked : ' '), t);
+      }
+      return s.us > s.them;
+    });
+    expect(spamWins).toHaveLength(0);
   });
 
-  it('К21 тактики: каждая меняет одно своё — Фланг удар, Прессинг гол соперника, Короткий пас часы соперника, Контратака розыгрыш после отбора; остальное прежнее', () => {
-    const base = startMini(ctx(4), 3);
-    const t = (id: string) => startMini(ctx(4, 0, 0, id), 3);
+  it('К21 тактики Вариант А: Фланг — удар +12 %, Прессинг — 3 шага сопернику, Короткий пас — удержание +2 с, Контратака — после перехвата сразу удар', () => {
+    const base = startMini(ctx(7), 3);
+    const t = (id: string) => startMini(ctx(7, 0, 0, id), 3);
     const T = cfg.mini.tactics;
-    expect(shotChance(t('wing'))).toBeCloseTo(shotChance(base) + T.wing.shotBonus);
-    expect([stealsToGoal(t('wing')), foeEvery(t('wing')), holdLimit(t('wing'), 0)]).toEqual([stealsToGoal(base), foeEvery(base), holdLimit(base, 0)]);
-    let p = t('press');
-    for (let i = 1; i < T.press.stealsPerGoal; i++) p = stepMini(p, key('я'), i * 10);
-    expect(p.them).toBe(0);
-    expect(stepMini(p, key('я'), 100).them).toBe(1);
-    expect(shotChance(t('press'))).toBe(shotChance(base));
-    expect(foeEvery(t('short'))).toBe(cfg.mini.foeMs + T.short.foeBonusMs);
-    expect(t('short').foeAt).toBe(foeEvery(t('short')));
-    const busy = (id: string | null): number => {
-      let s = startMini(ctx(4, 0, 0, id), 3);
-      for (let at = 1000; at < cfg.mini.foeMs; at += 1000) s = stepMini(s, key(right(s)), at); // мяч не держат — отбор только по часам соперника
-      return stepMini(s, tick, cfg.mini.foeMs + 500).steals;
-    };
-    expect([busy('short'), busy(null)]).toEqual([0, 1]);
+    expect(shotChance(t('wing'))).toBe(shotChance(base));
+    expect(shotChance({ ...t('wing'), prepared: true })).toBeCloseTo(shotChance(base) + T.wing.shotBonus);
+    expect(foeStepsOf(t('press'))).toBe(T.press.foeSteps);
+    expect(foeStepsOf(base)).toBe(cfg.mini.foeSteps);
+    expect(stepMini(t('press'), key('я'), 100).foe?.stepsLeft).toBe(3);
+    expect(holdLimit(t('short'), 0)).toBe(holdLimit(base, 0) + T.short.holdBonusMs);
     expect(shotChance(t('short'))).toBe(shotChance(base));
-    const late = stepMini(t('counter'), tick, cfg.mini.holdMs + 1);
-    expect([late.steals, late.holder, late.passes, atGoal(late)]).toEqual([1, forward(late), cfg.mini.minPasses, true]);
-    expect(atGoal(stepMini(base, tick, cfg.mini.holdMs + 1))).toBe(false);
-    expect(atGoal(stepMini(t('counter'), key('я'), 100))).toBe(false); // по своей ошибке — розыгрыш прежний
+    const lost = stepMini(t('counter'), key('я'), 100);
+    expect(lost.foe).not.toBeNull();
+    const boom = stepMini(lost, key(guardKey(lost) as string), 300);
+    expect([boom.foe, boom.holder, atGoal(boom)]).toEqual([null, forward(boom), true]);
+  });
+
+  it('Ловит: Фланг готовится пасом открытому краю, сохраняется до удара нападающего и сбрасывается после него — в 3×3 и 4×4', () => {
+    for (const cur of [7, 11]) {
+      const initial = startMini(ctx(cur, 0, 0, 'wing'), 4);
+      expect(initial.prepared).toBe(false);
+      const openIdx = openTargets(initial)[0]!;
+      const wide = stepMini(initial, key(initial.team[openIdx] as string), 100);
+      expect(wide.holder).toBe(openIdx);
+      expect(wide.prepared).toBe(true);
+      const ready = stepMini(wide, key(wide.team[forward(wide)] as string), 300);
+      expect(atGoal(ready)).toBe(true);
+      expect(ready.prepared).toBe(true);
+      const shot = stepMini(ready, key(' '), 400);
+      expect(shot.shots).toBe(1);
+      expect(shot.prepared).toBe(false);
+    }
+  });
+
+  it('Ловит: отбор по ошибке и по часам сбрасывает подготовку Фланга; обычная игра и другие тактики её не получают', () => {
+    const start = startMini(ctx(7, 0, 0, 'wing'), 3);
+    const ready = stepMini(start, key(start.team[1] as string), 100);
+    expect(ready.prepared).toBe(true);
+    expect(stepMini(ready, key('я'), 200).prepared).toBe(false);
+    expect(stepMini(ready, tick, ready.since + holdLimit(ready, ready.holder) + 1).prepared).toBe(false);
+    const plain = stepMini(startMini(ctx(7), 3), key(start.team[1] as string), 100);
+    expect(plain.prepared).toBe(false);
+    for (const tactic of ['press', 'short', 'counter']) {
+      const other = startMini(ctx(7, 0, 0, tactic), 3);
+      expect(stepMini(other, key(other.team[1] as string), 100).prepared).toBe(false);
+    }
+  });
+
+  it('Ловит: детерминированная серия ударов — прежние +0,03 только у prepared; остальные исходы при том же зерне совпадают', () => {
+    let improved = 0;
+    for (let seed = 1; seed <= 500; seed++) {
+      const initial = startMini(ctx(4, 0, 0, 'wing'), seed);
+      const state = { ...initial, holder: forward(initial), passes: cfg.mini.minPasses };
+      expect(shotChance(state)).toBe(cfg.mini.shotBase);
+      expect(shotChance({ ...state, prepared: true })).toBeCloseTo(cfg.mini.shotBase + cfg.mini.tactics.wing.shotBonus);
+      const plain = stepMini(state, key(' '), 100);
+      const ready = stepMini({ ...state, prepared: true }, key(' '), 100);
+      expect(ready.them).toBe(plain.them);
+      expect(ready.steals).toBe(plain.steals);
+      expect(ready.shots).toBe(plain.shots);
+      expect(ready.prepared).toBe(false);
+      expect(plain.prepared).toBe(false);
+      expect(ready.us - plain.us).toBeGreaterThanOrEqual(0);
+      expect(ready.us - plain.us).toBeLessThanOrEqual(1);
+      improved += ready.us - plain.us;
+    }
+    expect(improved).toBeGreaterThan(0);
+    expect(improved).toBeLessThan(500);
   });
 
   it('К21 без тактики или с неизвестной — игра прежняя; тактики открывают туры «Школы» 4, 8, 12, 16', () => {
@@ -324,14 +412,13 @@ describe('К5 · Мини-футбол', () => {
     expect(TACTIC_IDS).toEqual(['wing', 'press', 'short', 'counter']);
   });
 
-  it('К21 честность: ни одна тактика не заведомо сильнее — средний ребёнок с любой выигрывает не больше чем на 1,2 лучше, чем без неё; колотящий по клавишам проигрывает и с тактикой', () => {
-    const mean = (tc: string | null): number => seeds.reduce((a, x) => { const s = play(x, 1500, 0.05, false, tc); return a + s.us - s.them; }, 0) / seeds.length;
+  it('К21 честность: ни одна тактика не ломает баланс — средний ребёнок выигрывает с любой, а колотящий проигрывает 0/30', () => {
+    const mean = (tc: string | null): number => seeds.reduce((a, x) => { const s = play(x, 1400, 0.06, false, tc, 7); return a + s.us - s.them; }, 0) / seeds.length;
     const plain = mean(null);
+    expect(plain).toBeGreaterThanOrEqual(3);
     for (const id of TACTIC_IDS) {
-      const gain = mean(id) - plain;
-      expect(gain).toBeGreaterThan(0);
-      expect(gain).toBeLessThanOrEqual(1.2);
-      expect(seeds.map((x) => play(x, 300, 0, true, id)).filter((m) => m.us > m.them)).toHaveLength(0);
+      expect(mean(id)).toBeGreaterThanOrEqual(plain - 0.3);
+      expect(seeds.map((x) => play(x, 300, 0, true, id, 7)).filter((m) => m.us > m.them)).toHaveLength(0);
     }
   });
 
@@ -366,6 +453,10 @@ describe('К5 · Мини-футбол', () => {
 describe('К5 · Штрафной через стенку', () => {
   const keys = ['а', 'о', 'в', 'л'];
   const words = dict.ru.words;
+
+  it('Г.18 старт Штрафного: лимит не выдаём заранее, лишних строк из принятого кадра нет (067-Р255, Р284)', () => {
+    expect(ru.base.free.rules).toEqual(['Пять ударов — пять слов.', 'Слова только из твоих букв.', 'Рекорд — сколько голов из 5 и за какое время.']);
+  });
 
   it('Ловит: слова-мишени — только из выученных букв, 5 ударов, при том же зерне те же', () => {
     for (let seed = 0; seed < 20; seed++) {
@@ -419,6 +510,21 @@ describe('К5 · Штрафной через стенку', () => {
     expect(late.goals).toBe(0);
   });
 
+  it('Р286 причина каждого промаха: неверная буква хранит нужную, таймаут — время; последний удар тоже сохраняется', () => {
+    let s = startFree({ keys, words }, 2);
+    const expected = s.words[0]?.[0] as string;
+    s = stepFree(s, key('я'), 100);
+    expect(s.misses).toEqual([{ reason: 'letter', expected }]);
+    expect(freeMissText(s.misses[0]!)).toBe(`Не та буква — нужна «${expected}»`);
+    s = stepFree(s, tick, s.since + cfg.free.wordMs + 1);
+    expect(s.misses[1]).toMatchObject({ reason: 'time' });
+    expect(freeMissText(s.misses[1]!)).toBe('Не успел');
+    expect(freeMissReasons([true, false, true, false], s.misses)).toEqual([undefined, 'letter', undefined, 'time']);
+    while (!s.over) s = stepFree(s, key('я'), s.since + 100);
+    expect(s.misses).toHaveLength(cfg.free.shots);
+    expect(s.misses.at(-1)).toMatchObject({ reason: 'letter' });
+  });
+
   it('Ловит: время серии — целые секунды; нечётное число шагов по 500 мс округляется вверх (5 шагов = 2,5 с → 3)', () => {
     const s = play(startFree({ keys, words }, 2), [0, 0, 0, 0, 0]);
     expect(s.endedAt).toBe(2500);
@@ -436,153 +542,5 @@ describe('К5 · Штрафной через стенку', () => {
     expect(slow.view).toMatchObject({ record: 'same' });
     const fast = finishFun(first.save, { id: 'free', score: 2, t: 40, run: 'f3' }, { day: '2026-11-19' });
     expect(fast.view).toMatchObject({ record: 'beaten' });
-  });
-});
-
-describe('К21 · Штрафной на экране (067 Т21)', () => {
-  const keys = ['а', 'о', 'в', 'л'];
-  const words = dict.ru.words;
-  const day = '2026-11-19';
-  /** Раздел `base` сеанса и запись: сохранённые патчи копятся в `saved`. */
-  const saver = (base: Base) => {
-    const saved: Base[] = [];
-    return { sections: { base: { data: base } }, saved, save: (patch: Record<string, unknown>) => { saved.push(patch.base as Base); return { ok: true }; } };
-  };
-  const withRecord = (n: number, t: number): Base => ({ ...baseDef.empty(), records: { free: { n, t, day: '2026-11-10' } } });
-
-  it('К21 ряд ударов: гол и мяч в стенку — по смене удара; последний удар закрывает серию', () => {
-    const a = startFree({ keys, words }, 2);
-    const word = a.words[0] as string;
-    let s = a;
-    for (const c of word) s = stepFree(s, key(c), 100);
-    expect(freeResults([], a, s)).toEqual([true]);
-    expect(freeResults([true], a, stepFree(a, tick, 5))).toEqual([true]); // шаг без смены удара ряд не меняет
-    expect(freeResults([true], a, stepFree(a, key('я'), 100))).toEqual([true, false]);
-    let last = a;
-    let res: boolean[] = [];
-    for (let i = 0; i < cfg.free.shots; i++) {
-      const n = stepFree(last, key('я'), 100 + i);
-      res = freeResults(res, last, n);
-      last = n;
-    }
-    expect(last.over).toBe(true);
-    expect(res).toEqual([false, false, false, false, false]);
-  });
-
-  it('К21 мишени: слово удара и два следующих, в конце серии меньше; мяч по набранным буквам — от ноги до 0,72 дуги', () => {
-    const w = ['а', 'б', 'в', 'г', 'д'];
-    expect(freeBoards(w, 0)).toEqual(['а', 'б', 'в']);
-    expect(freeBoards(w, 3)).toEqual(['г', 'д']);
-    expect(freeBoards(w, 4)).toEqual(['д']);
-    expect(freeFlight(0, 3)).toBe(0);
-    expect(freeFlight(2, 3)).toBeCloseTo(0.48, 5);
-    expect(freeFlight(1, 3)).toBeLessThan(freeFlight(2, 3));
-    expect(freeFlight(5, 3)).toBeCloseTo(0.72, 5);
-    expect(freeFlight(0, 0)).toBe(0);
-  });
-
-  it('К21 клавиша удара: любая буква по месту клавиши, не знак и не повтор', () => {
-    expect(freeChar({ code: 'KeyF' })).toBe('а');
-    expect(freeChar({ code: 'KeyG' })).toBe('п'); // не выученная тоже буква: промах решает движок
-    expect(freeChar({ code: 'Digit1' })).toBeNull();
-    expect(freeChar({ code: 'KeyF', repeat: true })).toBeNull();
-    expect(freeChar({ code: 'ShiftLeft' })).toBeNull();
-  });
-
-  it('К21 клавиши в панели: в порядке клавиатуры (ФЫВА ОЛДЖ), не в порядке урока', () => {
-    expect(freeKeyList(['а', 'о', 'в', 'л', 'ы', 'д', 'ф', 'ж'])).toEqual(['Ф', 'Ы', 'В', 'А', 'О', 'Л', 'Д', 'Ж']);
-    expect(freeKeyList(['к', 'а', 'ф'])).toEqual(['Ф', 'А', 'К']);
-  });
-
-  it('К21 рекорд со временем: первая серия пишет голы и секунды (рекорд и последняя игра), 0 монет', () => {
-    const r = saver(baseDef.empty());
-    const end = finishFree(r.sections, r.save, 4, 21, 'f1', day);
-    expect(end).toMatchObject({ score: 4, record: 'first', best: 4, t: 21, bestT: 21, prevT: 0, left: 1, unsaved: false });
-    const b = r.saved[0] as Base;
-    expect(b.records.free).toEqual({ n: 4, t: 21, day });
-    expect(b.lastN.free).toEqual({ n: 4, t: 21 });
-    expect(b.today).toBe(1);
-    expect(baseDef.check(b)).toEqual([]);
-  });
-
-  it('К21 равные голы: быстрее — рекорд побит, медленнее — прежний; рекорд хранит и время', () => {
-    const fast = saver(withRecord(3, 40));
-    expect(finishFree(fast.sections, fast.save, 3, 31, 'f2', day)).toMatchObject({ record: 'beaten', best: 3, t: 31, bestT: 31, prev: 3, prevT: 40 });
-    expect(fast.saved[0]?.records.free).toMatchObject({ n: 3, t: 31 });
-    const slow = saver(withRecord(3, 40));
-    expect(finishFree(slow.sections, slow.save, 3, 55, 'f3', day)).toMatchObject({ record: 'same', best: 3, bestT: 40, t: 55 });
-    expect(slow.saved[0]?.records.free).toMatchObject({ n: 3, t: 40 });
-    const more = saver(withRecord(3, 40));
-    expect(finishFree(more.sections, more.save, 4, 99, 'f4', day).record).toBe('beaten');
-  });
-
-  it('К21 строка итога: первый рекорд с числом и временем, побит — «было …», не побит — рекорд, не записан — причина', () => {
-    const first = saver(baseDef.empty());
-    const e1 = finishFree(first.sections, first.save, 4, 21, 'n1', day);
-    expect(freeEndNote(e1, '')).toBe('Раньше рекорда не было — теперь он твой: 4 из 5 · 0:21. Монет за игры на интерес нет — награда рекорд.');
-    const beaten = saver(withRecord(3, 40));
-    expect(freeEndNote(finishFree(beaten.sections, beaten.save, 4, 30, 'n2', day), '')).toContain('было 3 из 5 · 0:40.');
-    const same = saver(withRecord(4, 25));
-    expect(freeEndNote(finishFree(same.sections, same.save, 3, 30, 'n3', day), '')).toContain('До рекорда 4 из 5 · 0:25.');
-    const lost = { sections: { base: { data: baseDef.empty() } }, save: () => ({ ok: false }) };
-    const e4 = finishFree(lost.sections, lost.save, 4, 21, 'n4', day);
-    expect(e4.unsaved).toBe(true);
-    expect(freeEndNote(e4, 'Нет места.')).toContain('Нет места.');
-    expect(freeEndNote(e4, 'Нет места.')).not.toContain('рекорд');
-    expect(freeScoreText(4, 21)).toBe('4 из 5 · 0:21');
-  });
-  it('К21 первая серия без голов: рекорда не было — в итоге только «монет нет», без «До рекорда 0 из 5 · 0:00»', () => {
-    const r = saver(baseDef.empty());
-    const end = finishFree(r.sections, r.save, 0, 0, 'z1', day);
-    expect(end).toMatchObject({ score: 0, record: 'same', prev: 0, unsaved: false });
-    expect(freeEndNote(end, '')).toBe(ru.base.keepy.noCoins);
-    expect(freeEndNote(end, '')).not.toContain('До рекорда');
-    // с прежним рекордом «До рекорда» остаётся: ноль к нему ближе не делает
-    const old = saver(withRecord(3, 40));
-    expect(freeEndNote(finishFree(old.sections, old.save, 0, 10, 'z2', day), '')).toContain('До рекорда 3 из 5 · 0:40.');
-  });
-
-  it('К21 не записан, но счёт лучше рекорда: «Итог не записан» и причина, ни «было …», ни «побил»', () => {
-    const lost = { sections: { base: { data: withRecord(3, 40) } }, save: () => ({ ok: false }) };
-    const end = finishFree(lost.sections, lost.save, 4, 30, 'u1', day);
-    expect(end).toMatchObject({ unsaved: true, record: 'beaten' });
-    const note = freeEndNote(end, 'Нет места.');
-    expect(note).toBe(`${ru.learn.end.saveFail} Нет места.`);
-    expect(note).not.toContain('было');
-  });
-
-  it('К21 ряд точек серии: сыгранные — гол/мимо, текущий — «now» только в игре, остальные пусты (общий у Штрафного и Вратаря)', () => {
-    expect(seriesPips([true, false], 5, true, 'goal')).toEqual(['goal', 'miss', 'now', '', '']);
-    expect(seriesPips([true, false], 5, false, 'goal')).toEqual(['goal', 'miss', '', '', '']);
-    expect(seriesPips([], 3, true, 'save')).toEqual(['now', '', '']);
-    expect(seriesPips([true, true, true], 3, true, 'save')).toEqual(['save', 'save', 'save']);
-  });
-
-  it('К21 мишени на старте: слова зерна, которое раздаст игра, — те же, что в серии', () => {
-    const ks = ['а', 'о', 'в', 'л', 'ы', 'д'];
-    expect(freeBoards(wordsFor(ks, 12345, words), 0)).toEqual(startFree({ keys: ks, words }, 12345).words.slice(0, 3));
-  });
-
-  it('К22 Р261 зерно партии: первое — зерно кадра стенда, иначе по часам; партия берёт разыгранное заранее, следующее — из него; слова старта = слова серии', () => {
-    expect(firstSeed(54, 1_700_000_000_000)).toBe(54);
-    expect(firstSeed(undefined, 1000)).toBe(rollSeed(1000, 0));
-    const first = firstSeed(undefined, 5000);
-    const a = takeSeed(first, 7000);
-    expect(a.seed).toBe(first);
-    expect(a.next).toBe(rollSeed(7000, first));
-    const ks = ['а', 'о', 'в', 'л', 'ы', 'д'];
-    expect(freeBoards(wordsFor(ks, first, words), 0)).toEqual(startFree({ keys: ks, words }, a.seed).words.slice(0, 3));
-  });
-
-  it('К22 Р268 отсчёт слова: полоска убывает за wordMs, в последние warnMs — тревога; серия кончена — полоски нет; число секунд — из контента', () => {
-    const s = startFree({ keys, words }, 2, 1000);
-    expect(freeWordSeconds).toBe(cfg.free.wordMs / 1000);
-    expect(wordLeft(s, 1000)).toBe(cfg.free.wordMs);
-    expect(freeWordBar(s, 1000)).toEqual({ left: 1, hot: false });
-    expect(freeWordBar(s, 1000 + cfg.free.wordMs / 2)).toEqual({ left: 0.5, hot: false });
-    expect(freeWordBar(s, 1000 + cfg.free.wordMs - cfg.free.warnMs)?.hot).toBe(true);
-    expect(freeWordBar(s, 1000 + cfg.free.wordMs + 500)).toEqual({ left: 0, hot: true });
-    expect(freeWordBar(null, 0)).toBeNull();
-    expect(freeWordBar({ ...s, over: true }, 0)).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ import { useRouter } from 'vue-router';
 import { fill } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { blockText, matchPlayed, tourGate } from '../../app/school/gate';
-import { journalView, needsGrade } from '../../app/school/journal';
+import { journalScrollOf, journalView, needsGrade } from '../../app/school/journal';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
 import { useStageWidth } from '../../components/home/useStageWidth';
@@ -17,17 +17,19 @@ import { isNarrowStage } from '../../components/shell/stageScale';
 import ScreenHead from '../../components/league/ScreenHead.vue';
 import MedalMark from '../../components/school/MedalMark.vue';
 import { emptyDay, type Day } from '../../engine/day/section';
-import { homeView } from '../../engine/home';
-import { dreamText } from '../../app/home/texts';
-import { plural } from '../../i18n/plural';
+import { systemOpen } from '../../engine/home';
 import { ru } from '../../i18n/ru';
 import { emptySchool, type School } from '../../engine/school/section';
 import { setGrade } from '../../engine/school/level';
 import type { SchoolStand } from '../../app/school/frame';
 import GradeAsk from './GradeAsk.vue';
 import JournalSide from './JournalSide.vue';
+import TacticsModal from './TacticsModal.vue';
 
 const t = ru.school;
+const tacticItems = ru.base.mini.tactic.items as Record<string, { name: string }>;
+const tacticChip = (id: string): string => fill(t.tactics.chip, { name: tacticItems[id]?.name ?? id });
+const showTactics = ref(false);
 const TABLE_TOP = 96;
 const ROW_H = 40;
 const asMedal = (m: number): 1 | 2 | 3 => (m === 2 ? 2 : m === 3 ? 3 : 1);
@@ -36,19 +38,16 @@ const router = useRouter();
 const stageW = useStageWidth();
 const narrow = computed(() => isNarrowStage(stageW.value));
 const { session, input, data, today } = useHomeInput();
+const canGoBase = computed(() => input.value !== null && systemOpen('base', input.value));
 const school = computed<School | null>(() => data<School | null>('school', null));
 const view = computed(() => journalView(school.value ?? emptySchool()));
-const home = computed(() => (input.value ? homeView(input.value) : null));
-const head = computed(() => (home.value ? dreamText(home.value) : null));
 const ask = computed(() => needsGrade(school.value));
 /** Сеанс не `ok` (вторая вкладка, сбой записи): тур не начинаем — итог некуда записать; причина — в нижней строке. */
 const blocked = computed(() => blockText(session.status.value));
 /** Тур открывается после первого матча дня (ТЗ-6.1, Ш-З4) и только при записи сеанса — тем же путём, что и экран тура (`tourGate` по разделу `day`). */
 const open = computed(() => tourGate(session.status.value, matchPlayed(data<Day>('day', emptyDay()), today())).kind === 'open');
-/** Пустой журнал (Э3.13): десять строк и «ещё 2 тура ниже»; дальше — как есть, после сыгранных туров журнал листается. */
+/** С первого входа (`tours.length === 0`, Э3.13) таблица листается по всем 18 основным турам (075-Р2). */
 const shown = computed(() => view.value.rows.slice(0, view.value.shown));
-const below = computed(() => view.value.below);
-const belowText = computed(() => fill(t.below, { n: String(below.value), tours: plural(below.value, t.knower.tours) }));
 const kindName = (k: string): string => (k === 'repeat' ? t.repeat.row : (t.kinds[k] ?? k));
 const medalWord = (m: number): string => t.medal[m] ?? '';
 const medalColor = ['#566170', '#8a4a22', '#566170', '#8a6410'];
@@ -70,7 +69,6 @@ const showFoot = computed(() => view.value.due || blocked.value !== null || (sch
 const more = computed(() => view.value.done);
 const mainText = computed(() => (narrow.value ? (more.value ? t.mainNarrow : fill(t.pop.tour, { n: String(view.value.nowN) })) : fill(more.value ? t.mainMore : t.main, { n: String(view.value.nowN), kind: kindName(view.value.nowKind) })));
 const mainSub = computed(() => (!open.value ? ru.home.afterMatch : narrow.value ? `${kindName(view.value.nowKind)} · ${ru.kit.enter}` : ru.kit.enter));
-const aheadText = computed(() => fill(t.ahead, { n: String(view.value.ahead), kinds: plural(view.value.ahead, t.kindsWords) }));
 
 const scroller = ref<HTMLElement | null>(null);
 // кадр стенда (только в разработке): над какой строкой стоит карточка; в игре поставщика нет
@@ -82,7 +80,9 @@ function showPop(e: Event, n: number, medal: number): void {
   pop.value = { n, medal, top: TABLE_TOP + el.offsetTop - (scroller.value?.scrollTop ?? 0) + el.offsetHeight / 2 - 50 };
 }
 function standPop(): void {
-  const n = stand().hover;
+  const frame = stand();
+  if (frame.width === 1024) return; // Э3.14 принят без карточки; на Э3.11 (1920) та же фикстура показывает её
+  const n = frame.hover;
   const row = n === undefined ? null : view.value.rows.find((r) => r.type === 'tour' && r.n === n && r.medal > 0);
   const el = n === undefined ? null : scroller.value?.querySelector<HTMLElement>(`[data-n="${n}"]`);
   if (row && el) pop.value = { n: row.n, medal: row.medal, top: TABLE_TOP + el.offsetTop - (scroller.value?.scrollTop ?? 0) + el.offsetHeight / 2 - 50 };
@@ -95,16 +95,18 @@ const tail = ref(0);
 function toNow(): void {
   const e = scroller.value;
   if (e === null || (school.value?.tours.length ?? 0) === 0) return;
+  const nowIdx = shown.value.findIndex((r) => r.type === 'now');
+  if (nowIdx < 0) return;
   const max = e.scrollHeight - e.clientHeight - tail.value;
-  const target = Math.ceil(max / ROW_H) * ROW_H;
-  tail.value = Math.max(0, target - max);
+  const { target, tail: nextTail } = journalScrollOf(nowIdx, e.clientHeight, max, ROW_H);
+  tail.value = nextTail;
   void nextTick(() => {
     e.scrollTop = target;
     standPop(); // карточка стенда считает верх строки уже по докрученной таблице
   });
 }
 function onKey(e: KeyboardEvent): void {
-  if (ask.value) return;
+  if (ask.value || showTactics.value) return;
   if (e.key === 'Escape') void router.push('/home');
   else if (e.key === 'Enter' && !e.repeat && !(e.target instanceof HTMLButtonElement)) startTour();
   else if (e.code === 'KeyG' && view.value.due) startTour('?repeat=1');
@@ -123,21 +125,17 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
   >
     <div class="bg" />
     <ScreenHead
-      v-if="home && head"
-      :title="`${ru.frame.menu.home} › ${ru.home.houses.school}`"
-      :city="`«${data('club', { name: '' }).name}»`"
-      :stars="`${home.stars.n}/${home.stars.of}`"
-      :fans="home.fans.n"
-      :coins="home.coins"
-      :dream-text="head.text"
-      :dream-pct="head.pct"
-      :chips="[`${ru.frame.menu.home} · ${ru.kit.esc}`]"
+      :title="ru.home.houses.school"
+      :chips="[`${ru.kit.back} · ${ru.kit.esc}`]"
+      :input="input"
+      sub="club"
       @chip="router.push('/home')"
     />
     <JournalSide
       :view="view"
       :knower="school?.knower ?? 0"
       :narrow="narrow"
+      @tactics="showTactics = true"
     />
 
     <div
@@ -221,20 +219,25 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
             class="badge"
           >{{ t.repeat.waits }}</em>{{ r.fixed === 'done' ? t.fixedDone : '' }}</span>
           <span class="end">
-            <i v-if="r.tactic">{{ t.tactic }}</i>
+            <i
+              v-if="r.emblemPart"
+              class="part-badge"
+            >{{ t.emblemBadge }}</i>
+            <button
+              v-if="r.tacticId"
+              type="button"
+              class="tac-chip"
+              @click.stop="showTactics = true"
+            >
+              {{ narrow ? `${t.tactic} ›` : tacticChip(r.tacticId) }}
+            </button>
           </span>
         </div>
         <div
-          v-if="below > 0"
-          class="more first"
-        >
-          {{ belowText }}
-        </div>
-        <div
-          v-else-if="view.ahead > 0"
+          v-if="view.ahead > 0"
           class="more"
         >
-          {{ aheadText }}
+          {{ t.ahead }}
         </div>
       </div>
     </div>
@@ -290,6 +293,13 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
       @pick="saveGrade"
       @close="router.push('/home')"
     />
+    <TacticsModal
+      v-if="showTactics"
+      :open="view.tactics.open"
+      :can-go-base="canGoBase"
+      @close="showTactics = false"
+      @go-base="showTactics = false; router.push('/base/mini')"
+    />
   </main>
 </template>
 
@@ -297,9 +307,9 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 /* числа — базовые px сцены 1024×640 (1920 ÷ 1,6875), как кадры Э3.09–Э3.14 */
 .school { position: absolute; inset: 0; overflow: hidden; }
 .bg { position: absolute; inset: 0; background: linear-gradient(rgb(21 20 58 / 0.6) 0, rgb(21 20 58 / 0.6) 42px, rgb(21 20 58 / 0.4) 110px), url('/art/school/class.webp') center / cover no-repeat; }
-.table { position: absolute; left: 402px; right: 16px; top: 96px; height: 452px; display: flex; flex-direction: column; box-sizing: border-box; background: var(--paper); color: var(--paper-text); border: 1px solid var(--paper-border); border-radius: 8px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.5); overflow: hidden; font-size: 16px; }
+.table { position: absolute; left: calc(var(--stage-inset, 0px) + 402px); right: calc(var(--stage-inset, 0px) + 16px); top: 96px; height: 452px; display: flex; flex-direction: column; box-sizing: border-box; background: var(--paper); color: var(--paper-text); border: 1px solid var(--paper-border); border-radius: 8px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.5); overflow: hidden; font-size: 16px; }
 .table.tall { height: 520px; }
-.th, .tr { display: grid; grid-template-columns: 48px minmax(0, 1fr) 140px 112px 76px; align-items: center; box-sizing: border-box; height: 40px; padding: 0 14px 0 10px; border-bottom: 1px solid #ecebf2; flex: none; }
+.th, .tr { display: grid; grid-template-columns: 44px minmax(0, 1fr) 128px 104px minmax(112px, auto); align-items: center; box-sizing: border-box; height: 40px; padding: 0 12px 0 10px; border-bottom: 1px solid #ecebf2; flex: none; gap: 4px; }
 .th { height: 28px; background: var(--paper-note); font-size: 12px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: #6b6b76; }
 .rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .tr b { font-weight: 700; }
@@ -316,16 +326,18 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 .tr.link { cursor: pointer; }
 .tr.link:hover { background: #eef2fa; }
 .tr em { margin-left: 8px; padding: 1px 9px; letter-spacing: 0.3px; border: 1px solid var(--paper-border); border-radius: 999px; background: #fff; font-size: 12px; font-style: normal; font-weight: 800; text-transform: uppercase; color: #4a4a55; }
-.end { justify-self: end; }
-.end i { padding: 1px 7px; border: 1px solid var(--paper-border); border-radius: 999px; background: #fff; font-size: 11px; font-style: normal; font-weight: 800; color: #4a4a55; }
-.more.first { height: 24px; line-height: 24px; }
+.end { justify-self: end; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.end .part-badge { padding: 1px 7px; border: 1px solid #b5dec2; border-radius: 999px; background: #eef7f1; font-size: 11px; font-style: normal; font-weight: 800; color: #14683a; }
+.end .tac-chip { padding: 2px 8px; border: 1px solid var(--paper-border); border-radius: 999px; background: #fff; font: inherit; font-size: 11px; font-weight: 800; color: #2b4c8c; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.end .tac-chip:hover { background: #eef4ff; border-color: #2b4c8c; }
+.end .tac-chip:focus-visible { outline: 2px solid var(--paper-focus); outline-offset: 1px; }
 .more { height: 30px; line-height: 30px; padding-left: 56px; color: #6b6b76; font-size: 14px; }
-.pop-l { right: 16px; width: 217px; box-sizing: border-box; }
+.pop-l { right: calc(var(--stage-inset, 0px) + 16px); width: 217px; box-sizing: border-box; }
 .pop-l.tail::after { left: -10px; top: 40px; bottom: auto; margin-left: 0; border: 10px solid transparent; border-left: 0; border-right-color: rgb(31 33 82); }
-.main { position: absolute; left: 19px; top: 563px; width: 366px; height: 50px; white-space: nowrap; }
-.narrow .table, .narrow .foot { left: 346px; }
+.main { position: absolute; left: calc(var(--stage-inset, 0px) + 19px); top: 563px; width: 366px; height: 50px; white-space: nowrap; }
+.narrow .table, .narrow .foot { left: calc(var(--stage-inset, 0px) + 346px); }
 .narrow .main.primary { width: 310px; padding: 2px 8px; font-size: 26px; line-height: 1.08; }
 .narrow .main :deep(small) { font-size: 15px; line-height: 1.1; }
-.foot { position: absolute; left: 402px; right: 16px; top: 560px; height: 56px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-radius: 12px; background: rgb(31 33 82 / 0.9); box-shadow: inset 0 0 0 1.5px var(--border); font-size: 14px; color: var(--text-muted); }
+.foot { position: absolute; left: calc(var(--stage-inset, 0px) + 402px); right: calc(var(--stage-inset, 0px) + 16px); top: 560px; height: 56px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-radius: 12px; background: rgb(31 33 82 / 0.9); box-shadow: inset 0 0 0 1.5px var(--border); font-size: 14px; color: var(--text-muted); }
 .foot b { font-size: 16px; color: var(--text); }
 </style>

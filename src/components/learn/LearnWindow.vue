@@ -8,6 +8,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { gameIcon } from '../break/gameIcon';
+import { setActivityOverride } from '../../app/day/useActivityTracker';
 import { beginLearn, commitLearn, inputLearn, isFormsPlay, playOf, type CommitDeps, type GameInput, type LearnFlow } from '../../app/learn/run';
 import { ARENA_ASPECT, endLadder, endOf, endPrimary, gameName, keyAction, leadOf, missOf, mmss, playLadder, progressOf, schoolKind, type EndModel, type Ladder, type Miss } from '../../app/learn/view';
 import type { FormsAction } from '../../engine/learn/forms';
@@ -17,6 +18,7 @@ import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 import KitTag from '../kit/KitTag.vue';
 import { ENTER_DELAY, enterAllowed } from '../panel/focusCycle';
+import { useLayerKeys } from '../panel/useLayerKeys';
 import Arrows from './games/Arrows.vue';
 import Forms from './games/Forms.vue';
 import Mouse from './games/Mouse.vue';
@@ -33,6 +35,8 @@ const props = defineProps<{
   deps?: CommitDeps;
   /** Цвет формы наших фишек. */
   kitBody: string;
+  /** Второй цвет формы (кант фишек, Момент 6). */
+  kitTrim?: string | undefined;
   /** Цвет соперника матча — фишки защитников на арене (067-Р105); нет — оранжевый. */
   rivalBody?: string | undefined;
   /** Раскладка курса (подписи клавиш «Собери клавиатуру»). */
@@ -62,7 +66,7 @@ watch(() => props.flow, (f) => void ((cur.value = f), (miss.value = props.miss ?
 const f = computed(() => cur.value);
 const name = computed(() => gameName(f.value.game));
 const goldTime = computed(() => mmss((GAMES.find((g) => g.id === f.value.game)?.t ?? 0) * 1000));
-const letter = computed(() => (f.value.ctx.learned[0] ?? '').toUpperCase());
+const letter = computed(() => f.value.ctx.learned[0] ?? '');
 const isNew = computed(() => f.value.step === 'start' && props.before.step === 0 && props.before.best === null);
 const end = computed(() => (f.value.step === 'end' ? endOf(f.value, props.before) : null));
 const time = computed(() => mmss(f.value.run?.ms ?? (f.value.run ? (props.frozenNow ?? tick.value) - f.value.run.startedAt : 0)));
@@ -90,9 +94,12 @@ function reset(): void {
   stepAt.value = globalThis.performance.now();
 }
 const card = ref<HTMLElement | null>(null);
-/** Фокус — на главную кнопку шага («Играть», «Второй тайм»/«Ещё раз»): Enter нажимает её, а не то, что под затемнением. В игре кнопок нет. */
+/** Фокус — на главную кнопку шага («Играть», «Второй тайм»/«Ещё раз»), а при старте раунда (`play`) — на контейнер окна (Момент 18). */
 function focusPrimary(): void {
-  void nextTick(() => card.value?.querySelector<HTMLElement>('button.primary')?.focus());
+  void nextTick(() => {
+    if (f.value.step === 'play') card.value?.focus({ preventScroll: true });
+    else card.value?.querySelector<HTMLElement>('button.primary')?.focus();
+  });
 }
 watch(() => f.value.step, focusPrimary);
 function begin(): void {
@@ -122,7 +129,7 @@ function onKey(e: KeyboardEvent): void {
   const s = f.value;
   const listOpen = card.value?.querySelector('[aria-expanded="true"]') != null;
   const plainButton = e.target instanceof HTMLButtonElement && !e.target.classList.contains('primary');
-  const a = keyAction(s.step, s.game, { key: e.key, repeat: e.repeat, shift: e.shiftKey, plainButton }, listOpen);
+  const a = keyAction(s.step, s.game, { key: e.key, code: e.code, repeat: e.repeat, shift: e.shiftKey, plainButton }, listOpen);
   if (a === null) return;
   e.preventDefault();
   e.stopPropagation();
@@ -134,13 +141,14 @@ function onKey(e: KeyboardEvent): void {
     else emit('second');
   }
 }
+useLayerKeys(onKey);
 onMounted(() => {
+  if (props.frozenNow === undefined) setActivityOverride('study');
   focusPrimary();
-  globalThis.addEventListener('keydown', onKey, true);
   if (props.frozenNow === undefined) timer = globalThis.setInterval(() => void (tick.value = Date.now()), 250);
 });
 onBeforeUnmount(() => {
-  globalThis.removeEventListener('keydown', onKey, true);
+  if (props.frozenNow === undefined) setActivityOverride(null);
   globalThis.clearInterval(timer);
 });
 </script>
@@ -154,6 +162,7 @@ onBeforeUnmount(() => {
       :class="f.step"
       role="dialog"
       aria-modal="true"
+      tabindex="-1"
       :aria-labelledby="titleId"
     >
       <KitTag
@@ -176,6 +185,16 @@ onBeforeUnmount(() => {
           v-if="school"
           class="school"
         >{{ t.schoolLink.replace('{kind}', school) }}</span>
+        <KeyButton
+          v-if="f.step === 'play'"
+          quiet
+          class="head-close"
+          tabindex="-1"
+          :sub="ru.kit.esc"
+          @click="emit('close')"
+        >
+          {{ ru.kit.close }}
+        </KeyButton>
       </div>
       <p class="lead">
         <b v-if="lead.bold">{{ lead.bold }}</b>{{ lead.rest }}
@@ -190,6 +209,7 @@ onBeforeUnmount(() => {
             :end="end"
             :name="name"
             :gold-time="goldTime"
+            :static-motion="frozenNow !== undefined"
           />
           <div
             v-else
@@ -202,6 +222,7 @@ onBeforeUnmount(() => {
                 :s="shown.s"
                 :miss="miss"
                 :body="kitBody"
+                :trim="kitTrim"
                 :rival="rivalBody"
                 :letter="letter"
               />
@@ -211,6 +232,7 @@ onBeforeUnmount(() => {
                 :seed="f.seed"
                 :miss="miss"
                 :body="kitBody"
+                :trim="kitTrim"
                 :rival="rivalBody"
                 @input="(input) => feed({ game: 'mouse', input })"
               />
@@ -219,6 +241,7 @@ onBeforeUnmount(() => {
                 :s="shown.s"
                 :miss="miss"
                 :body="kitBody"
+                :trim="kitTrim"
                 @click="feed({ game: 'tab', input: 'click' })"
               />
               <Forms
@@ -226,6 +249,7 @@ onBeforeUnmount(() => {
                 :s="shown.s"
                 :strip="strip"
                 :idle="f.step === 'start'"
+                :body="kitBody"
                 @act="act"
               />
               <Puzzle
@@ -341,12 +365,14 @@ onBeforeUnmount(() => {
 <style scoped>
 .layer { position: absolute; inset: 0; }
 .win { left: 50%; margin-left: -450px; top: 105px; width: 900px; height: 490px; display: flex; flex-direction: column; gap: 8px; padding: 12px 18px 14px; text-align: left; }
+.win:focus { outline: none; }
 .win.play { height: 426px; }
 .new { position: absolute; top: -10px; left: 14px; padding: 1px 6px; font-size: 12px; }
 .head { display: flex; align-items: center; gap: 12px; }
 .ico { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.5); }
 .school { align-self: flex-end; margin-bottom: 4px; font-size: 15px; font-weight: 700; color: #8fe3a8; }
 .head h2 { margin: 0; font-size: 26px; line-height: 1; text-shadow: none; }
+.head-close { margin-left: auto; flex: none; }
 .lead { margin: 0; font-size: 16px; color: var(--text-muted); }
 .lead b { color: var(--text); }
 .body { display: grid; grid-template-columns: 1fr 286px; grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0; }

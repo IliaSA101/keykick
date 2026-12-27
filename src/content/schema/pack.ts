@@ -24,6 +24,8 @@ export interface PackManifest {
     lessons: string;
     /** Файлы текстов по языку объяснения. */
     text: Record<string, string>;
+    /** Необязательный файл режиссёрских рецептов уроков (Методика keykick v2.4, 073 Т1). */
+    recipes?: string;
   };
 }
 
@@ -63,11 +65,35 @@ export interface PackText {
   stages: Record<string, string>;
 }
 
+/** Слот строки в рецепте урока: каноническая строка или пул 2–3 вычитанных строк-дублёров ([0] — канон). */
+export type RecipeSlot = string | string[];
+
+/** Режиссёрский рецепт одного урока: разминка, два тайма атак и доп. время. */
+export interface PackLessonRecipe {
+  rows: number;
+  archetype?: string;
+  repeatMode?: string;
+  warmup: RecipeSlot[][];
+  half1: RecipeSlot[][];
+  half2: RecipeSlot[][];
+  extra: RecipeSlot[];
+  /** Паттерны разворота логических слотов (сценарии Кубка v2.5: `'AABBC'`, `'ABABC'`, `'ABCDE'`, `'AABC'`, `'ABAB'`, `'ABCD'`). */
+  patterns?: {
+    half1: string[];
+    half2: string[];
+    extra: string;
+  };
+}
+
+/** Файл рецептов пакета: id урока → рецепт. */
+export type PackRecipes = Record<string, PackLessonRecipe>;
+
 /** Пакет целиком, как его отдаёт загрузчик. */
 export interface Pack {
   manifest: PackManifest;
   lessons: PackLessons;
   text: Record<string, PackText>;
+  recipes?: PackRecipes;
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -101,6 +127,9 @@ export function check(x: unknown): string[] {
         if (!WORD.test(lang)) errs.push(`files.text.${lang}: язык — латиница`);
         if (typeof path !== 'string' || !SAFE_PATH.test(path)) errs.push(`files.text.${lang}: ожидался путь внутри пакета`);
       }
+    }
+    if (files.recipes !== undefined && (typeof files.recipes !== 'string' || !SAFE_PATH.test(files.recipes))) {
+      errs.push('files.recipes: ожидался путь внутри пакета');
     }
   }
   return errs;
@@ -160,5 +189,98 @@ export function checkText(x: unknown, order: readonly string[], stageNumbers: re
   }
   if (!isObj(stages)) errs.push('stages: ожидался объект');
   else for (const n of stageNumbers) if (!filled(stages[String(n)])) errs.push(`stages.${n}: нет названия ступени`);
+  return errs;
+}
+
+/** Проверка одного слота строки рецепта: непустая строка или непустой массив непустых строк ≤ rowWidth. */
+function checkSlot(slot: unknown, rowWidth: number, label: string, errs: string[]): void {
+  const lines: unknown[] = Array.isArray(slot) ? slot : [slot];
+  if (lines.length === 0) {
+    errs.push(`${label}: пустой список вариантов`);
+    return;
+  }
+  for (const s of lines) {
+    if (!filled(s)) errs.push(`${label}: пустая строка`);
+    else if (s.length > rowWidth) errs.push(`${label}: строка длиннее ${rowWidth} зн.`);
+  }
+}
+
+/** Проверка списка атак (массив массивов слотов). */
+function checkBlocks(blocks: unknown, rowWidth: number, label: string, errs: string[], allowEmpty = false): void {
+  if (!Array.isArray(blocks) || (!allowEmpty && blocks.length === 0)) {
+    errs.push(`${label}: ожидался массив блоков`);
+    return;
+  }
+  for (let i = 0; i < blocks.length; i++) {
+    const b: unknown = blocks[i];
+    if (!Array.isArray(b) || b.length === 0) errs.push(`${label}[${i}]: ожидался непустой блок строк`);
+    else for (let j = 0; j < b.length; j++) checkSlot(b[j], rowWidth, `${label}[${i}][${j}]`, errs);
+  }
+}
+
+/** Проверка паттерна разворота логических слотов (например `'AABBC'` для 3 слотов и 5 строк). */
+function checkPattern(pat: unknown, slotsLen: number, rows: number, label: string, errs: string[]): void {
+  if (typeof pat !== 'string' || !/^[A-Z]+$/.test(pat)) {
+    errs.push(`${label}: ожидался паттерн из заглавных латинских букв`);
+    return;
+  }
+  if (pat.length !== rows) errs.push(`${label}: длина паттерна (${pat.length}) должна совпадать с rows (${rows})`);
+  for (const ch of pat) {
+    const idx = ch.charCodeAt(0) - 65;
+    if (idx < 0 || idx >= slotsLen) errs.push(`${label}: слот ${ch} вне диапазона 0..${slotsLen - 1}`);
+  }
+}
+
+/** Проверка списка паттернов тайма против блоков слотов. */
+function checkPatternsList(pats: unknown, blocks: unknown, rows: number, label: string, errs: string[]): void {
+  if (!Array.isArray(pats) || !Array.isArray(blocks) || pats.length !== blocks.length) {
+    errs.push(`${label}: длина должна совпадать с числом атак`);
+    return;
+  }
+  for (let i = 0; i < pats.length; i++) {
+    const b: unknown = blocks[i];
+    if (Array.isArray(b)) checkPattern(pats[i], b.length, rows, `${label}[${i}]`, errs);
+  }
+}
+
+/** Проверка одного рецепта (урока или сценария Кубка). */
+function checkRecipeEntry(r: unknown, id: string, rowWidth: number, errs: string[]): void {
+  if (!isObj(r)) {
+    errs.push(`${id}: нет рецепта`);
+    return;
+  }
+  const hasRows = isInt(r.rows, 1);
+  if (!hasRows) errs.push(`${id}.rows: ожидалось целое от 1`);
+  const rows = hasRows ? (r.rows as number) : 0;
+  checkBlocks(r.warmup, rowWidth, `${id}.warmup`, errs, true);
+  checkBlocks(r.half1, rowWidth, `${id}.half1`, errs);
+  checkBlocks(r.half2, rowWidth, `${id}.half2`, errs);
+  if (Array.isArray(r.half1) && r.half1.length !== 3) errs.push(`${id}.half1: ожидалось 3 атаки`);
+  if (Array.isArray(r.half2) && r.half2.length !== 3) errs.push(`${id}.half2: ожидалось 3 атаки`);
+  if (!Array.isArray(r.extra) || r.extra.length === 0) errs.push(`${id}.extra: ожидался непустой блок строк`);
+  else for (let j = 0; j < r.extra.length; j++) checkSlot(r.extra[j], rowWidth, `${id}.extra[${j}]`, errs);
+  if (r.patterns === undefined) return;
+  if (!isObj(r.patterns)) {
+    errs.push(`${id}.patterns: ожидался объект`);
+    return;
+  }
+  checkPatternsList(r.patterns.half1, r.half1, rows, `${id}.patterns.half1`, errs);
+  checkPatternsList(r.patterns.half2, r.half2, rows, `${id}.patterns.half2`, errs);
+  if (Array.isArray(r.extra)) checkPattern(r.patterns.extra, r.extra.length, rows, `${id}.patterns.extra`, errs);
+}
+
+/** Проверка файла рецептов против порядка уроков и ширины строки (допускает ключи Кубка `<курс>.<лига>.cup-<N>`). */
+export function checkRecipes(x: unknown, order: readonly string[], rowWidth: number): string[] {
+  if (!isObj(x)) return ['рецепты: ожидался объект'];
+  const errs: string[] = [];
+  const prefix = order[0]?.split('.').slice(0, 2).join('.') ?? '';
+  const cupRe = prefix !== '' ? new RegExp(`^${prefix.replace('.', '\\.')}\\.cup-\\d+$`) : null;
+  const isCupKey = (id: string): boolean => cupRe !== null && cupRe.test(id);
+  for (const id of order) checkRecipeEntry(x[id], id, rowWidth, errs);
+  for (const id of Object.keys(x)) {
+    if (order.includes(id)) continue;
+    if (isCupKey(id)) checkRecipeEntry(x[id], id, rowWidth, errs);
+    else errs.push(`${id}: лишний рецепт — урока нет в order`);
+  }
   return errs;
 }

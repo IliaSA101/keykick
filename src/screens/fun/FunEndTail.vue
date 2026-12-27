@@ -19,7 +19,6 @@ defineEmits<{ again: []; out: [] }>();
   <small>{{ note }}</small>
   <div class="btns">
     <FunEndButtons
-      :left="end.left"
       @again="$emit('again')"
       @out="$emit('out')"
     />

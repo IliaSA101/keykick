@@ -3,6 +3,8 @@
  * Раздел «панели»: карточка перехода, тренер, плашка события, подсказка наведения, выбор из списка — eb-panels (063 К7).
  * Карточка матча, портрет и реплика тренера с ×, карточки «Район строится / открыт» — в волне своего экрана (Р33).
  */
+import { useCoach } from '../../app/coach/who';
+import { fill } from '../../app/home/texts';
 import CoachBubble from '../../components/panel/CoachBubble.vue';
 import EventPlate from '../../components/panel/EventPlate.vue';
 import GoCard from '../../components/panel/GoCard.vue';
@@ -13,6 +15,7 @@ import ShellHeader from '../../components/shell/ShellHeader.vue';
 import { ru } from '../../i18n/ru';
 
 const t = ru.kit.sheet;
+const who = useCoach();
 // состояния строк — как на кадре: пройден · «за звёздами» · текущий и выбранный стрелками
 const STATES = ['done', 'ring', 'cur'] as const;
 const pickRows = t.pick.rows.map((r, i) => ({
@@ -51,7 +54,7 @@ const pickRows = t.pick.rows.map((r, i) => ({
   <CoachBubble
     class="eb-at"
     style="left: 400px; top: 200px"
-    :text="t.coachText"
+    :text="fill(t.coachText, { name: who.short })"
   />
   <EventPlate
     class="eb-at"

@@ -6,6 +6,9 @@
  */
 import { computed, useId } from 'vue';
 import { artUrl } from '../../art/assets';
+import { useKitSprites } from '../../components/home/crowdTint';
+import { shirtInk } from '../../engine/club/paint';
+import type { ClubKit } from '../../engine/club/section';
 import { ru } from '../../i18n/ru';
 import KitSprite from '../fun/KitSprite.vue';
 import RecordSign from '../fun/RecordSign.vue';
@@ -24,23 +27,31 @@ const props = defineProps<{
   net: boolean;
   /** Цвет формы стенки — соперник урока. */
   rival: string;
+  /** Надетая форма: перекраска позы Саши и контрастный цвет надписи на спине. */
+  kit?: ClubKit | null;
   /** Надпись на спине: имя и номер. */
   back: { name: string; num: string };
   /** Знак рекорда над Сашей: число; `null` — нет. */
   sign: number | null;
+  /** Короткая причина промаха над стенкой; `null` — не показывать. */
+  missText: string | null;
   /** Подпись внизу: подсказка на старте и в игре. */
   caption: boolean;
 }>();
 
 const uid = useId();
+const allSashaSrc = Object.values(SASHA).map((s) => artUrl(s.art));
 const sasha = computed(() => SASHA[props.pose]);
+const sashaSrc = computed(() => artUrl(sasha.value.art));
+const sashaSprite = useKitSprites(() => allSashaSrc, () => props.kit);
+const backInk = computed(() => (props.kit ? shirtInk(props.kit).fill : '#ffffff'));
 const w = computed(() => (SASHA_H * sasha.value.w) / sasha.value.h);
 const left = computed(() => SASHA_LEFT[props.pose]);
 const clip = computed(() => `M0 0H${sasha.value.w}V${sasha.value.h}H0Z M${KICK_BALL_CLIP.x} ${KICK_BALL_CLIP.y}h${KICK_BALL_CLIP.w}v${KICK_BALL_CLIP.h}h${-KICK_BALL_CLIP.w}Z`);
 const ball = computed(() => (props.net ? NET : props.flight === null ? null : { ...arcAt(props.flight), r: ballRadius(props.flight) }));
 const arc = `M${ARC[0][0]} ${ARC[0][1]}C${ARC[1][0]} ${ARC[1][1]} ${ARC[2][0]} ${ARC[2][1]} ${ARC[3][0]} ${ARC[3][1]}`;
 const BALL = { w: 204, h: 427, cx: 34, cy: 183, r: 28.5 };
-const signW = (244 * SIGN.d) / 164;
+const signW = (460 * SIGN.d) / 164;
 </script>
 
 <template>
@@ -158,6 +169,26 @@ const signW = (244 * SIGN.d) / 164;
       />
     </template>
 
+    <g v-if="missText !== null">
+      <rect
+        x="245"
+        y="105"
+        width="310"
+        height="34"
+        rx="17"
+        fill="#0a0e24"
+        opacity=".88"
+      />
+      <text
+        x="400"
+        y="128"
+        text-anchor="middle"
+        fill="#ffffff"
+        font-size="18"
+        font-weight="800"
+      >{{ missText }}</text>
+    </g>
+
     <path
       v-if="flight !== null && !net"
       :d="arc"
@@ -209,14 +240,14 @@ const signW = (244 * SIGN.d) / 164;
       :viewBox="`0 0 ${sasha.w} ${sasha.h}`"
     >
       <image
-        :href="artUrl(sasha.art)"
+        :href="sashaSprite(sashaSrc)"
         :width="sasha.w"
         :height="sasha.h"
         :clip-path="pose === 'kick' ? `url(#${uid}k)` : undefined"
       />
       <g
         :transform="`rotate(${sasha.back.rot} ${sasha.back.x} ${sasha.back.name})`"
-        fill="#ffffff"
+        :fill="backInk"
         text-anchor="middle"
         font-weight="800"
       >
@@ -237,8 +268,9 @@ const signW = (244 * SIGN.d) / 164;
     <RecordSign
       v-if="sign !== null"
       class="sign"
+      game="free"
       :n="sign"
-      :x="SIGN.x - (122 * SIGN.d) / 164"
+      :x="SIGN.x - (230 * SIGN.d) / 164"
       :y="SIGN.y - (86 * SIGN.d) / 164"
       :width="signW"
       :height="(222 * SIGN.d) / 164"

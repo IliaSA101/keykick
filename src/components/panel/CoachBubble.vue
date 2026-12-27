@@ -2,17 +2,19 @@
 /**
  * Тренер — `coach` из kit.mjs (вариант А, владелец 09.11): круглый портрет в углу и реплика по поводу. Реплика (`text`)
  * закрывается ✕ или Esc (Esc ловит экран-хозяин, здесь — подсказка); щелчок по портрету — «повторить» (`again`).
+ * Тренер — выбранный в «Клубе» (`useCoach`, 071 Т2): имя и лицо одни на всех экранах, экран их не передаёт.
  * state — 'hover' показывает наведение без мыши (лист сверки). Место — style снаружи.
  */
 import { artUrl } from '../../art/assets';
+import { useCoach } from '../../app/coach/who';
 import { ru } from '../../i18n/ru';
 
-withDefaults(defineProps<{ text?: string; name?: string; state?: 'hover' | undefined; width?: number }>(), {
+withDefaults(defineProps<{ text?: string; state?: 'hover' | undefined; width?: number }>(), {
   text: '',
-  name: ru.kit.coachName,
   state: undefined,
   width: 300,
 });
+const who = useCoach();
 defineEmits<{ close: []; again: [] }>();
 </script>
 
@@ -24,13 +26,13 @@ defineEmits<{ close: []; again: [] }>();
     <button
       type="button"
       class="ava-btn"
-      :title="name"
+      :title="who.name"
       @click="$emit('again')"
     >
       <img
         class="ava"
-        :src="artUrl('coachFace')"
-        :alt="name"
+        :src="artUrl(who.face)"
+        :alt="who.name"
       >
     </button>
     <div
@@ -46,7 +48,7 @@ defineEmits<{ close: []; again: [] }>();
       >
         <kbd>{{ ru.kit.esc }}</kbd><i>✕</i>
       </button>
-      <b class="nm">{{ name }}</b>
+      <b class="nm">{{ who.name }}</b>
       <p>{{ text }}</p>
     </div>
   </div>

@@ -5,10 +5,10 @@
  * на большом пальце у пробела (`nailMark`). Общая для «Матча», «Школы» и «Базы»: экранов не знает, размер задаёт родитель
  * (ширина 100 %), нижнюю часть рук обрезает родитель. Геометрия — `engine/typing/keyboardLayout`.
  */
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { artUrl } from '../../art/assets';
 import { HAND_TIPS, HANDS_SIZE, HANDS_SPLIT, THUMB_TIPS } from '../../art/hands';
-import { VIEW_PAD, fingerHomes, fitHands, layoutKeys, type ImagePoint } from '../../engine/typing/keyboardLayout';
+import { VIEW_PAD, fingerHomes, fitHands, keyLabel, layoutKeys, targetShiftCode, type ImagePoint } from '../../engine/typing/keyboardLayout';
 import type { Finger, KeyDef, Layout, Thumb } from '../../engine/typing/keymap';
 import { keymap } from '../../engine/typing/layouts';
 import { nailMark } from './marks';
@@ -18,6 +18,8 @@ const props = withDefaults(
   defineProps<{
     /** Код клавиши-цели (`KeyboardEvent.code`); null — цели нет. */
     target?: string | null;
+    /** Текущая цель тренажёра требует Shift (переключает на верхний слой и подсвечивает нужный Shift). */
+    targetShift?: boolean;
     /** Пробел: какой половиной бить (большой палец этой руки). */
     thumb?: Thumb | null;
     /** Подсвеченные клавиши (новые клавиши урока), коды. */
@@ -28,8 +30,16 @@ const props = withDefaults(
     handsOpacity?: number;
     /** Руки «как в кадре матча» (065-Р73): согнутые пальцы `hands-typing`, подгонка по четырём кончикам; без — `hands.webp` (Школа, База). */
     typing?: boolean;
+    /** Код фактически нажатой неверной клавиши (`KeyboardEvent.code`) — коралловый блик 250 мс (073 Т2). */
+    wrong?: string | null;
+    /** Монотонный счётчик промахов для перезапуска 250 мс блика при повторном нажатии той же клавиши. */
+    wrongSeq?: number;
+    /** Мягкий пульс кольца подсказки целевого пальца при ошибках (073 Т2). */
+    fingerPulse?: boolean;
+    /** Статичный кадр стенда без CSS-анимаций и таймера сброса блика. */
+    staticMotion?: boolean;
   }>(),
-  { target: null, thumb: null, lit: () => [], hands: true, handsOpacity: 0.5, typing: false },
+  { target: null, targetShift: false, thumb: null, lit: () => [], hands: true, handsOpacity: 0.5, typing: false, wrong: null, wrongSeq: 0, fingerPulse: false, staticMotion: false },
 );
 
 const geo = layoutKeys(keymap);
@@ -43,17 +53,66 @@ const halves: { side: Thumb; x: number; y: number; w: number; h: number; box: st
   { side: 'right', x: fit.right.x + HANDS_SPLIT * fit.scale, y: fit.right.y, w: (W - HANDS_SPLIT) * fit.scale, h: H * fit.scale, box: `${HANDS_SPLIT} 0 ${W - HANDS_SPLIT} ${H}` },
 ];
 
+const WRONG_FLASH_MS = 250;
+const activeWrong = ref<string | null>(props.wrong ?? null);
+let wrongTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
+watch(
+  [() => props.wrong, () => props.wrongSeq],
+  ([code]) => {
+    globalThis.clearTimeout(wrongTimer);
+    wrongTimer = undefined;
+    if (!code) {
+      activeWrong.value = null;
+      return;
+    }
+    activeWrong.value = code;
+    if (!props.staticMotion) {
+      wrongTimer = globalThis.setTimeout(() => {
+        activeWrong.value = null;
+        wrongTimer = undefined;
+      }, WRONG_FLASH_MS);
+    }
+  },
+  { immediate: true },
+);
+
+const physicalShift = ref(false);
+const capsLock = ref(false);
+const syncMods = (e: KeyboardEvent): void => {
+  physicalShift.value = e.shiftKey;
+  capsLock.value = typeof e.getModifierState === 'function' ? e.getModifierState('CapsLock') : false;
+};
+const resetShift = (): void => {
+  physicalShift.value = false;
+};
+onMounted(() => {
+  globalThis.addEventListener('keydown', syncMods);
+  globalThis.addEventListener('keyup', syncMods);
+  globalThis.addEventListener('blur', resetShift);
+});
+onUnmounted(() => {
+  globalThis.clearTimeout(wrongTimer);
+  globalThis.removeEventListener('keydown', syncMods);
+  globalThis.removeEventListener('keyup', syncMods);
+  globalThis.removeEventListener('blur', resetShift);
+});
+
 const targetKey = computed<KeyDef | null>(() => (props.target === null ? null : (keymap.byCode.get(props.target) ?? null)));
-const label = (k: KeyDef): string => (k.chars === null ? k.label : (k.chars[props.layout]?.[0] ?? '').toUpperCase().trim());
+const label = (k: KeyDef): string => keyLabel(k, props.layout, { shift: physicalShift.value, capsLock: capsLock.value, targetShift: props.targetShift });
 const place = (side: Thumb, p: ImagePoint): { x: number; y: number } => ({ x: fit[side].x + p.x * fit.scale, y: fit[side].y + p.y * fit.scale });
 
-/** Центр метки: ноготь пальца цели (большой — ноготь большого пальца нужной руки). */
-const mark = computed<{ x: number; y: number; finger: Finger } | null>(() => {
-  const m = props.hands ? nailMark(targetKey.value, props.thumb) : null;
+/** Центр метки: ноготь пальца цели; при `fingerPulse` на основном ряду показываем только полое пульс-кольцо вокруг клавиши, не закрывая букву (073). */
+const mark = computed<{ x: number; y: number; finger: Finger; ringOnly: boolean } | null>(() => {
+  if (!props.hands || targetKey.value === null) return null;
+  const base = nailMark(targetKey.value, props.thumb);
+  const ringOnly = base === null;
+  const m = base ?? (props.fingerPulse
+    ? (targetKey.value.finger === 'th' ? { finger: 'th' as const, thumb: props.thumb ?? 'right' } : { finger: targetKey.value.finger })
+    : null);
   if (m === null) return null;
-  if (props.typing) return { ...typingNail(tFit, m), finger: m.finger };
-  if (m.finger === 'th') return { ...place(m.thumb, THUMB_TIPS[m.thumb]), finger: 'th' };
-  return { ...place(m.finger.startsWith('l') ? 'left' : 'right', HAND_TIPS[m.finger]), finger: m.finger };
+  if (props.typing) return { ...typingNail(tFit, m), finger: m.finger, ringOnly };
+  if (m.finger === 'th') return { ...place(m.thumb, THUMB_TIPS[m.thumb]), finger: 'th', ringOnly };
+  return { ...place(m.finger.startsWith('l') ? 'left' : 'right', HAND_TIPS[m.finger]), finger: m.finger, ringOnly };
 });
 /** Половина пробела под большим пальцем. */
 const half = computed(() => {
@@ -78,12 +137,17 @@ const centerOf = (b: { x: number; y: number; w: number; h: number }): { x: numbe
 const isService = (k: KeyDef): boolean => k.chars === null || (props.typing && k.code === 'Backslash');
 const zone = (k: KeyDef): string => (isService(k) ? 'var(--surface)' : `var(--finger-${k.finger})`);
 const targetBox = computed(() => geo.keys.find((x) => x.key === targetKey.value && x.key.chars !== null && x.key.finger !== 'th') ?? null);
+const wrongBox = computed(() => (activeWrong.value === null ? null : (geo.keys.find((x) => x.key.code === activeWrong.value) ?? null)));
+const shiftBox = computed(() => {
+  const code = targetShiftCode(targetKey.value, props.targetShift);
+  return code === null ? null : (geo.keys.find((x) => x.key.code === code) ?? null);
+});
 </script>
 
 <template>
   <svg
     class="kbh"
-    :class="{ typing }"
+    :class="{ typing, 'static-motion': staticMotion }"
     :viewBox="viewBox"
     aria-hidden="true"
   >
@@ -164,17 +228,49 @@ const targetBox = computed(() => geo.keys.find((x) => x.key === targetKey.value 
       >{{ label(targetBox.key) }}</text>
     </g>
     <g
+      v-if="shiftBox"
+      class="key target service"
+      :style="{ '--zone': `var(--finger-${shiftBox.key.finger})` }"
+    >
+      <rect v-bind="rectOf(shiftBox)" />
+      <text
+        :x="centerOf(shiftBox).x"
+        :y="centerOf(shiftBox).y"
+      >{{ label(shiftBox.key) }}</text>
+    </g>
+    <g
+      v-if="wrongBox"
+      class="key wrong"
+    >
+      <rect v-bind="rectOf(wrongBox)" />
+      <text
+        v-if="wrongBox.key.finger !== 'th'"
+        :x="centerOf(wrongBox).x"
+        :y="centerOf(wrongBox).y"
+      >{{ label(wrongBox.key) }}</text>
+    </g>
+    <g
       v-if="mark"
       class="nail"
+      :class="{ pulse: fingerPulse }"
       :style="{ '--zone': `var(--finger-${mark.finger})` }"
     >
       <circle
+        v-if="fingerPulse"
+        class="pulse-ring"
+        :cx="mark.x"
+        :cy="mark.y"
+        :r="mark.ringOnly ? 0.44 : 0.24"
+      />
+      <circle
+        v-if="!mark.ringOnly"
         class="dot"
         :cx="mark.x"
         :cy="mark.y"
         r="0.16"
       />
       <circle
+        v-if="!mark.ringOnly"
         class="ring"
         :cx="mark.x"
         :cy="mark.y"
@@ -230,6 +326,10 @@ const targetBox = computed(() => geo.keys.find((x) => x.key === targetKey.value 
   font-size: 0.56px;
   font-weight: 900;
 }
+.key.target.service text {
+  font-size: 0.4px;
+  font-weight: 800;
+}
 .bump {
   stroke: var(--text);
   stroke-width: 0.05;
@@ -250,5 +350,32 @@ const targetBox = computed(() => geo.keys.find((x) => x.key === targetKey.value 
   fill: none;
   stroke: #fff;
   stroke-width: 0.07;
+}
+.key.wrong rect {
+  fill: #ff6b5f;
+  stroke: #ffd2cc;
+  stroke-width: 0.06;
+}
+.key.wrong text {
+  fill: #fff;
+  font-size: 0.52px;
+  font-weight: 900;
+}
+.pulse-ring {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.06;
+  opacity: 0.85;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kbh:not(.static-motion) .nail.pulse .pulse-ring {
+    animation: finger-pulse 1.1s ease-out infinite;
+  }
+}
+@keyframes finger-pulse {
+  0% { transform: scale(0.95); opacity: 0.9; }
+  100% { transform: scale(1.75); opacity: 0; }
 }
 </style>

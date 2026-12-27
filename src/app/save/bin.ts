@@ -9,7 +9,7 @@
  * осиротевший, но целый (загрузка файла его узнаёт).
  */
 import { binEntries, trashName, canDelete, clearConfirmed, halfDeleted, restoreCheck, type BinEntry } from '../../engine/save/bin';
-import { withBinCleared, withBinDay, withoutPlayer, withPlayer, type Device } from '../../engine/save/device';
+import { withBinCleared, withBinDay, withoutBinDay, withoutPlayer, withPlayer, type Device } from '../../engine/save/device';
 import { createPlayer } from '../../engine/save/envelope';
 import type { SectionDef } from '../../engine/save/section';
 import type { Hold } from './locks';
@@ -42,6 +42,8 @@ export interface Bin {
   remove(pid: string, day: string): Promise<BinResult>;
   /** Игрок — из корзины в конец списка. */
   restore(pid: string): BinResult;
+  /** Поштучное удаление одной записи корзины при точном совпадении введённого имени (075-Р5, 063-Р66); живого игрока не трогает. */
+  dropOne(pid: string, typed: string): Promise<BinResult>;
   /** Очистка: `typed` — введённое имя (имена); совпало — конверты и их копии стёрты насовсем. */
   empty(typed: string): BinResult;
   /**
@@ -80,6 +82,13 @@ export function createBin({ store, own, defs = SECTIONS }: BinDeps): Bin {
   function nameOf(pid: string): string {
     const got = store.loadPlayer(pid);
     return got.kind === 'ok' ? got.env.name : '';
+  }
+
+  function busyName(pid: string): string {
+    const live = nameOf(pid);
+    if (live !== '') return live;
+    const tr = store.peekTrash(pid);
+    return tr.ok ? (trashName(tr.value) ?? '') : '';
   }
 
   function list(today: string): BinEntry[] {
@@ -140,6 +149,34 @@ export function createBin({ store, own, defs = SECTIONS }: BinDeps): Bin {
         return fail(listed.err === 'invalid' ? 'denied' : listed.err);
       }
       return { ok: true };
+    },
+
+    async dropOne(pid, typed) {
+      let hold: (Hold & { kind: 'held' }) | undefined;
+      if (!own?.(pid)) {
+        const got = await store.hold(pid);
+        if (got.kind === 'busy') return fail('busy', busyName(pid));
+        if (got.kind === 'held') hold = got;
+      }
+      try {
+        const d = store.loadDevice();
+        if (d.kind === 'newer') return fail('readonly');
+        if (!store.trashed().ok) return fail('denied');
+        const entries = list('');
+        if (entries.length === 0) return fail('empty');
+        const target = entries.find((e) => e.pid === pid);
+        if (!target) return fail('absent');
+        if (!clearConfirmed([target], typed)) return fail('phrase');
+        const gone = store.dropTrash(pid);
+        if (!gone.ok) return fail(WHY[gone.err], gone.err === 'busy' ? busyName(pid) : undefined);
+        if (d.kind === 'ok') {
+          const next = withoutBinDay(d.device, pid);
+          if (next !== d.device) store.saveDevice(next, d.device.rev);
+        }
+        return { ok: true, count: 1 };
+      } finally {
+        hold?.release();
+      }
     },
 
     empty(typed) {

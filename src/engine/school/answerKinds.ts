@@ -26,10 +26,11 @@ export interface FractionInput {
   den: string;
 }
 
-/** Выбор одного варианта: correct — номер верного (с нуля). */
+/** Выбор одного варианта: correct — номер верного (с нуля); pictures — необязательные SVG вместо видимого текста вариантов. */
 export interface ChoiceAnswer {
   kind: 'choice';
   options: readonly string[];
+  pictures?: readonly string[];
   correct: number;
 }
 

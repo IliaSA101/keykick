@@ -147,8 +147,31 @@ h1 {
   --motion-ease-back: cubic-bezier(0.34, 1.56, 0.64, 1); /* «пружина»: карточка, счётчик, «ГОЛ!» — с перелётом на 6–8 % */
   --motion-k: 1;
 }
+@media (prefers-reduced-motion: no-preference) {
+  /* Школа и игры Базы (Ц2.8): пружинная посадка полученной медали/зачёта (320 мс). */
+  .medal-pop {
+    animation: medal-pop 320ms var(--motion-ease-back, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  }
+}
+@keyframes medal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(calc(1 - 0.4 * var(--motion-k, 1)));
+  }
+  65% {
+    opacity: 1;
+    transform: scale(calc(1 + 0.12 * var(--motion-k, 1)));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-k: 0;
+  }
+  .medal-pop {
+    animation: none;
   }
 }

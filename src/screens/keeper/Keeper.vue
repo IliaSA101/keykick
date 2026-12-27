@@ -6,7 +6,7 @@
  */
 import { computed, inject, ref, shallowRef } from 'vue';
 import { finishKeeper, keeperChar, keeperDemo, keeperFlight, keeperResults, keeperShots, type KeeperStand } from '../../app/base/keeper';
-import { clubOf, isRecord, lessonLetters, seriesPips, strikerText as strikerOf } from '../../app/base/play';
+import { clubOf, isRecord, lessonLetters, seriesPips, strikerText as strikerOf, wornOf } from '../../app/base/play';
 import { fill } from '../../app/home/texts';
 import KeyCap from '../../components/kit/KeyCap.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
@@ -61,7 +61,8 @@ const run = useFunRun({
   record: finishKeeper,
   endUnit: true,
 });
-const { sections, phase, end, day, bestText, endText, toBase } = run;
+const { sections, phase, end, best, endText, startProps, toBase } = run;
+const startText = computed(() => (best.value === null ? ru.base.recordNone : `${best.value.n} ${plural(best.value.n, ru.base.fun.keeper.startUnit)}`));
 const secs = computed(() => sectors(pool.value));
 
 // кадр стенда: серия «замерзла» на нужном ударе
@@ -77,14 +78,15 @@ const flight = computed(() => (game.value === null || phase.value !== 'play' ? 0
 const diveTo = computed(() => (phase.value === 'play' && dive.value !== null && now.value < dive.value.until ? dive.value.sector : null));
 const saves = computed(() => results.value.filter(Boolean).length);
 const club = computed(() => clubOf(sections.value));
-const aim = computed(() => (target.value === null ? '' : (secs.value[target.value]?.key ?? '').toUpperCase()));
+const worn = computed(() => wornOf(sections.value));
+const aim = computed(() => (target.value === null ? '' : (secs.value[target.value]?.key ?? '')));
 const unitShots = plural(keeperShots, t.shotsUnit);
 /** Соперник урока: цвет формы бьющего и подпись «бьёт двор на …» (067-Р231, Р232). */
 const rival = computed(() => rivalOf(props.lesson));
 const strikerText = computed(() => strikerOf(props.lesson));
 const who = computed(() => `${club.value.backName} ${club.value.backNumber}`.toUpperCase());
 const pips = computed(() => seriesPips(results.value, keeperShots, phase.value === 'play', 'save'));
-const rowText = (from: number, to: number): string => secs.value.slice(from, to).map((x) => x.key.toUpperCase()).join(' ');
+const rowText = (from: number, to: number): string => secs.value.slice(from, to).map((x) => x.key).join(' ');
 const half = secs.value.length / 2;
 </script>
 
@@ -99,8 +101,8 @@ const half = secs.value.length / 2;
       :flight="flight"
       :dive-to="diveTo"
       :pose="phase === 'end' ? 'joy' : diveTo !== null ? 'dive' : 'ready'"
-      :ours="club.kit.body"
-      :rival="rivalBodyOf(rival, club.kit)"
+      :ours="worn.kit.body"
+      :rival="rivalBodyOf(rival, worn.kit)"
       :who="who"
       :striker="phase !== 'end'"
       :striker-text="strikerText"
@@ -121,7 +123,7 @@ const half = secs.value.length / 2;
         v-for="s in keeperDemo"
         :key="s.key"
         :class="{ c: !s.open }"
-      >{{ s.open ? s.key.toUpperCase() : '×' }}</i></span>
+      >{{ s.open ? s.key : '×' }}</i></span>
       <small>{{ t.demoTail }}</small>
     </div>
 
@@ -132,8 +134,9 @@ const half = secs.value.length / 2;
       <FunStart
         v-if="phase === 'start'"
         :title="t.title"
-        :best="bestText"
-        :day="day"
+        :goal="t.goal"
+        v-bind="startProps"
+        :text="startText"
         @begin="run.begin"
       >
         <p class="lead">
@@ -156,7 +159,7 @@ const half = secs.value.length / 2;
           />
         </div>
         <p class="lead warn">
-          {{ t.aim }} <span class="nw"><KeyCap>{{ aim }}</KeyCap> {{ t.aimTail }}</span>
+          {{ t.aim }} <span class="keeper-aim"><KeyCap>{{ aim }}</KeyCap> {{ t.aimTail }}</span>
         </p>
         <small>{{ t.miss }}</small>
       </template>
@@ -184,7 +187,7 @@ const half = secs.value.length / 2;
 <style scoped>
 /* числа — базовые px сцены 1024×640, как кадры Э4.37–40; панель — как у Мемори (gamePanel макета) */
 .keeper { position: absolute; inset: 0; overflow: hidden; }
-.side { position: absolute; right: 16px; top: 96px; bottom: 42px; width: var(--pw); box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; opacity: 0.95; overflow: hidden; }
+.side { position: absolute; right: calc(var(--stage-inset, 0px) + 16px); top: 96px; bottom: 42px; width: var(--pw); box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; opacity: 0.95; overflow: hidden; }
 h2 { margin: 0; font-size: 20px; font-weight: 800; }
 p { margin: 0; }
 .lead { font-size: 14px; line-height: 1.3; }
@@ -192,13 +195,13 @@ p { margin: 0; }
 .res { font-size: 22px; }
 small { font-size: 12px; color: var(--text-muted); }
 .warn { color: #fff; background: rgb(111 216 156 / 0.18); border-radius: 8px; padding: 5px 8px; }
-.nw { white-space: nowrap; }
+.keeper-aim { white-space: nowrap; }
 .pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .pips i { height: 12px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.35); }
 .pips i.save { background: #6fd89c; border-color: #fff; }
 .pips i.miss { background: rgb(255 255 255 / 0.25); border-color: rgb(255 255 255 / 0.5); }
 .pips i.now { border-color: #fff; }
-.demo { position: absolute; left: 12px; bottom: 46px; width: 210px; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; background: rgb(8 8 20 / 0.7); box-shadow: inset 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.demo { position: absolute; left: calc(var(--stage-inset, 0px) + 12px); bottom: 46px; width: 210px; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; background: rgb(8 8 20 / 0.7); box-shadow: inset 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 .demo span { display: flex; gap: 3px; }
 .demo i { flex: 1; text-align: center; font-style: normal; font-weight: 800; font-size: 13px; padding: 2px 0; border-radius: 4px; background: #fff; color: #1b3a12; }
 .demo i.c { background: #2a2a3a; color: #9a9ac0; }

@@ -17,6 +17,42 @@ button.kb-pause {
 button.key-btn:disabled {
   cursor: default;
 }
+/* Цель ребёнка ≥44 px без изменения раскладки ЭБ: прозрачный ::before продолжает саму кнопку, а не её видимую плашку. */
+:is(button.key-btn, button.kb-chip, .kb-top nav a, .kb-pause, .kb-snd, .kb-who-btn) {
+  position: relative;
+}
+:is(button.key-btn, button.kb-chip, .kb-top nav a, .kb-pause, .kb-snd, .kb-who-btn)::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  transform: translate(-50%, -50%);
+}
+/* Вертикальная пара Раздевалки: верхняя цель растёт только вверх, нижняя — только вниз, поэтому их области не перекрываются. */
+.kc button.key-btn:has(+ button.key-btn)::before {
+  top: auto;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+.kc button.key-btn + button.key-btn::before {
+  top: 0;
+  transform: translateX(-50%);
+}
+/* Между игроком и звуком 6 px: область звука растёт на 6 px влево и на 8 px вправо, ровно до края окна. */
+.kb-snd::before {
+  left: auto;
+  right: -8px;
+  transform: translateY(-50%);
+}
+/* Нажатая клавиша уходит на 4 px вниз (buttons.css): компенсируем ::before, чтобы цель не уезжала из-под курсора на mouseup. */
+button.key-btn:active:not(:disabled)::before {
+  translate: 0 -4px;
+}
 /* «выбрана» (мышь или Tab) — это и есть видимый фокус кнопки: белое кольцо вместо золотого контура */
 button.key-btn:focus-visible {
   outline: none;

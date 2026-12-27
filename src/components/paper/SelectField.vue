@@ -7,9 +7,9 @@
 import { ref } from 'vue';
 import type { AnswerInput, SelectAnswer } from '../../engine/school/answers';
 import { ru } from '../../i18n/ru';
-import { menuStep, setAt } from './paper';
+import { menuStep, selectRoomPx, setAt } from './paper';
 
-const props = defineProps<{ answer: SelectAnswer; modelValue: AnswerInput; locked?: boolean; reveal?: boolean }>();
+const props = defineProps<{ answer: SelectAnswer; modelValue: AnswerInput; locked?: boolean | undefined; reveal?: boolean | undefined; floating?: boolean | undefined }>();
 const emit = defineEmits<{ 'update:modelValue': [AnswerInput] }>();
 const t = ru.paper;
 const ROW = 34; // высота строки меню, px
@@ -57,17 +57,17 @@ function pick(n: number, i: number): void {
   set(n, i);
   openNo.value = null;
 }
-/** Место под открытое меню: лист прокручивается внутри, меню не должно обрезаться (как в кадре Э3.34). */
+/** Место под открытое меню: лист прокручивается внутри, меню не должно обрезаться (Э3.34); в плавающем пенальти (`floating`) — 0 px без скачка высоты. */
 const room = (): string => {
-  const lists = props.answer.row.filter((p): p is string[] => typeof p !== 'string');
-  const open = openNo.value === null ? undefined : lists[openNo.value];
-  return open === undefined ? '0' : `${open.length * ROW + 8}px`;
+  const px = selectRoomPx(props.answer.row, openNo.value, props.floating === true, ROW);
+  return px === 0 ? '0' : `${px}px`;
 };
 </script>
 
 <template>
   <div
     class="expr"
+    :class="{ floating }"
     :data-kind="answer.kind"
   >
     <template
@@ -136,7 +136,7 @@ const room = (): string => {
 .sel { height: 44px; min-width: 64px; font-size: 26px; cursor: pointer; }
 .sel.empty { color: var(--paper-muted); }
 .sel:disabled { cursor: default; opacity: 1; }
-.menu { position: absolute; z-index: 5; top: 48px; left: 0; min-width: 100%; margin: 0; padding: 4px; list-style: none; border: 2px solid var(--paper-border); border-radius: 10px; background: var(--paper-field); box-shadow: 0 6px 16px rgb(0 0 0 / 0.18); }
+.menu { position: absolute; z-index: 20; top: 48px; left: 0; min-width: 100%; margin: 0; padding: 4px; list-style: none; border: 2px solid var(--paper-border); border-radius: 10px; background: var(--paper-field); box-shadow: 0 6px 16px rgb(0 0 0 / 0.18); }
 .menu li { box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 6px; font-size: 22px; white-space: nowrap; cursor: pointer; }
 .menu li.on { background: var(--paper-focus); color: var(--paper-button-text); }
 .room { flex-basis: 100%; }

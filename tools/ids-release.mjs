@@ -13,6 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { ssrServerOpts } from './lib/exec.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -34,12 +35,7 @@ const reg = readJson(idsPath);
 const frames = readJson(join(contentDir, 'courses', course, 'leagues.json'));
 const live = frames.filter((f) => f.pack !== null).flatMap((f) => readJson(join(contentDir, 'packs', f.pack, 'lessons.json')).order);
 
-const server = await createServer({
-  root: repo,
-  logLevel: 'error',
-  appType: 'custom',
-  server: { middlewareMode: true, watch: null, hmr: false },
-});
+const server = await createServer(ssrServerOpts(repo));
 let next;
 try {
   const { checkLiveIds, checkRegistry, releaseIds } = await server.ssrLoadModule('/src/engine/course/registry.ts');

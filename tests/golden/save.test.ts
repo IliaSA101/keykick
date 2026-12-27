@@ -10,7 +10,11 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, wri
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { coachLine } from '../../src/app/home/coachLine';
+import { albumDef } from '../../src/engine/album/section';
 import { coachDef } from '../../src/engine/coach/section';
+import { seenDef, type Seen } from '../../src/engine/seen/section';
+import { ru } from '../../src/i18n/ru';
 import { reconcile, type CourseProgress } from '../../src/engine/course/reconcile';
 import { serializePlayer, writePlayer } from '../../src/engine/save/envelope';
 import { planImport } from '../../src/engine/save/import';
@@ -26,8 +30,11 @@ import {
   goldenClubDef,
   goldenCourseDef,
 } from '../fixtures/goldenSave';
-import { key, setup } from '../fixtures/storageKit';
-
+import { key, setup, type MemStorage } from '../fixtures/storageKit';
+import { browser, disk, rev } from '../fixtures/sessionKit';
+import { homeInputOf } from '../../src/app/home/input';
+import { KIT_IDS } from '../../src/engine/album/order';
+import { emptyDay } from '../../src/engine/day/section';
 const exec = promisify(execFile);
 /** Тесты с запуском `node tools/golden-save.mjs` (2–3 процесса подряд, ≈ 0,5 с каждый): под нагрузкой полного check и соседних
  *  прогонов стандартных 5 с vitest не хватало — красное «по таймауту» без поломки (dev 18.11, шаткость). Проверки те же. */
@@ -75,6 +82,16 @@ describe('К21: голден fmt:1 — игрок (060 Т7)', () => {
     expect(done.progress).toEqual(data);
   });
 
+  it('К21 071 Т6: голден без записей `coach-*` — реплика тренера Дома показывается (старое сохранение, раздела `seen` нет)', () => {
+    // Ловит: старое сохранение теряет реплику дня — отсутствие записи принято за «закрыто».
+    const opened = openPlayer(read('fmt1.player.json').trimEnd(), GOLDEN_DEFS);
+    if (opened.kind !== 'ok') throw new Error('golden not ok');
+    expect(opened.env.sections.seen).toBeUndefined();
+    const seen = (opened.env.sections.seen?.data as Seen | undefined) ?? seenDef.empty();
+    expect(Object.keys(seen.firsts).filter((id) => id.startsWith('coach-'))).toEqual([]);
+    expect(coachLine(seen, ru.home.coach.day2)).toBe(true);
+  });
+
   it('К21: цепочка up — голден fmt:1 на разделе, поднятом до v2: миграция, копия формата не теряется', () => {
     // Ловит: старый формат не открывается новой программой, миграция теряет поля или задевает чужие разделы (golden «каждого выпуска»).
     const raw = read('fmt1.player.json').trimEnd();
@@ -100,6 +117,84 @@ describe('К21: голден fmt:1 — игрок (060 Т7)', () => {
     expect(opened.env.sections['coach']).toEqual({ v: 1, data: { keys: {} } });
     const orig = JSON.parse(raw) as { sections: Obj };
     for (const name of ['club', 'course:ru', ...GOLDEN_UNKNOWN]) expect(JSON.stringify(opened.env.sections[name])).toBe(JSON.stringify(orig.sections[name]));
+  });
+});
+
+describe('071 Т8: голден fmt:1 + альбом v1 — бутсы', () => {
+  it('Ловит: старое сохранение теряет бутсы — album v1 → v2 с boots: null, остальное байт в байт', () => {
+    // Ловит: миграция up[2] теряет поля альбома, оставляет раздел v1 или выдаёт ребёнку выбранную пару, которой он не выбирал (Дом показывает лучшую).
+    const orig = JSON.parse(read('fmt1.player.json').trimEnd()) as { sections: Record<string, unknown> };
+    const v1 = { packs: 5, shown: 4, worn: null, prize: [] };
+    orig.sections.album = { v: 1, data: v1 };
+    const opened = openPlayer(JSON.stringify(orig), [...GOLDEN_DEFS, albumDef]);
+    expect(opened.kind).toBe('ok');
+    if (opened.kind !== 'ok') return;
+    expect(opened.changed).toBe(true);
+    expect(opened.env.sections.album).toEqual({ v: 2, data: { ...v1, boots: null } });
+    for (const name of ['club', 'course:ru', ...GOLDEN_UNKNOWN]) expect(JSON.stringify(opened.env.sections[name])).toBe(JSON.stringify(orig.sections[name]));
+  });
+});
+
+describe('071 Т8: голден fmt:1 + альбом v1 с собранной формой — бутсы', () => {
+  it('Ловит: миграция альбома теряет надетую форму или призовые, а Дом без выбранной пары не берёт лучшую купленную', () => {
+    // Ловит: up[2] стирает `worn`/`prize` у ребёнка с собранной формой; `boots: null` после миграции показывает «базовые» вместо лучшей пары Лавки.
+    const orig = JSON.parse(read('fmt1.player.json').trimEnd()) as { sections: Record<string, unknown> };
+    const v1 = { packs: 9, shown: 9, worn: KIT_IDS[2], prize: ['p-turq'] };
+    orig.sections.album = { v: 1, data: v1 };
+    const opened = openPlayer(JSON.stringify(orig), [...GOLDEN_DEFS, albumDef]);
+    expect(opened.kind).toBe('ok');
+    if (opened.kind !== 'ok') return;
+    const album = (opened.env.sections.album as { v: number; data: Obj }).data;
+    expect(opened.env.sections.album).toEqual({ v: 2, data: { ...v1, boots: null } });
+    const course = goldenCourseDef.empty();
+    const sections = { course, day: emptyDay(), wallet: { coins: 0, rest: 0, paid: [] }, stadium: { fans: 0, goals: 0 }, album: album as never, shop: { bought: ['boots-yard', 'boots-box'] } };
+    expect(homeInputOf(sections, { order: GOLDEN_ORDER, friendly: new Set() }, {}, '2026-11-18').boots).toBe('box');
+  });
+});
+
+describe('071 Т14: голден — награды задним числом при открытии игрока', () => {
+  /** Игрок с 85 ★ в курсе и пустым `prize` — как сохранение до обновления игры (28 уроков по 3 ★ и один с 1 ★). */
+  async function oldSave() {
+    const b = browser();
+    const a = b.tab();
+    await a.session.init();
+    const made = await a.session.create({ name: 'Саша' });
+    if (!made.ok) throw new Error('create');
+    const course = (a.session.player.value as { env: { sections: Record<string, { data: CourseProgress }> } }).env.sections['course:ru']!.data;
+    const lessons: CourseProgress['lessons'] = {};
+    for (let i = 0; i < 29; i++) lessons[`ru.yard.t${i}`] = { stars: i < 28 ? 3 : 1, best: 0, tries: 1, fails: 0 };
+    expect(a.session.save({ 'course:ru': { ...course, lessons } })).toEqual({ ok: true });
+    return { ...b, a, pid: made.pid };
+  }
+  const prize = (mem: MemStorage, pid: string): string[] => (disk(mem, `player.${pid}`).sections.album!.data as unknown as { prize: string[] }).prize;
+
+  it('Ловит: 85★ без формы после обновления — вход выдаёт обе звёздные формы, второй вход без записи', async () => {
+    // Ловит: призы за 30★ и 80★ не выдаются тем, кто набрал звёзды до выдачи (К4 071); повторный вход пишет заново.
+    const { mem, a, pid } = await oldSave();
+    expect(prize(mem, pid)).toEqual([]);
+    await a.session.reload();
+    expect(prize(mem, pid)).toEqual(['p-star1', 'p-star2']);
+    // выдача при входе отдана наружу один раз — вход Дома по ней зовёт праздник «форма»
+    expect(a.session.takeEntryPrizes()).toEqual(['p-star1', 'p-star2']);
+    expect(a.session.takeEntryPrizes()).toEqual([]);
+    const r = rev(mem, pid);
+    await a.session.reload();
+    expect(rev(mem, pid)).toBe(r);
+    expect(prize(mem, pid)).toEqual(['p-star1', 'p-star2']);
+  });
+
+  it('Ловит: вторая вкладка (замок у другой) пишет награды в чужого игрока', async () => {
+    // Ловит: запись при открытии игрока без владения замком — две вкладки дерутся за rev.
+    const { mem, tab, a, pid } = await oldSave();
+    const r = rev(mem, pid);
+    const second = tab();
+    await second.session.init();
+    await second.session.choose(pid);
+    expect(second.session.status.value).toBe('busy');
+    expect(rev(mem, pid)).toBe(r);
+    expect(prize(mem, pid)).toEqual([]);
+    await a.session.reload();
+    expect(prize(mem, pid)).toEqual(['p-star1', 'p-star2']);
   });
 });
 

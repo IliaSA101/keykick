@@ -5,8 +5,9 @@
  */
 import { cupDef, cupLesson, cupPatch, cupView, emptyCup, extraTime, finishCup, ROUND_KEYS, seedOf, TEAMS, type Cup, type CupFact, type CupNext, type CupResultView, type CupSave, type CupView, type RoundKey, type SeriesResult, type Team } from '../../engine/cup';
 import type { FormState } from '../../engine/form/rank';
-import { isComeback, type StartEvent } from '../../engine/match';
+import { isComeback, type MatchRules, type StartEvent } from '../../engine/match';
 import type { CourseLesson, Dictionary } from '../../engine/plan/lesson';
+import type { Layout } from '../../engine/typing/keymap';
 import { fill } from '../home/texts';
 import { ru } from '../../i18n/ru';
 import { buildStart, isWhistle, type Run } from '../match/run';
@@ -30,10 +31,10 @@ export const cupViewFor = (cup: Cup, i: { cur: number; day: number; pause5: bool
   cupView(cup, { cur: i.cur, day: today, dayN: i.day, pause5: i.pause5, seed: seedOf(pid) });
 
 /** Старт матча Кубка: урок Кубка по якорю раунда (`cupLesson`) и флаг доп. времени (группа — без него). Урока-якоря нет в курсе — `null`. */
-export function cupStart(round: RoundKey, anchor: number, lessons: readonly CourseLesson[], form: FormState, seed: number, dict: Dictionary): { lesson: CourseLesson; start: StartEvent } | null {
+export function cupStart(round: RoundKey, anchor: number, lessons: readonly CourseLesson[], form: FormState, seed: number, dict: Dictionary, rules: Partial<MatchRules> = {}): { lesson: CourseLesson; start: StartEvent } | null {
   const lesson = cupLesson(anchor, lessons, form);
   if (lesson === null) return null;
-  return { lesson, start: { ...buildStart(lesson, seed, dict), extra: extraTime(round) } };
+  return { lesson, start: { ...buildStart(lesson, seed, dict, rules), extra: extraTime(round) } };
 }
 
 /** Что показывает вступление и табло матча Кубка (Э5.23–.25, .29): всё готовое, экран не считает. */
@@ -65,7 +66,7 @@ export function cupMatchInfo(view: CupView, round: RoundKey, weak: string, playe
   const replay = item.state === 'replay';
   const tail = replay ? ` · ${group ? t.replayGroup : t.replayKo}` : '';
   const letter = view.groups[view.ours]!.letter;
-  const lessonLine = weak === '' ? t.lessonLinePlain : fill(t.lessonLine, { keys: [...weak.toUpperCase()].join(' ') });
+  const lessonLine = weak === '' ? t.lessonLinePlain : fill(t.lessonLine, { keys: [...weak.toLowerCase()].join(' ') });
   // Кубок уже взят (повтор, ТЗ-8.13, Э5.42): первой строкой — что награды не повторяются, дальше правило плей-офф
   const rules = view.title === 'gold' ? [ru.cup.screen.titleNote, t.rules.extra] : group ? [t.rulesGroup.draw, t.rulesGroup.replay, t.rules.noStars] : [t.rules.extra, t.rules.replay, t.rules.noStars];
   return {
@@ -96,10 +97,11 @@ export type CupFinishDeps = Omit<FinishDeps, 'read'> & { read(): CupSave };
  * Свисток матча Кубка → сохранение и журнал: запись только после свистка (запрет М3), повтор с тем же `matchId` — `repeat`, второй записи нет.
  * `series` — исход серии при ничьей в плей-офф (`resultOf`), иначе `null`; ничья плей-офф без серии — поражение раунда (движок).
  */
-export function finishCupRun(run: Run, ctx: { now: number; day: string; matchId: string; round: RoundKey }, deps: CupFinishDeps, series: SeriesResult | null = null): CupFinished | { kind: 'none' } | { kind: 'repeat' } {
+export function finishCupRun(run: Run, ctx: { now: number; day: string; matchId: string; round: RoundKey; layout?: Layout }, deps: CupFinishDeps, series: SeriesResult | null = null): CupFinished | { kind: 'none' } | { kind: 'repeat' } {
   if (!isWhistle(run) || run.state.result === null) return { kind: 'none' };
   const before = deps.read();
-  const done = finishCup(before, run.state.result, series, ctx);
+  const layout = ctx.layout ?? (run.start.lesson as CourseLesson | undefined)?.layout;
+  const done = finishCup(before, run.state.result, series, layout === undefined ? ctx : { ...ctx, layout });
   if (done.view === null) return { kind: 'repeat' };
   // ритм дня (068-Р71): время печати Кубка уже идёт в день — «Итог дня» на итоге Кубка есть, строки тренера нет (ступени урока у раунда нет)
   const rhythm = deps.readStory === undefined ? undefined : afterMatch(before.day, done.save.day, deps.readStory(), ctx.day, 0, false, true, isComeback(before.day.last, ctx.now));

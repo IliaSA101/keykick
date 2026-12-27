@@ -2,9 +2,10 @@
  * Путь клуба во Дворе (067 Т10): счёт входов и вид входа (П-З4, П-З5, М8), упор колёсика (М7), вид шкалы и подсказки.
  * Модель навигации (`engine/nav`) — как есть: тест ведёт её настоящими вводами и сверяет счёт со входом.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NAV, navigate, start, type NavCtx, type NavEffect, type NavState } from '../../src/engine/nav';
-import { countEntry, enterFrame, enterPlan, entriesOf, entryVia, FULL_MS, LAYER_MS, pastYard, pathInput, pathTip, pathView, stopStep } from '../../src/engine/path';
+import { countEntry, DISTRICT_RECT, districtHoleMask, enterFrame, enterPlan, entriesOf, entryVia, FLIGHT_MS, flightSample, FULL_MS, hasLevelGlow, isPathLockedStep, LAYER_MS, LEVEL_FLAG_AT, pastYard, pathInput, pathTip, pathView, pathWheel, pathZoom, pathZoomDir, startFlagFlight, stopStep } from '../../src/engine/path';
 import type { Path } from '../../src/engine/path';
 
 const T = 10_000;
@@ -104,6 +105,36 @@ describe('К3 вид Пути во Дворе (Э7.183, 174, 184, 186)', () => {
   });
 });
 
+describe('4.9 масштаб и выбор лиги на Пути клуба (054-Р3, модель Э7 П1–П3)', () => {
+  it('колёсико и стрелки идут по уровням туда и обратно, край и повторный щелчок — холостые, щелчок выбирает лигу сразу', () => {
+    // Ловит: экранный перехват «дальше» в упор вместо настоящего шага; кольцо без смены уровня; выход за края шкалы.
+    let level = pathZoom('yard', { t: 'step', dir: 1 });
+    expect(level).toBe('district');
+    level = pathZoom(level, { t: 'step', dir: 1 });
+    expect(level).toBe('city');
+    expect(pathZoom(level, { t: 'step', dir: -1 })).toBe('district');
+    expect(pathZoom('yard', { t: 'step', dir: -1 })).toBe('yard');
+    expect(pathZoom('world', { t: 'step', dir: 1 })).toBe('world');
+    expect(pathZoom('district', { t: 'select', league: 'world' })).toBe('world');
+    expect(pathZoom('world', { t: 'select', league: 'world' })).toBe('world');
+  });
+});
+
+describe('4.9 порог колёсика трекпада (054 §3)', () => {
+  it('малые импульсы копятся до одного шага, хвост того же жеста не даёт следующий, после паузы жест новый', () => {
+    // Ловит: каждый импульс трекпада меняет лигу, поэтому один жест пролетает несколько уровней.
+    const a = pathWheel(null, 10, 0);
+    expect(a.dir).toBeNull();
+    const b = pathWheel(a.state, 20, 20);
+    expect(b.dir).toBeNull();
+    const c = pathWheel(b.state, 20, 40);
+    expect(c.dir).toBe(1);
+    expect(pathWheel(c.state, 120, 50).dir).toBeNull();
+    expect(pathWheel(c.state, -120, 60).dir).toBe(-1);
+    expect(pathWheel(c.state, 120, 250).dir).toBe(1);
+  });
+});
+
 describe('К4 отъезд от Дома (М8, Э7.192–196)', () => {
   it('К4 концы: t = 0 — Дом на месте и Двор ×3, t = 1 — Двор ×1 и Дома нет (концы равны покою)', () => {
     // Ловит: прыжок картинки в первом и последнем кадре; Дом, оставшийся над Путём.
@@ -129,6 +160,18 @@ describe('К4 отъезд от Дома (М8, Э7.192–196)', () => {
     expect(enterFrame(0).hereDy).toBeLessThan(0);
     expect(enterFrame(1).hereDx).toBe(0);
     expect(enterFrame(0.5).hereDx).toBeCloseTo(enterFrame(0).hereDx / 2);
+  });
+
+  it('К4 мягкий край вырастает от нуля до 7%/9% к 12% хода; старт и выход за границы — без растушёвки (061-Р23)', () => {
+    // Ловит: резкий прямоугольник Дома в промежуточных фазах; маску на принятом начальном кадре.
+    expect(enterFrame(0).home.soft).toEqual({ x: 0, y: 0 });
+    expect(enterFrame(0.025).home.soft.x).toBeCloseTo(7 * 0.025 / 0.12);
+    expect(enterFrame(0.025).home.soft.y).toBeCloseTo(9 * 0.025 / 0.12);
+    expect(enterFrame(0.05).home.soft.x).toBeCloseTo(7 * 0.05 / 0.12);
+    expect(enterFrame(0.05).home.soft.y).toBeCloseTo(9 * 0.05 / 0.12);
+    expect(enterFrame(0.12).home.soft).toEqual({ x: 7, y: 9 });
+    expect(enterFrame(0.5).home.soft).toEqual({ x: 7, y: 9 });
+    expect(enterFrame(-1).home.soft).toEqual({ x: 0, y: 0 });
   });
 
   it('К4 Дом тает на долях 0,5…0,75; ворота входят в конце; масштаб Двора убывает', () => {
@@ -210,5 +253,145 @@ describe('К1 шаг ввода Пути клуба — pathInput (067 К-З: с
     const leave = pathInput(empty(), a.stop, 'path', { t: 'esc' }, T + 1, env);
     expect(leave.stop).toBeNull();
     expect(pathInput(empty(), null, 'home', out, T, env).effect.kind).not.toBe('bump');
+  });
+});
+
+describe('К11 двусторонний зум М7а/б и упор в закрытую лигу М7-stop (072 Т27б)', () => {
+  it('К11 направление зума pathZoomDir: вверх — out, вниз (включая возврат на yard) — in, та же ступень — null', () => {
+    // Ловит: односторонний зум без приближения обратно на Двор; неверный знак при скачке через несколько лиг.
+    expect(pathZoomDir('yard', 'district')).toBe('out');
+    expect(pathZoomDir('yard', 'world')).toBe('out');
+    expect(pathZoomDir('city', 'yard')).toBe('in');
+    expect(pathZoomDir('district', 'yard')).toBe('in');
+    expect(pathZoomDir('world', 'europe')).toBe('in');
+    expect(pathZoomDir('yard', 'yard')).toBeNull();
+    expect(pathZoomDir('city', 'city')).toBeNull();
+  });
+
+  it('К11 упор в закрытую лигу isPathLockedStep: срабатывает только при шаге вверх выше открытого уровня', () => {
+    // Ловит: упор при движении обратно к Двору; отсутствие упора на закрытом Районе; ложный упор при открытом Районе.
+    expect(isPathLockedStep('yard', 'building', 'out')).toBe(true);
+    expect(isPathLockedStep('district', 'building', 'out')).toBe(true);
+    expect(isPathLockedStep('yard', 'open', 'out')).toBe(false);
+    expect(isPathLockedStep('district', 'open', 'out')).toBe(true);
+    expect(isPathLockedStep('city', 'open', 'in')).toBe(false);
+    expect(isPathLockedStep('district', 'building', 'in')).toBe(false);
+  });
+
+  it('К11 контракт PathLevels.vue, PathScale.vue и PathScreen.vue: два слоя с точкой зума, :nudge-at без :key на корне шкалы, отключение в стенде', () => {
+    // Ловит: удаление старого уровня без уходящего слоя; потерю :nudge-at или сброс фокуса через :key; отсутствие точки зума; сломанный стенд.
+    const levels = readFileSync(new URL('../../src/screens/path/PathLevels.vue', import.meta.url), 'utf8');
+    const scale = readFileSync(new URL('../../src/screens/path/PathScale.vue', import.meta.url), 'utf8');
+    const screen = readFileSync(new URL('../../src/screens/path/PathScreen.vue', import.meta.url), 'utf8');
+    expect(levels).toContain('pathZoomDir');
+    expect(levels).toContain('prevLevel');
+    expect(levels).toContain('DISTRICT_RECT');
+    expect(levels).toContain('CITY_RECT');
+    expect(levels).toContain('layerOriginStyle');
+    expect(levels).toContain('zoom-out-leave');
+    expect(levels).toContain('zoom-in-enter');
+    expect(levels).toContain('prefers-reduced-motion: reduce');
+    expect(levels).toContain('props.instant');
+    expect(levels).toContain('onUnmounted');
+    expect(levels).toContain('zoomStyle');
+    expect(scale).not.toContain(':key="nudge"');
+    expect(scale).toContain('d.league === nudgeAt');
+    expect(screen).toContain(':nudge-at="nudgeAt"');
+    expect(screen).toContain(':instant="pathStand !== null"');
+    expect(screen).toContain('isPathLockedStep');
+    expect(screen).toContain('clearTimeout(nudgeTimer)');
+  });
+});
+
+describe('К13 (072 Т41, Момент 8) плавный 580-мс перелёт ClubFlag, перехват на лету и мягкое .here', () => {
+  it('К13 (072 Т41) перелёт флага синхронно за 580 мс туда и обратно по всем 6 лигам, glow на Страна–Мир и мягкое .here', () => {
+    // Ловит: скачок координат флага без перелёта; неверную длительность; резкое включение glow; видимость .here посреди перелёта.
+    const f = startFlagFlight(null, 'city', 'country', 1000, false);
+    expect(f).not.toBeNull();
+    expect(f?.durationMs).toBe(FLIGHT_MS);
+    expect(FLIGHT_MS).toBe(580);
+    const start = flightSample(f, 'country', 1000);
+    expect(start.at).toEqual(LEVEL_FLAG_AT.city);
+    expect(start.glow).toBe(0);
+    expect(start.hereOpacity).toBe(1);
+    expect(start.localOpacity).toBe(0);
+    expect(start.done).toBe(false);
+
+    const mid = flightSample(f, 'country', 1000 + FLIGHT_MS / 2);
+    expect(mid.at[0]).toBeCloseTo((LEVEL_FLAG_AT.city[0] + LEVEL_FLAG_AT.country[0]) / 2);
+    expect(mid.at[1]).toBeCloseTo((LEVEL_FLAG_AT.city[1] + LEVEL_FLAG_AT.country[1]) / 2);
+    expect(mid.glow).toBeCloseTo(0.5);
+    expect(mid.hereOpacity).toBe(0);
+    expect(mid.done).toBe(false);
+
+    const end = flightSample(f, 'country', 1000 + FLIGHT_MS);
+    expect(end.at).toEqual(LEVEL_FLAG_AT.country);
+    expect(end.glow).toBe(1);
+    expect(end.hereAt).toEqual(LEVEL_FLAG_AT.country);
+    expect(end.hereOpacity).toBe(1);
+    expect(end.localOpacity).toBe(1);
+    expect(end.done).toBe(true);
+
+    // Обратный перелёт country → city плавно гасит glow 1 → 0
+    const back = startFlagFlight(null, 'country', 'city', 2000, false);
+    expect(flightSample(back, 'city', 2000).glow).toBe(1);
+    expect(flightSample(back, 'city', 2000 + FLIGHT_MS / 2).glow).toBeCloseTo(0.5);
+    expect(flightSample(back, 'city', 2000 + FLIGHT_MS).glow).toBe(0);
+    expect(hasLevelGlow('yard')).toBe(false);
+    expect(hasLevelGlow('district')).toBe(false);
+    expect(hasLevelGlow('city')).toBe(false);
+    expect(hasLevelGlow('country')).toBe(true);
+    expect(hasLevelGlow('europe')).toBe(true);
+    expect(hasLevelGlow('world')).toBe(true);
+  });
+
+  it('К13 (072 Т41) перехват на лету при быстром скролле берёт текущую промежуточную точку, а режим instant переходит мгновенно', () => {
+    // Ловит: рывок флага к старому уровню при быстром скролле; залипание перелёта; задержку в режиме стенда instant.
+    const f1 = startFlagFlight(null, 'yard', 'district', 1000, false);
+    const snap = flightSample(f1, 'district', 1290);
+    const f2 = startFlagFlight(f1, 'district', 'city', 1290, false);
+    expect(f2?.from.at).toEqual(snap.at);
+    expect(f2?.to.at).toEqual(LEVEL_FLAG_AT.city);
+    expect(flightSample(f2, 'city', 1290).at).toEqual(snap.at);
+    expect(flightSample(f2, 'city', 1290 + FLIGHT_MS).at).toEqual(LEVEL_FLAG_AT.city);
+
+    expect(startFlagFlight(f1, 'district', 'yard', 1290, true)).toBeNull();
+    expect(startFlagFlight(null, 'yard', 'yard', 1000, false)).toBeNull();
+    const rest = flightSample(null, 'world', 5000);
+    expect(rest).toEqual({ at: LEVEL_FLAG_AT.world, glow: 1, hereAt: LEVEL_FLAG_AT.world, hereOpacity: 1, localOpacity: 1, done: true });
+  });
+});
+
+describe('К13 (072 Т41, Момент 9) туман Двора и SVG-маска open-hole уровня 2 «Район»', () => {
+  it('К13 (072 Т41) districtHoleMask скрывает только закрытые дворы и ворота, синхронно с прогрессом урока 1 → 17 → 33', () => {
+    // Ловит: подсветку всего закрытого квартала на уроке 1; пропажу домашнего двора; остаток затемнения на пройденном Дворе.
+    const l1 = districtHoleMask(DISTRICT_RECT, 1, false, false);
+    expect(l1.hide).toHaveLength(9); // 8 туманных дворов (3..10) + закрытые ворота Района
+    expect(l1.reveal).toHaveLength(3); // 2 открытых двора (1, 2) + наш домашний двор
+
+    const l17 = districtHoleMask(DISTRICT_RECT, 17, false, false);
+    expect(l17.hide).toHaveLength(5); // 4 туманных двора (7..10) + закрытые ворота
+    expect(l17.reveal).toHaveLength(7); // 6 открытых дворов (1..6) + наш домашний двор
+
+    const done = districtHoleMask(DISTRICT_RECT, 32, true, false);
+    expect(done.hide).toEqual([]);
+    expect(done.reveal).toEqual([]);
+  });
+
+  it('К13 (072 Т41) контракт PathLevelLayer и PathLevels: YardClouds на Дворе, open-hole маска на Районе и плавный перелёт флага', () => {
+    // Ловит: потерю общих облаков на уровне 1; регрессию SVG-маски уровня 2; обход glowOpacity или flightSample.
+    const layer = readFileSync(new URL('../../src/screens/path/PathLevelLayer.vue', import.meta.url), 'utf8');
+    const levels = readFileSync(new URL('../../src/screens/path/PathLevels.vue', import.meta.url), 'utf8');
+    const flag = readFileSync(new URL('../../src/components/league/ClubFlag.vue', import.meta.url), 'utf8');
+    expect(layer).toContain('YardClouds');
+    expect(layer).toContain('yardFogStages');
+    expect(layer).toContain('districtHoleMask');
+    expect(layer).toContain('class="hole-hide"');
+    expect(layer).toContain('class="hole-reveal"');
+    expect(levels).toContain('startFlagFlight');
+    expect(levels).toContain('flightSample');
+    expect(levels).toContain(':glow-opacity="glowOpacity"');
+    expect(levels).toContain('effectiveHereOp');
+    expect(flag).toContain('glowOpacity');
   });
 });

@@ -6,6 +6,11 @@
 /** Канал сборки: выпуск (`/keykick/`, `/vN/`) или готовящаяся версия (`/next/`). */
 export type Channel = 'release' | 'next';
 
+/** Канал сборки по адресу: `/next/` в конце — готовящаяся версия, иначе выпуск (060-Р3). */
+export function channelOf(base: string): Channel {
+  return /\/next\/?$/.test(base) ? 'next' : 'release';
+}
+
 /** Первая мажорная версия с этим префиксом: v1 живёт под `keykick.` и сюда не входит. */
 export const FIRST_PREFIXED_MAJOR = 2;
 

@@ -96,7 +96,7 @@ const big = (f: FunView): string => {
 </template>
 
 <style scoped>
-.board-wrap { position: absolute; left: 16px; right: 16px; top: 96px; bottom: 28px; }
+.board-wrap { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); right: calc(var(--stage-inset, 0px) + 16px); top: 96px; bottom: 28px; }
 .brd { position: static; display: flex; flex-direction: column; gap: 4px; background: linear-gradient(160deg, rgb(58 63 134 / 0.85), rgb(31 33 82 / 0.85)); }
 h2 { margin: 0; font-size: 22px; }
 .muted { margin: 0; font-size: 13px; color: var(--text-muted); }

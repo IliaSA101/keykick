@@ -2,8 +2,8 @@
 /* ---------- строка экрана под шапкой: название · город, звёзды, монеты, ярлыки ---------- */
 .kb-head {
   position: absolute;
-  left: 16px;
-  right: 16px;
+  left: calc(var(--stage-inset, 0px) + 16px);
+  right: calc(var(--stage-inset, 0px) + 16px);
   top: 46px;
   height: 40px;
   display: flex;
@@ -66,10 +66,6 @@
   background: var(--award-plate);
   box-shadow: inset 0 0 0 1.5px var(--award-plate-edge);
 }
-.kb-stats .co.shop i {
-  font-style: normal;
-  color: #c98a00;
-}
 .kb-stats .co small {
   color: #1b1a3a;
   font-size: 12px;
@@ -91,5 +87,38 @@
 /* болельщики — в шапке Дома с 1-го дня (023-Р11(3)) */
 .kb-stats .fa {
   color: #a9d4ff;
+}
+/* 072 Т35 (Момент 10): единая минимальная ширина правого чипа («Лист лиги» / «Назад · Esc»), чтобы полоса счётчиков не прыгала */
+.kb-stats .kb-chip {
+  justify-content: center;
+  min-width: 112px;
+  box-sizing: border-box;
+}
+/* 073 Т6 (Момент 7): живой отклик кликабельных капсул шапки (★, болельщики, монеты) без сдвига в покое */
+.kb-stats :is(.st, .fa, .co.shop).link {
+  transition: background-color 120ms ease, box-shadow 120ms ease, color 120ms ease, filter 120ms ease;
+}
+.kb-stats :is(.st, .fa, .co.shop).link:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+@media (hover: hover) {
+  .kb-stats .st.link:hover,
+  .kb-stats .co.shop.link:hover {
+    filter: brightness(1.06);
+    box-shadow:
+      inset 0 0 0 2px #fff,
+      0 0 12px 2px rgb(255 246 224 / 0.4);
+  }
+  .kb-stats .fa.link:hover {
+    color: #fff;
+    border-radius: 10px;
+    background: rgb(42 46 112 / 0.78);
+    box-shadow:
+      0 0 0 4px rgb(42 46 112 / 0.78),
+      0 0 0 5.5px rgb(255 255 255 / 0.88),
+      0 0 12px 4px rgb(255 246 224 / 0.28);
+  }
 }
 

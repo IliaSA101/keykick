@@ -11,7 +11,7 @@ export const club = {
   goals: 'Голов забито',
   tasks: 'Задач решено',
   speed: 'Лучшая скорость',
-  speedUnit: 'зн/мин',
+  speedValue: '{n}\u00a0{unit} в\u00a0минуту',
   hardKeys: 'Трудные клавиши',
   hardNone: 'пока нет',
   hardNote: '{keys} подтянет «Минута тренера» на Базе.',

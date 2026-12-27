@@ -73,7 +73,7 @@ function formsInput(p: FormsPlay, good: boolean): GameInput | null {
   if (a.kind === 'match') {
     const left = s.input.kind === 'match' ? s.input.value.findIndex((v) => v === null) : -1;
     if (left < 0) return null;
-    const right = good ? a.pairs[left]! : a.right.findIndex((_, r) => r !== a.pairs[left]);
+    const right = good ? a.pairs[left]! : a.right.findIndex((_, r) => r !== a.pairs[left] && !(s.input.kind === 'match' && s.input.value.includes(r)));
     return { game: p.game, action: { type: 'link', left, right } };
   }
   const want = good ? correctInput(a) : (wrongsOf(a).find((w) => JSON.stringify(w) !== s.rejected) ?? null);
@@ -130,7 +130,7 @@ const STOP: Record<string, (f: LearnFlow) => boolean> = {
   squad: (f) => f.play !== null && isFormsPlay(f.play) && f.play.s.round >= 2,
   board: (f) => f.play !== null && isFormsPlay(f.play) && f.play.s.round >= 1,
   roster: (f) => f.play !== null && isFormsPlay(f.play) && f.play.s.round >= 2,
-  pairs: (f) => f.play !== null && isFormsPlay(f.play) && f.play.s.input.kind === 'match' && f.play.s.input.value.filter((v) => v !== null).length >= 3,
+  pairs: (f) => f.play !== null && isFormsPlay(f.play) && f.play.s.input.kind === 'match' && f.play.s.input.value.filter((v) => v !== null).length >= 2,
 };
 
 /** Окно в нужном состоянии из настоящих правил: безошибочная игра до нужного места, затем промахи, затем — на итоге — конец. `miss` — последний промах для красной полосы. */
@@ -155,6 +155,16 @@ export function frameFlow(spec: LearnFrame, ctx: LearnCtx, seed: number, now: nu
   if (spec.step === 'end') {
     flow = playUntil(flow, now);
     return { flow: { ...flow, ...(spec.view ? { view: spec.view, saved: true } : {}) }, miss: null };
+  }
+  // На кадре «Пар» видна и отклонённая линия. Настоящий `link` уже записал промах и причину, но неверную связь не хранит;
+  // повторяем её разрешённым `set`, чтобы снимок показал введённое состояние без изменения правил игры.
+  const rejected = flow.play !== null && isFormsPlay(flow.play) ? flow.play.s.rejected : null;
+  const rejectedLink = rejected === null ? null : /^link:(\d+):(\d+)$/.exec(rejected);
+  if (spec.game === 'pairs' && spec.step === 'play' && rejectedLink !== null && flow.play !== null && isFormsPlay(flow.play) && flow.play.s.input.kind === 'match') {
+    const left = Number(rejectedLink[1]);
+    const right = Number(rejectedLink[2]);
+    const value = flow.play.s.input.value.map((v, i) => (i === left ? right : v));
+    flow = inputLearn(flow, { game: 'pairs', action: { type: 'set', input: { kind: 'match', value } } }, now);
   }
   return { flow, miss };
 }

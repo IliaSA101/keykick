@@ -2,6 +2,7 @@
  * Вход и выход правил Дома (065 К-Д, 048 §4): во входе — только данные (без маршрутов и функций), в выходе — ключи
  * и числа, не строки: тексты — `src/i18n/ru/home.ts` (Т7). Собирает вход `app/home/input.ts` (Т7) из разделов сохранения.
  */
+import type { BootId } from '../album/section';
 
 /** Здание Дома, у которого есть табличка. */
 export type HouseId = 'school' | 'locker' | 'base' | 'museum';
@@ -33,6 +34,8 @@ export interface HomeExtras {
   tourWaits?: boolean;
   /** Финал проигран (серебро): подпись «Двор пройден · Кубок: серебро». */
   silver?: boolean;
+  /** Здания с меткой «новое» от праздника после матча (071 Т7): праздников больше, чем входит в лимит входа Дома. */
+  fresh?: readonly HouseId[];
 }
 
 export interface HomeInput {
@@ -44,6 +47,8 @@ export interface HomeInput {
   matchesToday: number;
   /** Матчей доиграно всего (раздел `day`); замки считают матчи, а не уроки (ТЗ-1.9). */
   played: number;
+  /** Первый матч Кубка доигран при любом исходе (раздел `cup.first`; Штрафной на Базе, ТЗ-7.12). */
+  cupPlayed?: boolean;
   /** Звёзды уроков Двора по номеру урока 1…32 (нет — 0). */
   stars: Record<number, number>;
   /** Рекорд текущего урока, знаков в минуту; 0 — рекорда нет. */
@@ -52,6 +57,8 @@ export interface HomeInput {
   fans: number;
   /** Id купленных вещей из каталога `yard.json`. */
   bought: string[];
+  /** Надетая пара бутс (071 Т8): Дом показывает её на ногах игроков и в Раздевалке; нет — лучшая из купленных. */
+  boots?: BootId;
   /** Текущий урок — товарищеский (из пакета). */
   friendly: boolean;
   /** Номер урока-флажка неначатого раунда Кубка (он на главной кнопке); `null` — раунда нет. */
@@ -90,9 +97,16 @@ export interface HouseView {
   mark: '' | 'new' | 'freshPaper';
 }
 
-/** Мечта в шапке (ТЗ-10.1). `item` — id вещи, `left` — сколько монет не хватает. */
+/** Мечта в шапке (ТЗ-10.1, Момент 17). `item` — id вещи, `left` — сколько монет не хватает, `pct` — всегда честная доля 0…100. */
 export type Dream =
   | { kind: 'done'; pct: 100 }
-  | { kind: 'locked'; item: string; from: number; pct: 0 }
+  | { kind: 'locked'; item: string; from: number; pct: number }
   | { kind: 'buy'; item: string; pct: 100 }
   | { kind: 'save'; item: string; left: number; pct: number };
+
+/** Доступная на текущем уроке некупленная вещь Лавки, о которой стоит подсказать рядом с Мечтой (Момент 17). */
+export interface ShopOffer {
+  item: string;
+  canBuy: boolean;
+  left: number;
+}

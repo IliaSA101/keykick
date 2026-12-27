@@ -4,9 +4,10 @@ import { computed } from 'vue';
 import cfg from '../../../content/learn.json';
 import type { ArrowsState } from '../../../engine/learn/games/arrows';
 import type { Miss } from '../../../app/learn/view';
+import ClassicBallSvg from '../../kit/ClassicBallSvg.vue';
 import Piece from './Piece.vue';
 
-const props = defineProps<{ s: ArrowsState; miss: Miss | null; body: string; letter: string; rival?: string | undefined }>();
+const props = defineProps<{ s: ArrowsState; miss: Miss | null; body: string; trim?: string | undefined; letter: string; rival?: string | undefined }>();
 const W = 562;
 const H = 320;
 const COLS = cfg.play.arrows.cols;
@@ -23,11 +24,11 @@ const mark = computed(() => {
   return at && at.x >= 0 && at.y >= 0 && at.x < COLS && at.y < ROWS ? at : null;
 });
 const f1 = (n: number): string => n.toFixed(1);
-/** Ворота (как в макете): сетка-рамка 22 × 56 по центру ряда мяча; слева задняя стенка — слева, справа — справа. */
+/** Ворота: сетка-рамка 22 × 56 неподвижно по центру поля (ряд цели `s.goal.y`, решение 24.11 п. 2); слева задняя стенка — слева, справа — справа. */
 const gates = computed(() =>
   [true, false].map((left) => {
     const x = left ? GX - 22 : W - GX;
-    const y = cy(props.s.ball.y) - 28;
+    const y = cy(props.s.goal.y) - 28;
     const front = left ? x + 22 : x;
     const back = left ? x : x + 22;
     const net = Array.from({ length: 6 }, (_, i) => `M${f1(x + ((i + 1) * 22) / 7)} ${f1(y)}v56`).join('') + Array.from({ length: 7 }, (_, i) => `M${f1(x)} ${f1(y + ((i + 1) * 56) / 8)}h22`).join('');
@@ -150,16 +151,14 @@ const gates = computed(() =>
       :x="cx(s.ball.x)"
       :y="cy(s.ball.y)"
       :body="body"
+      :trim="trim"
       :label="letter"
       ring="solid"
     />
-    <circle
-      :cx="cx(s.ball.x) + 15"
-      :cy="cy(s.ball.y) + 11"
-      r="8"
-      fill="#fff"
-      stroke="#2b2438"
-      stroke-width="2"
+    <ClassicBallSvg
+      :x="cx(s.ball.x) + 15"
+      :y="cy(s.ball.y) + 11"
+      :r="9"
     />
   </svg>
 </template>

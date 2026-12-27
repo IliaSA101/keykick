@@ -9,17 +9,17 @@
  * `preview.lesson` выдуманного игрока (`app/home/preview`: тот же `homeInputOf`, сохранение не читается), с клубом «Прогресс» · Тверь.
  */
 import { computed } from 'vue';
+import { headOf, NO_CLUB } from '../../app/head/useHead';
 import { homeInputOf } from '../../app/home/input';
 import { PREVIEW_KIT, previewInputOf } from '../../app/home/preview';
 import { sceneOf } from '../../app/home/scene';
-import { cupText, dreamText, mainText } from '../../app/home/texts';
-import { crowdHue } from '../../engine/club/crowd';
+import { cupText, mainText } from '../../app/home/texts';
+import { decorOf } from '../../engine/club/decor';
 import type { ClubKit } from '../../engine/club/section';
 import { FIRST_LESSON, ruCourseDef } from '../../engine/course/section';
 import { emptyDay } from '../../engine/day/section';
-import { homeView, type HomeInput } from '../../engine/home';
+import type { HomeInput } from '../../engine/home';
 import { emptyStadium } from '../../engine/home/section';
-import { ru } from '../../i18n/ru';
 import ScreenHead from '../league/ScreenHead.vue';
 import { isNarrowStage } from '../shell/stageScale';
 import HomeCards from './HomeCards.vue';
@@ -35,7 +35,6 @@ export interface BackdropPreview {
 }
 /** `input` — точный Дом игрока (окно «Клуб» над его двором, 067 Т11): вместо выдуманного по `preview`; `kit` — форма клуба для цвета трибун. */
 const props = defineProps<{ mode: 'home' | 'scene' | 'show'; preview?: BackdropPreview; input?: HomeInput; kit?: ClubKit }>();
-const t = ru.home;
 /** Рассадка людей на дне 1 не нужна (болельщиков нет), семя — любое постоянное. */
 const SEED = 1;
 const width = useStageWidth();
@@ -49,12 +48,11 @@ const input: HomeInput = props.input
       {},
       today,
     ));
-const hue = computed(() => (props.kit ? crowdHue(props.kit) : props.preview ? crowdHue(PREVIEW_KIT) : null)); // форму меняют на месте: трибуны перекрашиваются
-const view = homeView(input);
-const scene = computed(() => sceneOf(input, view, SEED));
+const sceneKit = computed(() => props.kit ?? (props.preview ? PREVIEW_KIT : null)); // форму меняют на месте: трибуны перекрашиваются
+const view = headOf(input, NO_CLUB).view;
+const scene = computed(() => sceneOf(input, view, SEED, sceneKit.value ? decorOf(sceneKit.value) : null));
 const main = mainText(view, props.preview?.lessonName ?? (() => ''));
 const cup = cupText(view);
-const head = dreamText(view);
 const noop = (): void => undefined;
 </script>
 
@@ -73,18 +71,13 @@ const noop = (): void => undefined;
       :grow="false"
       prev-base=""
       :peek="false"
-      :hue="hue"
+      :kit="sceneKit"
     />
     <template v-if="mode !== 'scene'">
       <ScreenHead
-        :title="`«${t.defaultClub}»`"
-        :city="preview ? ru.map.defaultCity : '—'"
-        :stars="`${view.stars.n}/${view.stars.of}`"
-        :fans="view.fans.n"
-        :coins="view.coins"
-        :dream-text="head.text"
-        :dream-pct="head.pct"
-        :chips="[t.leagueSheet]"
+        :input="input"
+        :club="NO_CLUB"
+        league
       />
       <HomeHouses
         :view="view"
@@ -94,11 +87,11 @@ const noop = (): void => undefined;
         :peek="false"
         :building="false"
         :new-step="null"
-        @build="noop"
         @close-building="noop"
       />
       <HomeCards
         :main="main"
+        :main-kind="view.main.kind"
         :cup="cup"
         :width="width"
         :narrow="isNarrowStage(width)"

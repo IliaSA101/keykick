@@ -9,6 +9,7 @@ import { medalTier, rightRows, rightsGot } from '../../app/break/cards';
 import type { RightsCard } from '../../engine/learn/steps';
 import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
+import { useLayerKeys } from '../panel/useLayerKeys';
 import KitTag from '../kit/KitTag.vue';
 import TierMedal from '../learn/TierMedal.vue';
 import { gameIcon } from './gameIcon';
@@ -26,12 +27,11 @@ function onKey(e: KeyboardEvent): void {
   e.stopPropagation();
   if (!e.repeat) emit('close');
 }
+useLayerKeys(onKey);
 onMounted(() => {
-  globalThis.addEventListener('keydown', onKey, true);
   timer = globalThis.setTimeout(() => emit('close'), props.card.showMs);
 });
 onBeforeUnmount(() => {
-  globalThis.removeEventListener('keydown', onKey, true);
   globalThis.clearTimeout(timer);
 });
 </script>

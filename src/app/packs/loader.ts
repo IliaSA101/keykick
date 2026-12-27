@@ -4,7 +4,7 @@
  * Единственный адаптер сети для пакетов: `fetch(` вне `src/app/packs/` стражем запрещён.
  */
 import { checkManifest, checkPack, fits } from '../../engine/packs/manifest';
-import type { Pack, PackLessons, PackManifest, PackText } from '../../content/schema/pack';
+import type { Pack, PackLessons, PackManifest, PackRecipes, PackText } from '../../content/schema/pack';
 
 /** Версия оболочки, которую умеет эта сборка (060-Р5); пакет с большим `shellApi` не загружается. */
 export const SHELL_API = 1;
@@ -96,7 +96,8 @@ async function fetchPack(id: string, opts: LoadOptions): Promise<Pack> {
   const lessons = (await getJson(opts.fetch, dir + manifest.files.lessons)) as PackLessons;
   const text: Record<string, PackText> = {};
   for (const [lang, file] of Object.entries(manifest.files.text)) text[lang] = (await getJson(opts.fetch, dir + file)) as PackText;
-  const pack: Pack = { manifest, lessons, text };
+  const recipes = manifest.files.recipes ? ((await getJson(opts.fetch, dir + manifest.files.recipes)) as PackRecipes) : undefined;
+  const pack: Pack = recipes === undefined ? { manifest, lessons, text } : { manifest, lessons, text, recipes };
   if (checkPack(pack).length > 0) throw new Fail('bad');
   return pack;
 }

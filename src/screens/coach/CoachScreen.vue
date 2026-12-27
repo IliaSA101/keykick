@@ -8,19 +8,19 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
 import type { CoachFrame } from '../../app/coach/frame';
-import { clockText, endMinute, minuteLesson, minuteOf, pct, keysText, tileLine } from '../../app/coach/run';
-import { dreamText, fill } from '../../app/home/texts';
+import { clockText, endMinute, lineCells, minuteLesson, minuteOf, pct, keysText, targetHint, tileLine } from '../../app/coach/run';
+import { fill } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { dictionaryOf, keyEventOf } from '../../app/match/run';
+import { useCoach } from '../../app/coach/who';
 import { artUrl } from '../../art/assets';
 import ScreenHead from '../../components/league/ScreenHead.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
+import CoinIcon from '../../components/kit/CoinIcon.vue';
 import KeyCap from '../../components/kit/KeyCap.vue';
 import TierMedal from '../../components/learn/TierMedal.vue';
 import { coachDef, type CoachKeys } from '../../engine/coach/section';
 import { idleMinute, minuteStep, type MinuteState } from '../../engine/coach/minute';
-import { homeView } from '../../engine/home';
-import { clubDef, type Club } from '../../engine/club/section';
 import { formDef } from '../../engine/form/section';
 import { fingerOf, type FormState } from '../../engine/form/rank';
 import type { MinuteView } from '../../engine/match';
@@ -30,12 +30,10 @@ import { ru } from '../../i18n/ru';
 
 const props = defineProps<{ frame?: CoachFrame }>();
 const t = ru.coach;
+const who = useCoach();
 const router = useRouter();
 const { session, pack, input, data } = useHomeInput();
 const sections = computed(() => (session.player.value.kind === 'ok' ? session.player.value.env.sections : undefined));
-const home = computed(() => (input.value ? homeView(input.value) : null));
-const head = computed(() => (home.value ? dreamText(home.value) : null));
-const club = computed(() => data<Club>(clubDef.name, clubDef.empty()));
 const coach = computed(() => data<CoachKeys>(coachDef.name, coachDef.empty()));
 const form = computed(() => data<FormState>(formDef.name, formDef.empty()));
 const lesson = computed(() => (input.value ? minuteLesson(pack.pack.value, input.value.cur) : null));
@@ -117,7 +115,7 @@ const line = computed(() => {
   const ty = run.value?.typing;
   return ty ? { text: ty.text, next: '', pos: ty.pos, missed: [...ty.missed] } : { text: '', next: '', pos: 0, missed: [] as number[] };
 });
-const chars = computed(() => Array.from(line.value.text).map((ch, i) => ({ ch, cls: ch === ' ' ? 'sp' : i < line.value.pos ? (line.value.missed.includes(i) ? 'miss' : 'ok') : i === line.value.pos ? 'cur' : '' })));
+const chars = computed(() => lineCells(line.value.text, line.value.pos, line.value.missed));
 const nextChars = computed(() => Array.from(line.value.next));
 const leftMs = computed(() => {
   if (props.frame?.play) return props.frame.play.leftMs;
@@ -129,7 +127,7 @@ const clock = computed(() => clockText(leftMs.value));
 const total = computed(() => run.value?.ms ?? 60000);
 const correct = computed(() => props.frame?.play?.correct ?? run.value?.stats.correct ?? 0);
 const errors = computed(() => props.frame?.play?.errors ?? run.value?.stats.errors ?? 0);
-const target = computed(() => (line.value.text[line.value.pos] ?? '').toUpperCase());
+const target = computed(() => targetHint(line.value.text[line.value.pos] ?? ''));
 const fingerName = (ch: string): string => {
   const f = fingerOf(ch);
   return f === null ? '' : (ru.match.status.fingers[f as keyof typeof ru.match.status.fingers] ?? '');
@@ -138,7 +136,7 @@ const tier = (r: number): 0 | 1 | 2 | 3 => (r <= 0 ? 0 : r >= 3 ? 3 : (r as 1 | 
 const rankName = (r: number): string => ru.result.purse.rankNames[r] ?? '';
 const coins = computed(() => done.value?.view.coins ?? 0);
 const lead = computed(() => fill(picked.value.fresh ? t.start.leadFresh : t.start.lead, { keys: keysText(picked.value.keys) }));
-const noHead = computed(() => !home.value || !head.value);
+const noHead = computed(() => input.value === null);
 </script>
 
 <template>
@@ -146,35 +144,30 @@ const noHead = computed(() => !home.value || !head.value);
     <div class="bg" />
     <div class="dim" />
     <ScreenHead
-      v-if="home && head"
       :title="t.title"
-      :city="`«${club.name}»`"
-      :stars="`${home.stars.n}/${home.stars.of}`"
-      :fans="home.fans.n"
-      :coins="home.coins"
-      :dream-text="head.text"
-      :dream-pct="head.pct"
-      :chips="[`${ru.learn.end.base} · ${ru.kit.esc}`]"
+      :chips="[`${ru.kit.back} · ${ru.kit.esc}`]"
+      :input="input"
+      sub="club"
       @chip="leave"
     />
     <img
       class="fig"
-      :src="artUrl('baseCoachYoungFull')"
+      :src="artUrl(who.full)"
       alt=""
     >
     <div
       v-if="step !== 'play'"
       class="say"
     >
-      <b>{{ ru.kit.coachName }}</b>
+      <b>{{ who.name }}</b>
       <p>{{ step === 'start' ? lead : t.end.lead }}</p>
     </div>
     <div
       v-else
       class="say"
     >
-      <b>{{ ru.kit.coachName }}</b>
-      <p>{{ leftMs <= 0 ? t.play.overtime : fill(t.play.errors, { n: errors }) }}</p>
+      <b>{{ who.name }}</b>
+      <p>{{ leftMs <= 0 ? t.play.overtime : t.play.lead }}</p>
     </div>
 
     <section
@@ -189,7 +182,7 @@ const noHead = computed(() => !home.value || !head.value);
           class="tile"
         >
           <KeyCap class="big">
-            {{ k.ch.toUpperCase() }}
+            {{ k.ch }}
           </KeyCap>
           <b class="acc">{{ pct(k.permille) }}</b>
           <span class="rank"><TierMedal
@@ -200,7 +193,7 @@ const noHead = computed(() => !home.value || !head.value);
         </div>
       </div>
       <p class="pay">
-        {{ t.start.pay }} <i class="coin" />
+        {{ t.start.pay }} <CoinIcon :size="16" />
       </p>
       <div class="btns">
         <KeyButton
@@ -228,16 +221,20 @@ const noHead = computed(() => !home.value || !head.value);
           <span>{{ t.right }}</span><b>{{ correct }}</b>
         </div>
       </div>
-      <div class="line">
+      <div
+        class="line"
+        :style="{ '--n': Math.max(1, chars.length) }"
+      >
         <i
           v-for="(c, i) in chars"
           :key="i"
-          :class="[c.cls, { sp: c.cls === 'sp' }]"
-        >{{ c.cls === 'sp' ? '' : c.ch }}</i>
+          :class="c.cls"
+        >{{ c.sp ? '' : c.ch }}</i>
       </div>
       <div
         v-if="nextChars.length"
         class="line next"
+        :style="{ '--n': Math.max(1, nextChars.length) }"
       >
         <i
           v-for="(c, i) in nextChars"
@@ -246,7 +243,7 @@ const noHead = computed(() => !home.value || !head.value);
         >{{ c === ' ' ? '' : c }}</i>
       </div>
       <p class="hint">
-        {{ ru.match.status.finger }} <b>{{ target }}</b> — {{ fingerName(target.toLowerCase()) }}
+        {{ ru.match.status.finger }} <b>{{ target.label }}</b> — {{ target.finger }}
       </p>
       <p class="foot">
         <span>{{ fill(t.play.errors, { n: errors }) }}</span><span>{{ t.play.leave }}</span>
@@ -260,7 +257,7 @@ const noHead = computed(() => !home.value || !head.value);
     >
       <h2>{{ t.end.title }}</h2>
       <div class="sum">
-        <span><b>+{{ coins }}</b> {{ plural(coins, ru.result.purse.coins) }} <i class="coin" /></span>
+        <span><b>+{{ coins }}</b> {{ plural(coins, ru.result.purse.coins) }} <CoinIcon :size="18" /></span>
         <span>{{ t.right }}: <b>{{ done.view.correct }}</b></span>
         <span>{{ t.end.errors }} <b>{{ done.errors }}</b></span>
       </div>
@@ -271,7 +268,7 @@ const noHead = computed(() => !home.value || !head.value);
           class="res"
         >
           <KeyCap class="big sm">
-            {{ k.before.ch.toUpperCase() }}
+            {{ k.before.ch }}
           </KeyCap>
           <span class="was"><TierMedal
             :tier="tier(k.before.rank)"
@@ -321,16 +318,16 @@ const noHead = computed(() => !home.value || !head.value);
 .coach { position: absolute; inset: 0; overflow: hidden; isolation: isolate; container-type: inline-size; --col: clamp(224px, calc(224px + (100cqw - 1024px) * 0.1758), 244px); --colw: clamp(784px, calc(784px + (100cqw - 1024px) * 0.51), 842px); }
 .bg { position: absolute; inset: 0; z-index: -2; background: #1a1f2a v-bind("`url('${artUrl('baseBgBase')}')`") center bottom / auto 125% no-repeat; }
 .dim { position: absolute; inset: 0; z-index: -1; background: rgb(12 12 32 / 0.65); }
-.fig { position: absolute; left: 20px; top: 104px; height: clamp(470px, calc(470px + (100cqw - 1024px) * 0.0527), 476px); filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.5)); }
-.say { position: absolute; left: var(--col); top: 106px; width: var(--colw); box-sizing: border-box; padding: 8px 16px 10px; border-radius: 16px; background: linear-gradient(160deg, rgb(58 63 134 / 0.96), rgb(31 33 82 / 0.96)); box-shadow: inset 0 0 0 1.5px var(--border), 0 10px 22px rgb(0 0 0 / 0.4); }
+.fig { position: absolute; left: calc(var(--stage-inset, 0px) + 20px); top: 104px; height: clamp(470px, calc(470px + (100cqw - 1024px) * 0.0527), 476px); filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.5)); }
+.say { position: absolute; left: calc(var(--stage-inset, 0px) + var(--col)); top: 106px; width: var(--colw); box-sizing: border-box; padding: 8px 16px 10px; border-radius: 16px; background: linear-gradient(160deg, rgb(58 63 134 / 0.96), rgb(31 33 82 / 0.96)); box-shadow: inset 0 0 0 1.5px var(--border), 0 10px 22px rgb(0 0 0 / 0.4); }
 .say::before { content: ''; position: absolute; left: -40px; top: 22px; width: 42px; height: 26px; background: rgb(58 63 134 / 0.96); clip-path: polygon(0 40%, 100% 0, 100% 100%); }
 .say b { display: block; font-size: 13px; color: var(--text-muted); }
 .say p { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
-.card { position: absolute; left: var(--col); top: 200px; width: var(--colw); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 16px 24px 18px; border-radius: 16px; background: linear-gradient(160deg, rgb(58 63 134 / 0.85), rgb(31 33 82 / 0.85)); box-shadow: inset 0 0 0 1.5px var(--border); }
+.card { position: absolute; left: calc(var(--stage-inset, 0px) + var(--col)); top: 200px; width: var(--colw); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 16px 24px 18px; border-radius: 16px; background: linear-gradient(160deg, rgb(58 63 134 / 0.85), rgb(31 33 82 / 0.85)); box-shadow: inset 0 0 0 1.5px var(--border); }
 .card h2 { margin: 0; font-size: 28px; }
 .pay { margin: 0; font-size: 15px; color: var(--text-muted); }
 .btns { margin-top: 4px; }
-.big { min-width: 96px; height: 96px; font-size: 64px; border-radius: 16px; background: #fff; color: #1b1a3a; box-shadow: 0 6px 0 #9fb58a; }
+.big { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 96px; height: 96px; padding: 0 0 0.1em; line-height: 1; font-size: 64px; border-radius: 16px; background: #fff; color: #1b1a3a; box-shadow: 0 6px 0 #9fb58a; }
 .big.sm { min-width: 44px; height: 44px; font-size: 28px; border-radius: 10px; box-shadow: 0 3px 0 #9fb58a; }
 .tiles { display: flex; gap: 18px; }
 .tile { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px 12px; border-radius: 14px; background: rgb(255 255 255 / 0.07); border: 1px solid rgb(255 255 255 / 0.14); }
@@ -345,11 +342,12 @@ const noHead = computed(() => !home.value || !head.value);
 .count { display: flex; flex-direction: column; align-items: flex-end; }
 .count span { font-size: 15px; color: var(--text-muted); }
 .count b { font-size: 44px; line-height: 1; color: #6fd89c; }
-.line { display: flex; justify-content: center; align-items: flex-end; gap: 4px; padding: 14px 12px; border-radius: 14px; background: rgb(21 20 58 / 0.7); }
-.line i { display: grid; place-items: center; width: 36px; height: 56px; border-radius: 8px; font-style: normal; font-size: 42px; line-height: 1; color: var(--text); }
-.line i.sp { width: 22px; }
+.line { container-type: inline-size; --n: 16; --w: min(36px, calc((100cqw - 24px - (var(--n) - 1) * 4px) / var(--n))); display: flex; justify-content: center; align-items: flex-end; gap: 4px; padding: 14px 12px; border-radius: 14px; background: rgb(21 20 58 / 0.7); overflow: hidden; }
+.line i { display: grid; place-items: center; flex: 0 0 auto; width: var(--w); height: clamp(34px, calc(var(--w) * 1.55), 56px); border-radius: 8px; font-style: normal; font-size: clamp(20px, calc(var(--w) * 1.16), 42px); line-height: 1; color: var(--text); }
+.line i.sp { width: clamp(12px, calc(var(--w) * 0.62), 22px); }
 .line i.ok { color: #6fd89c; }
 .line i.miss { color: #fff; background: rgb(255 107 107 / 0.55); }
+.line i.sp.miss { box-shadow: inset 0 -4px 0 #ff6b6b; }
 .line i.cur { background: rgb(255 255 255 / 0.2); box-shadow: 0 0 0 3px var(--text); }
 .line.next { padding: 8px 12px; background: transparent; opacity: 0.55; }
 .line.next i { height: 38px; font-size: 30px; }
@@ -368,6 +366,5 @@ const noHead = computed(() => !home.value || !head.value);
 .arr { font-style: normal; font-size: 24px; text-align: center; }
 .state { text-align: right; }
 .up { padding: 1px 10px; border-radius: 10px; background: rgb(111 216 156 / 0.2); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55); color: #6fd89c; font-size: 12px; font-weight: 800; }
-.coin { display: inline-block; width: 15px; height: 15px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: #f2c230; vertical-align: -3px; }
 .none { display: none; }
 </style>

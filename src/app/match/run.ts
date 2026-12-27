@@ -6,10 +6,13 @@
 import { parseDictionary } from '../../engine/plan/dictionary';
 import { parseLessons } from '../../engine/plan/parseLessons';
 import type { CourseLesson, Dictionary } from '../../engine/plan/lesson';
-import { idleMatch, soften, step, type Effect, type MatchEvent, type MatchRules, type MatchState, type RunningMatch, type StartEvent } from '../../engine/match';
+import { idleMatch, presetOf, presetRules, snapshotRules, soften, starRulesOf, step, type Effect, type MatchEvent, type MatchRules, type MatchState, type RunningMatch, type StartEvent } from '../../engine/match';
 import dictionaryRaw from '../../content/dictionary.json';
 import type { Pack } from '../../content/schema/pack';
+import { ruCourseDef } from '../../engine/course/section';
+import type { CourseProgress } from '../../engine/course/reconcile';
 import { keymap } from '../../engine/typing/layouts';
+import { matchDef, type MatchSettings } from '../../engine/match/section';
 
 export type Overlay = 'none' | 'pause' | 'quit' | 'help';
 
@@ -25,7 +28,7 @@ export interface Run {
 
 /** Начало матча: урок, семя и правила — снаружи; словарь и карта клавиатуры — сборки. */
 export function buildStart(lesson: CourseLesson, seed: number, dict: Dictionary, rules: Partial<MatchRules> = {}, stats?: StartEvent['stats']): StartEvent {
-  const start: StartEvent = { type: 'start', seed, rules, lesson, dict, keymap };
+  const start: StartEvent = { type: 'start', seed, rules: snapshotRules(rules), lesson, dict, keymap };
   if (stats !== undefined) start.stats = stats;
   return start;
 }
@@ -47,6 +50,22 @@ export const dictionaryOf = (): Dictionary => parseDictionary(dictionaryRaw, key
 export function startRun(start: StartEvent): { run: Run; effects: Effect[] } {
   const out = step(idleMatch, start);
   return { run: { start, state: out.state, events: [], overlay: 'none', below: 'none' }, effects: out.effects };
+}
+
+/** Обычный матч из разделов текущего игрока: пороги по пресету строгости (`presetRules`), снимок потолка ★★★ (`starRulesOf`) и номер попытки (073 Т1, 074-Р1). При возвращении после паузы ≥ 5 дней (`comeback`) разминка сохраняется. */
+export function prepareLessonRun(
+  lesson: CourseLesson,
+  seed: number,
+  sections: Readonly<Record<string, { data: unknown } | undefined>>,
+  comeback = false,
+): Run {
+  const saved = sections[matchDef.name]?.data as MatchSettings | undefined;
+  const preset = presetOf(saved);
+  const rules: Partial<MatchRules> = { ...presetRules(lesson, saved), ...starRulesOf(lesson.rows, preset) };
+  const course = sections[ruCourseDef.name]?.data as CourseProgress | undefined;
+  const attempt = course?.lessons[lesson.id]?.tries ?? 0;
+  const ready: CourseLesson = attempt > 0 && !comeback ? { ...lesson, attempt, warmup: 0 } : { ...lesson, attempt };
+  return startRun(buildStart(ready, seed, dictionaryOf(), rules)).run;
 }
 
 /** Событие движку. Под окном печать и тики не идут (М1): «Второй тайм» и ответ на пенальти — тоже. */

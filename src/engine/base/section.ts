@@ -2,8 +2,11 @@
  * Раздел `base` (067 design §7): База — день открытия, игры на интерес за сегодня (0…2), рекорды, последний счёт по играм, увиденные игры.
  * Id игр — из `base.json` (Т6).
  */
+import cfg from '../../content/base.json';
 import { isDay, isInt, isRecord, type SectionDef } from '../save/section';
-import { FUN_IDS } from './open';
+
+/** Список id игр на интерес из `base.json` (вынесен сюда из `open.ts` для разрыва runtime-цикла, Ц4.0b). */
+export const FUN_IDS: readonly string[] = cfg.games.map((g) => g.id);
 
 /** Предел игр на интерес в день (ТЗ-7.10) — постоянная, не зависит от `base.json`. */
 export const TODAY_MAX = 2;

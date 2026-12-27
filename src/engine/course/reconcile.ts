@@ -46,13 +46,14 @@ export function bestMark(a: LessonMark, b: LessonMark): LessonMark {
   return out;
 }
 
-const passed = (m: LessonMark | undefined): boolean => m !== undefined && (m.stars > 0 || m.done !== undefined);
+/** Пройден — заработана звезда или поставлен день прохода (в том числе пропуск родителем без звёзд). */
+export const lessonPassed = (m: LessonMark | undefined): boolean => m !== undefined && (m.stars > 0 || m.done !== undefined);
 
 /** Первый непройденный после последнего пройденного (по `order`); все пройдены — последний; `order` пуст — `null`. */
 function nextUnpassed(order: readonly string[], lessons: Readonly<Record<string, LessonMark>>): string | null {
   let last = -1;
   order.forEach((id, i) => {
-    if (passed(lessons[id])) last = i;
+    if (lessonPassed(lessons[id])) last = i;
   });
   return order[last + 1] ?? order.at(-1) ?? null;
 }

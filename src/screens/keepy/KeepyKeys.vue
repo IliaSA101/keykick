@@ -8,7 +8,7 @@ defineProps<{ keys: string[] }>();
     <kbd
       v-for="k in keys"
       :key="k"
-    >{{ k.toUpperCase() }}</kbd>
+    >{{ k }}</kbd>
   </p>
 </template>
 

@@ -6,7 +6,7 @@
  */
 import { computed } from 'vue';
 import { artUrl } from '../../art/assets';
-import { shirtInk } from '../../engine/club/paint';
+import { pieceRim, shirtInk } from '../../engine/club/paint';
 import { ru } from '../../i18n/ru';
 import KitSprite from '../fun/KitSprite.vue';
 import RecordSign from '../fun/RecordSign.vue';
@@ -40,8 +40,9 @@ const props = defineProps<{
 
 const t = ru.base.keeper;
 const bg = computed(() => `url('${artUrl('baseBgKeeper')}')`);
-/** Цвет надписи на плашке цвета формы: по светлой форме — тёмный (белое не читается), по тёмной — белый (`shirtInk`). */
-const tagInk = computed(() => shirtInk({ pattern: 'plain', body: props.ours, sleeves: props.ours, trim: props.ours }).fill);
+/** Цвет надписи и канта на плашке цвета формы: по светлой форме — тёмный, по тёмной — белый (`shirtInk`/`pieceRim`, Момент 6). */
+const tagInk = computed(() => shirtInk(props.ours).fill);
+const tagRim = computed(() => pieceRim(props.ours));
 const sw = (GATE_PX.x1 - GATE_PX.x0) / 8;
 const gh = GATE_PX.y1 - GATE_PX.y0;
 const keeperH = computed(() => (props.pose === 'joy' ? Math.round(KEEPER_H * 0.95) : props.pose === 'dive' ? Math.round(KEEPER_H * 0.9) : KEEPER_H));
@@ -53,7 +54,7 @@ const kd = computed(() => KEEPER_SPRITES[props.pose]);
 const ball = computed(() => (props.target === null ? null : ballAt(props.flight, props.target)));
 const SIGN_D = 130 / 1.6875;
 const signK = SIGN_D / 164;
-const signAt = computed(() => ({ left: GATE_CX - 122 * signK, top: FEET - keeperH.value - 6 - 130 * signK - 86 * signK }));
+const signAt = computed(() => ({ left: GATE_CX - 230 * signK, top: FEET - keeperH.value - 6 - 130 * signK - 86 * signK }));
 const handY = GATE_PX.y0 - 34;
 </script>
 
@@ -77,7 +78,7 @@ const handY = GATE_PX.y0 - 34;
             class="key"
             :class="{ closed: !s.open, target: i === target }"
             :style="{ left: `${GATE_PX.x0 + i * sw + 3}px`, top: `${GATE_PX.y1 + 7}px`, width: `${sw - 6}px` }"
-          >{{ s.open ? s.key.toUpperCase() : t.closed }}</span>
+          >{{ s.open ? s.key : t.closed }}</span>
         </template>
         <span
           class="hand"
@@ -103,13 +104,14 @@ const handY = GATE_PX.y0 - 34;
       <span
         v-if="pose !== 'joy'"
         class="tag"
-        :style="{ left: `${tag.x}px`, top: `${tag.y}px`, background: ours, color: tagInk }"
+        :style="{ left: `${tag.x}px`, top: `${tag.y}px`, background: ours, color: tagInk, boxShadow: `0 0 0 2px ${tagRim}` }"
       >{{ who }}</span>
       <RecordSign
         v-if="sign !== null"
         class="sign"
+        game="keeper"
         :n="sign"
-        :style="{ left: `${signAt.left}px`, top: `${signAt.top}px`, width: `${244 * signK}px`, height: `${222 * signK}px` }"
+        :style="{ left: `${signAt.left}px`, top: `${signAt.top}px`, width: `${460 * signK}px`, height: `${222 * signK}px` }"
       />
 
       <template v-if="striker">

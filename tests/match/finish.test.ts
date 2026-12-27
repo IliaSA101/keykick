@@ -219,12 +219,28 @@ describe('К2: минута тренера (ТЗ-3.4)', () => {
 describe('К2: разделы сборки', () => {
   it('К2: check берёт пустое и отвергает порчу', () => {
     // Ловит: раздел принимает минус, дробь, чужую форму.
-    for (const d of [walletDef, dayDef, schoolDef, formDef]) expect(d.check(d.empty() as never)).toEqual([]);
+    for (const d of [walletDef, dayDef, schoolDef, formDef]) expect(d.check(d.empty())).toEqual([]);
     expect(walletDef.check({ coins: -1, rest: 20, paid: [1] })).toEqual(['coins', 'rest', 'paid']);
     expect(dayDef.check({ played: 1.5, days: 0, today: '2026-13-01', todayN: 0, last: -1 })).toEqual(['played', 'today', 'last']);
     // школа v2 (067 Т1): та же порча — минус у «Знатока», остальные поля целые
     expect(schoolDef.check({ ...schoolDef.empty(), knower: -1 })).toEqual(['knower']);
     expect(SECTIONS.map((d) => d.name)).toEqual(expect.arrayContaining(['wallet', 'day', 'school', 'form']));
+  });
+
+  it('К61: забитый пенальти записывает penaltyTaskId в school.solved без дублей и проходит check (SOLVED_MAX = 2000)', () => {
+    // Ловит: потерянную запись забитого пенальти в school.solved или отказ check при > 500 решённых задачах.
+    const a = finishMatch(empty(), result(3, 0, 80, { penalty: true }), { ...ctx('m-pen-1'), penaltyTaskId: 'yard.g4.001' });
+    expect(a.save.school.knower).toBe(1);
+    expect(a.save.school.solved).toContain('yard.g4.001');
+    // Повторный матч с тем же id задачи не дублирует запись в solved
+    const b = finishMatch(a.save, result(3, 0, 80, { penalty: true }), { ...ctx('m-pen-2'), penaltyTaskId: 'yard.g4.001' });
+    expect(b.save.school.solved.filter((x) => x === 'yard.g4.001')).toHaveLength(1);
+    // Промах пенальти не записывает задачу в solved
+    const c = finishMatch(empty(), result(3, 0, 80, { penalty: false }), { ...ctx('m-pen-3'), penaltyTaskId: 'yard.g4.002' });
+    expect(c.save.school.solved).toEqual([]);
+    // 600 решённых задач проходят проверку (SOLVED_MAX поднят до 2000)
+    const many = Array.from({ length: 600 }, (_, i) => `yard.g1.${i + 1}`);
+    expect(schoolDef.check({ ...schoolDef.empty(), solved: many })).toEqual([]);
   });
 });
 
@@ -334,6 +350,17 @@ describe('К6: пак за первый проход урока (ТЗ-5.1)', () 
     expect(finishMatch(a.save, result(3, 0, 45), ctx('m4', { lessonId: 'ru.yard.ab' })).save.album.packs).toBe(2);
   });
 
+  it('К6: пройденный текущий урок при повторе двигает current; чужой урок и провал — нет', () => {
+    // Ловит: пройденный текущий урок не двигает current — ребёнок застрял.
+    const base = empty();
+    const stuck: MatchSave = { ...base, course: { ...base.course, current: 'ru.yard.ao', lessons: { 'ru.yard.ao': { stars: 1, best: 100, tries: 1, fails: 0, back: false, done: '2026-11-17' } } } };
+    const go = finishMatch(stuck, result(3, 0, 45), ctx('m1', { next: 'ru.yard.ab' }));
+    expect(go.save.course.current).toBe('ru.yard.ab');
+    expect(go.save.album.packs).toBe(0);
+    expect(finishMatch(stuck, result(3, 0, 45), ctx('m2', { next: 'ru.yard.b', lessonId: 'ru.yard.ab' })).save.course.current).toBe('ru.yard.ao');
+    expect(finishMatch(stuck, result(0, 2, 45), ctx('m3', { next: 'ru.yard.ab' })).save.course.current).toBe('ru.yard.ao');
+  });
+
   it('К6: чемпионат — пака нет; урок старше прошлой лиги (`pays: false`) пак даёт (ТЗ-0.2, 5.1)', () => {
     // Ловит: пак за чемпионат (ферма); потерянный пак за старый урок, когда монеты не платятся.
     expect(finishMatch(empty(), result(3, 0, 45), ctx('m1', { championship: true })).save.album.packs).toBe(0);
@@ -365,5 +392,26 @@ describe('068-Т8: общий свисток пишет ритм дня', () => 
     const plain = finishMatch(empty(), result(3, 0, 45), ctx('r2'));
     expect(plain.save.day.acc).toEqual({});
     expect(plain.save.day.typedMs).toBe(done.save.day.typedMs);
+  });
+});
+
+describe('071 Т14: призовые за звёзды в свистке матча', () => {
+  /** 29 ★ набрано другими уроками; матч по `ru.yard.ao` (0 ★) победой даёт ещё звезду. */
+  const near = (): MatchSave => {
+    const lessons = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`ru.yard.z${i}`, { stars: i < 9 ? (3 as const) : (2 as const), best: 0, tries: 1, fails: 0 }]));
+    return { ...empty(), course: { ...ruCourseDef.empty(), lessons } };
+  };
+
+  it('Ловит: матч, переводящий 29★ в 30★, не выдаёт p-star1; повтор matchId и матч ниже порога — альбом тот же', () => {
+    // Ловит: выдача за 30★ пропущена в `finishMatch` (форма пришла бы только при следующем входе); повтор выдаёт заново; ниже порога пишется новый альбом.
+    const won = finishMatch(near(), result(3, 0, 100), ctx('m1'));
+    expect(won.view?.starsAll).toBeGreaterThan(0);
+    expect(won.save.album.prize).toEqual(['p-star1']);
+    expect(finishMatch(won.save, result(3, 0, 100), ctx('m1')).save).toBe(won.save);
+    expect(finishMatch(won.save, result(3, 0, 100), ctx('m2')).save.album.prize).toEqual(['p-star1']);
+    const base = empty();
+    const low = finishMatch(base, result(3, 0, 100), ctx('m3'));
+    expect(low.save.album.prize).toEqual([]);
+    expect(low.save.album.prize).toBe(base.album.prize); // список призов не пересобирался
   });
 });

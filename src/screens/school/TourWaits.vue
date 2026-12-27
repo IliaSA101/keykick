@@ -13,7 +13,7 @@ import { chainNext, chainSave, dropChain, endChain, escChain, schoolOpenOf } fro
 import { tourWaits } from '../../app/school/journal';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitModal from '../../components/panel/KitModal.vue';
-import ResultBackdrop from '../../components/shell/ResultBackdrop.vue';
+import ResultBackdrop from '../../components/result/ResultBackdrop.vue';
 import { albumDef, type Album } from '../../engine/album/section';
 import { dayDef, type Day } from '../../engine/day/section';
 import { kindOf, lastNumbered, waitingKind } from '../../engine/school/order';

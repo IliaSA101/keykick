@@ -22,3 +22,36 @@ export function entryCelebrations(f: CelebrateFacts): { show: Celebration[]; new
   const all = pending(f);
   return { show: all.slice(0, ENTRY_LIMIT), news: all.slice(ENTRY_LIMIT) };
 }
+
+/**
+ * Слепок сохранения для праздника (071 Т7): только числа, по которым видно «выросло». Собирает слепок `app/home/celebrate.ts`
+ * (ему доступны вход Дома и пакет); здесь — сравнение двух слепков, чистая функция.
+ */
+export interface CelebrateSnap {
+  /** Построено ступеней стадиона. */
+  built: number;
+  /** Золотых ступеней, видимых на стадионе (золото включается с порога ★ лиги). */
+  golds: number;
+  /** Вех Кубка достигнуто (первый матч, группа, полуфинал). */
+  milestones: number;
+  /** Призов (форм) в альбоме. */
+  prizes: number;
+  /** Сумма рангов пальцев. */
+  ranks: number;
+}
+
+/**
+ * Праздники по разнице сохранения до и после матча (071 Т7, 068-Р15): ступень выросла, золотых больше, «Стадион засиял»
+ * (золото только что включилось), веха, новая форма, ранг пальца. Титул и эмблема 10/10 — не отсюда (у них свои окна).
+ * Факты считаются от двух слепков, а не от памяти вкладки: тот же матч не даст праздник дважды.
+ */
+export function celebrateFacts(before: CelebrateSnap, after: CelebrateSnap): CelebrateFacts {
+  return {
+    stadium: before.golds === 0 && after.golds > 0,
+    stage: after.built > before.built,
+    gold: after.golds > before.golds,
+    milestone: after.milestones > before.milestones,
+    kit: after.prizes > before.prizes,
+    rank: after.ranks > before.ranks,
+  };
+}

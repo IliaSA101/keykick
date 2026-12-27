@@ -20,10 +20,28 @@ function knownAnswers(school: School): string[] {
 }
 
 /** План «штрафных»: `kicks.size` задач знакомых видов, нерешённые раньше; зерно и выученные буквы — снаружи.
- * Задач нет — `null`: цепочка дня пропускает звено. */
-export function kicksPlan(school: School, tasks: readonly Task[], grade: number | null, seed: number, letters?: string): Tour | null {
+ * При нехватке задач в авторском пуле добирает из резерва `fallback` (`gen.ts`), если передан. Задач нет — `null`. */
+export function kicksPlan(
+  school: School,
+  tasks: readonly Task[],
+  grade: number | null,
+  seed: number,
+  letters?: string,
+  fallback?: (grade: number | null, seed: number) => Task,
+): Tour | null {
+  if (tasks.length === 0) return null;
   const pool = poolOf(tasks, knownAnswers(school), grade, letters);
   const picked = pickTasks(pool, cfg.kicks.size, school, createRandom(seed >>> 0));
-  if (picked.tasks.length === 0) return null;
-  return { n: 0, kind: KICKS_KIND, repeat: false, waiting: null, trainer: null, hint: false, retake: false, cap: null, sid: seed >>> 0, line: picked.line, tasks: picked.tasks, i: 0, firsts: [], fixed: [] };
+  const list = [...picked.tasks];
+  if (fallback !== undefined && list.length < cfg.kicks.size) {
+    const used = new Set(list.map((t) => t.id));
+    for (let k = 0; list.length < cfg.kicks.size && k < cfg.kicks.size * 2; k++) {
+      const gen = fallback(grade, ((seed >>> 0) + Math.imul(k + 1, 0x9e3779b1)) >>> 0);
+      if (used.has(gen.id)) continue;
+      used.add(gen.id);
+      list.push(gen);
+    }
+  }
+  if (list.length === 0) return null;
+  return { n: 0, kind: KICKS_KIND, repeat: false, waiting: null, trainer: null, hint: false, retake: false, cap: null, sid: seed >>> 0, line: picked.line, tasks: list, i: 0, firsts: [], fixed: [] };
 }

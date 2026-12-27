@@ -10,9 +10,9 @@ import { fill } from '../../app/home/texts';
 import { ru } from '../../i18n/ru';
 import MedalMark from './MedalMark.vue';
 
-const props = defineProps<{ size: number; bar?: boolean; right?: number }>();
+const props = defineProps<{ size: number; bar?: boolean; right?: number; /** Пороги DEV-примера; обычная игра берёт content/school.json. */ thresholds?: readonly [number, number, number] | undefined }>();
 const t = ru.school.tour;
-const row = computed(() => (cfg.medals as Record<string, readonly number[]>)[String(Math.min(props.size, 5))] ?? [0, 0, 0]);
+const row = computed(() => props.thresholds ?? (cfg.medals as Record<string, readonly number[]>)[String(Math.min(props.size, 5))] ?? [0, 0, 0]);
 const steps = computed(() => ([1, 2, 3] as const).map((m) => ({ medal: m, at: row.value[m - 1] ?? 0 })).filter((s) => s.at > 0));
 const pct = (n: number): string => `${Math.min(100, (n / Math.max(props.size, 1)) * 100)}%`;
 const line = (m: 1 | 2 | 3, at: number): string => fill(m === 1 ? t.stepFirst : t.step, { medal: ru.school.medal[m] ?? '', n: String(at) });

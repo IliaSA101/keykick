@@ -1,36 +1,22 @@
-<script lang="ts">
-/** Строка выбора: состояние — пройден (`done`), «за звёздами» (`ring`), текущий (`cur`); `sel` — выбрана стрелками (белая рамка). */
-export interface PickRow {
-  name: string;
-  sub: string;
-  stars: string;
-  state: 'done' | 'ring' | 'cur';
-  sel?: boolean;
-  /** Метка рядом с подписью («товарищеский»). */
-  tag?: string;
-  /** Подпись режима («режим: за звёздами»). */
-  mode?: string;
-  /** Ярлык «сегодня» во второй строке. */
-  today?: string;
-  /** Подпись кнопки «играть» во второй строке (значок ▶ ставит компонент). */
-  play?: string;
-}
-</script>
-
 <script setup lang="ts">
+import { selectedPickRow, type PickRow } from './pickRow';
 /**
- * Выбор из списка — `.panel.pop.tail.pickcard` (карточка уроков двора на карте): шапка с названием и «Закрыть Esc»,
- * строки двух колонок (название | звёзды), выбранная стрелками — с белой рамкой, внизу подсказка клавиш. Место — style снаружи.
+ * Выбор из списка — `.panel.pop.tail.pickcard` (карточка уроков двора на карте, Ц2.6): шапка с названием и «Закрыть Esc»,
+ * строки фиксированной высоты (название + компактный подзаголовок | звёзды), выбранная — с белой рамкой, двойной щелчок
+ * запускает урок; внизу стабильный подвал `.pick-foot` (подсказка клавиш + единая кнопка «▶ играть»). Место — style снаружи.
  */
 import { computed } from 'vue';
 import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 import KitChip from '../kit/KitChip.vue';
 import KitTag from '../kit/KitTag.vue';
+import StarIcon from '../kit/StarIcon.vue';
+import StarText from '../kit/StarText.vue';
 
-const props = defineProps<{ title: string; sub: string; rows: PickRow[]; hint: string; /** Итог пройденного двора («на ★★★: 0 из 3 уроков»): ★★★ — на светлой плашке (ТАБУ 11.11). */ sum?: string }>();
-defineEmits<{ close: [] }>();
-const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => p !== ''));
+const props = defineProps<{ title: string; sub: string; rows: PickRow[]; hint: string; /** Итог пройденного двора («на ★★★: 0 из 3 уроков»): ★★★ — на светлой плашке (ТАБУ 11.11). */ sum?: string; loading?: boolean }>();
+defineEmits<{ close: []; /** Щелчок по строке: выбрать (то же, что стрелки). */ pick: [n: number]; /** «▶ играть» в подвале или двойной щелчок по строке: то же, что Enter на Карте. */ play: [n: number] }>();
+const selected = computed(() => selectedPickRow(props.rows));
+const starKind = (ch: string): 'full' | 'empty' => (ch === '\u2605' ? 'full' : 'empty');
 </script>
 
 <template>
@@ -42,13 +28,10 @@ const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => 
         <span
           v-if="sum"
           class="line"
-        ><span class="ysum"><template
-          v-for="(p, i) in sumParts"
-          :key="i"
-        ><span
-          v-if="p.startsWith('★')"
-          class="sp"
-        >{{ p }}</span><template v-else>{{ p }}</template></template></span></span>
+        ><span class="ysum"><StarText
+          :text="sum"
+          :size="14"
+        /></span></span>
       </p>
       <KeyButton
         quiet
@@ -60,50 +43,78 @@ const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => 
       </KeyButton>
     </div>
     <div
-      v-for="row in rows"
+      v-for="(row, i) in rows"
       :key="row.name"
       class="lrow"
       :class="[row.state, { sel: row.sel }]"
+      :title="row.state !== 'cur' ? ru.map.pickReplay : undefined"
+      @click="$emit('pick', row.n ?? i)"
+      @dblclick="$emit('play', row.n ?? i)"
     >
       <span class="ln">
         <span class="line">{{ row.name }} <i
           v-if="row.state === 'ring'"
           class="ring-ic"
-        /></span>
-        <span class="line"><span class="ln-sub">{{ row.sub }} <KitTag
-          v-if="row.tag"
-          kind="nt"
-        >{{ row.tag }}</KitTag></span></span>
+          aria-hidden="true"
+        ><StarIcon
+          :size="13"
+          :mark="false"
+        /></i></span>
+        <span class="line"><span class="ln-sub">
+          <span class="sub-txt">{{ row.sub }}</span>
+          <KitTag
+            v-if="row.tag"
+            kind="nt"
+          >{{ row.tag }}</KitTag>
+          <KitChip
+            v-if="row.today"
+            sm
+            on
+            @click="$emit('pick', row.n ?? i)"
+          >{{ row.today }}</KitChip>
+          <span
+            v-if="row.mode"
+            class="mode"
+          >{{ row.mode }}</span>
+        </span></span>
       </span>
-      <b>{{ row.stars }}</b>
-      <div
-        v-if="row.mode || row.today || row.play"
-        class="act"
-      >
-        <span
-          v-if="row.mode"
-          class="mode"
-        >{{ row.mode }}</span>
-        <KitChip
-          v-if="row.today"
-          sm
-          on
-        >
-          {{ row.today }}
-        </KitChip>
-        <span
-          v-if="row.play"
-          class="play"
-        ><KeyButton md>▶ {{ row.play }}</KeyButton></span>
-      </div>
+      <b><span
+        v-if="row.state !== 'cur' && !row.sel"
+        class="replay-ic"
+        aria-hidden="true"
+      >↺</span><StarIcon
+        v-for="(ch, si) in [...row.stars]"
+        :key="si"
+        :kind="starKind(ch)"
+        :size="14"
+      /></b>
     </div>
-    <p class="hint">
-      {{ hint }}
-    </p>
+    <div class="pick-foot">
+      <p class="hint">
+        {{ hint }}
+      </p>
+      <KeyButton
+        v-if="selected?.row.play"
+        primary
+        md
+        :loading="loading"
+        @click="$emit('play', selected.key)"
+      >
+        <template v-if="loading">
+          {{ ru.kit.going }}
+        </template>
+        <template v-else>
+          ▶ {{ selected.row.play }}
+        </template>
+      </KeyButton>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.lrow {
+  cursor: pointer;
+}
 .line {
   display: block;
   white-space: nowrap;

@@ -3,6 +3,7 @@
  * Чистые функции: числа и состояние приходят из `LearnFlow`, часы — снаружи. Тексты — в `ru.learn` (экран подставляет).
  */
 import cfg from '../../content/learn.json';
+import { CUM_MEDAL_SHARE } from '../../engine/learn/finish';
 import type { FormsGame, FormsTask } from '../../engine/learn/forms';
 import { isFormsGame } from '../../engine/learn/forms';
 import { GAMES, gameOf, type LearnCtx } from '../../engine/learn/queue';
@@ -55,11 +56,13 @@ export function gameName(id: string): string {
   return (ru.learn.games as unknown as Record<string, { name: string } | undefined>)[id]?.name ?? '';
 }
 
-/** Ставка игры в целых монетах сейчас (ТЗ-3.3): остаток копилки уже учтён, как в `finishLearn`; игра на золоте — 0 (на рекорд монет нет, 057-Р9). */
+/** Остаток призового банка игры до Золота в целых монетах (075-Р3): на золоте — 0, при step < 3 — минимум 1 ●. */
 export function stakeOf(ctx: Pick<LearnCtx, 'speeds'>, learn: Learn, game: string): number {
   const def = GAMES.find((g) => g.id === game);
-  if (def === undefined || gameOf(learn, game).step === 3) return 0;
-  return Math.floor(((learn.rest ?? 0) + rateHundredths(ctx.speeds, def.norm)) / 100);
+  const prevStep = gameOf(learn, game).step as Step;
+  if (def === undefined || prevStep >= 3) return 0;
+  const added = Math.round(rateHundredths(ctx.speeds, def.norm) * (CUM_MEDAL_SHARE[3] - CUM_MEDAL_SHARE[prevStep]));
+  return Math.max(1, Math.floor(((learn.rest ?? 0) + added) / 100));
 }
 
 /** Главная кнопка итога: в перерыве — к «Второму тайму», на Базе — «Ещё раз» (матч с Базы не начинается). */
@@ -193,7 +196,10 @@ export const schoolKind = (game: string): string => (SCHOOL_KIND[game] === undef
 export function leadOf(f: LearnFlow): { bold: string; rest: string } {
   const p = f.play;
   const g = ru.learn.games;
-  if (f.step === 'end') return { bold: '', rest: f.place === 'base' ? ru.learn.end.leadBase : ru.learn.end.leadBreak };
+  if (f.step === 'end') {
+    if (f.place !== 'base') return { bold: '', rest: ru.learn.end.leadBreak };
+    return { bold: '', rest: (f.view?.stepAll ?? 0) >= 3 ? ru.learn.end.leadBase : ru.learn.end.leadBaseMore };
+  }
   if (f.step === 'start' || p === null) return { bold: '', rest: (g as unknown as Record<string, { how: string } | undefined>)[f.game]?.how ?? '' };
   if (p.game === 'arrows') return { bold: g.arrows.taskBold.replace('{n}', String(p.s.defenders.length)), rest: g.arrows.taskRest };
   if (p.game === 'mouse') {
@@ -202,12 +208,13 @@ export function leadOf(f: LearnFlow): { bold: string; rest: string } {
   }
   if (p.game === 'tab') return { bold: '', rest: g.tab.task.replace('{num}', String(p.s.numbers[p.s.target] ?? '')) };
   if (isFormsPlay(p)) return { bold: '', rest: formHint(p.s.tasks[Math.min(p.s.round, p.s.tasks.length - 1)]!) };
-  return { bold: '', rest: g.keyboard.task.replace('{letters}', p.s.tray.filter((l) => !p.s.placed.includes(l)).map((l) => l.toUpperCase()).join(' ')) };
+  return { bold: '', rest: g.keyboard.task.replace('{letters}', p.s.tray.filter((l) => !p.s.placed.includes(l)).join(' ')) };
 }
 
 /** Нажатие клавиши окна: что нужно знать для разбора (без DOM). `plainButton` — фокус на кнопке, кроме главной. */
 export interface KeyPress {
   key: string;
+  code?: string;
   repeat: boolean;
   shift: boolean;
   plainButton: boolean;
@@ -216,6 +223,7 @@ export interface KeyPress {
 export type KeyAction = { do: 'close' } | { do: 'primary' } | { do: 'feed'; input: GameInput };
 
 const DIRS: Record<string, 'left' | 'up' | 'right' | 'down'> = { ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down' };
+const TAB_PASS_CODES = new Set(['Enter', 'NumpadEnter', 'Space']);
 
 /**
  * Разбор клавиши окна игры. `null` — окно событие не трогает (пусть идёт дальше). Открытый список внутри окна («Заявка»)
@@ -224,10 +232,12 @@ const DIRS: Record<string, 'left' | 'up' | 'right' | 'down'> = { ArrowLeft: 'lef
 export function keyAction(step: LearnFlow['step'], game: string, k: KeyPress, listOpen: boolean): KeyAction | null {
   if (listOpen) return null;
   if (k.key === 'Escape') return { do: 'close' };
+  if (step === 'play' && game === 'tab' && (k.key === 'Enter' || (k.code !== undefined && TAB_PASS_CODES.has(k.code)))) {
+    return k.repeat ? null : { do: 'feed', input: { game: 'tab', input: 'enter' } };
+  }
   if (k.key === 'Enter') {
     if (step === 'play') {
       if (k.repeat) return null;
-      if (game === 'tab') return { do: 'feed', input: { game: 'tab', input: 'enter' } };
       return isFormsGame(game) ? { do: 'feed', input: { game, action: { type: 'submit' } } } : null;
     }
     return k.plainButton ? null : { do: 'primary' };

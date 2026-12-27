@@ -9,9 +9,9 @@ import { ru } from '../../i18n/ru';
 import CoachLine from '../../components/day/CoachLine.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
-import TacticScheme from './TacticScheme.vue';
+import TacticScheme from '../../components/mini/TacticScheme.vue';
 
-const props = defineProps<{ open: readonly string[]; selected: string; built: number; gold: boolean; ours: string; rival: string }>();
+const props = defineProps<{ open: readonly string[]; selected: string; built: number; gold: boolean; ours: string; trim?: string | undefined; rival: string }>();
 defineEmits<{ select: [id: string]; go: [] }>();
 const t = ru.base.mini.tactic;
 const say = (): string => t.items[props.selected as keyof typeof t.items]?.say ?? '';
@@ -43,6 +43,7 @@ const say = (): string => t.items[props.selected as keyof typeof t.items]?.say ?
             :built="built"
             :gold="gold"
             :ours="ours"
+            :trim="trim"
             :rival="rival"
           />
           <span
@@ -71,6 +72,7 @@ const say = (): string => t.items[props.selected as keyof typeof t.items]?.say ?
         </span>
         <b class="name">{{ t.items[id as keyof typeof t.items].name }}</b>
         <span class="what">{{ t.items[id as keyof typeof t.items].what }}</span>
+        <span class="play">{{ t.items[id as keyof typeof t.items].play }}</span>
       </button>
     </div>
     <div class="foot">
@@ -89,7 +91,7 @@ const say = (): string => t.items[props.selected as keyof typeof t.items]?.say ?
 
 <style scoped>
 /* числа — базовые px сцены 1024×640, как кадры Э4.50, 51 */
-.pick { position: absolute; left: 16px; right: 16px; top: 104px; box-sizing: border-box; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+.pick { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); right: calc(var(--stage-inset, 0px) + 16px); top: 104px; box-sizing: border-box; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
 h2 { margin: 0; font-size: 24px; line-height: 1.15; }
 .sub { margin: -4px 0 0; font-size: 14px; color: var(--text-muted); }
 .cards { display: flex; gap: 12px; }
@@ -100,9 +102,10 @@ h2 { margin: 0; font-size: 24px; line-height: 1.15; }
 .pic { position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 9px; background: #1f2242; }
 .name { font-size: 19px; line-height: 1.2; color: #fff; }
 .what { min-height: 2.5em; font-size: 14px; line-height: 1.25; color: var(--text-muted); }
+.play { min-height: 3.75em; font-size: 13px; line-height: 1.25; color: rgb(255 255 255 / 0.92); }
 /* закрытая: схема в силуэте, имя и строка приглушены; подпись тура — плашка поверх схемы */
 .shut .pic :deep(.scheme) { opacity: 0.35; filter: grayscale(1); }
-.shut .name, .shut .what { opacity: 0.6; }
+.shut .name, .shut .what, .shut .play { opacity: 0.6; }
 .tour { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 14px; background: rgb(20 24 48 / 0.85); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.6); font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .foot .kb-result-coach { flex: 1 1 auto; min-width: 0; }

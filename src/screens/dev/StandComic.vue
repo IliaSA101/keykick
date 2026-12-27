@@ -6,7 +6,7 @@
 import ComicWindow from '../../components/story/ComicWindow.vue';
 import { useComicView } from '../../app/story/useComicView';
 import type { ComicId } from '../../engine/story';
-import type { FrameFixture } from './frameSession';
+import type { FrameFixture } from '../frame/frameSession';
 
 const p = defineProps<{ story: NonNullable<FrameFixture['story']> }>();
 

@@ -284,22 +284,29 @@
    "firsts": [
     true,
     true,
-    false,
     true,
     true,
     true,
-    false,
     true,
     true,
-    false,
+    true,
     true,
     true,
     true,
     true,
     false,
-    true
+    false,
+    false,
+    false
    ],
-   "size": 30
+   "size": 30,
+   "taskId": "t-expr-field",
+   "example": true,
+   "thresholds": [
+    20,
+    25,
+    30
+   ]
   }
  }
 }

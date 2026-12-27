@@ -5,14 +5,15 @@
  * Своё состояние — шаг справки; открытие справки сбрасывает его на первый шаг.
  */
 import { computed, ref, watch } from 'vue';
+import HandsHelpModal from '../../components/keyboard/HandsHelpModal.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitToggle from '../../components/kit/KitToggle.vue';
 import KitModal from '../../components/panel/KitModal.vue';
 import { soundOn, toggleSound } from '../../components/shell/sound';
-import type { RunningMatch } from '../../engine/match';
+import type { HalfTwoSource, RunningMatch, StrictPreset } from '../../engine/match';
 import { ru } from '../../i18n/ru';
 import type { Overlay, UiAction } from '../../app/match/run';
-import { attacksText } from './view';
+import { introRules, matchFlow, starGoalText } from './view';
 import { nextAfter, type AfterGame, type BreakPlan } from '../../app/break/cards';
 import { gameName, mmss } from '../../app/learn/view';
 import { GAMES } from '../../engine/learn/queue';
@@ -22,6 +23,8 @@ const props = defineProps<{
   state: RunningMatch;
   overlay: Overlay;
   started: boolean;
+  /** Только кадр стенда: начальный шаг справки; в обычной игре проп не передан и начинается шаг 1. */
+  initialHelpStep?: 0 | 1 | 2 | 3 | 4 | undefined;
   /** Урок вступления: название, новые клавиши, совет тренера. */
   info: { name: string; keys: string; tip: string };
   /** Карточки перерыва (Э4.15–19) и слова над ними; пусто — сразу «Второй тайм». */
@@ -30,20 +33,30 @@ const props = defineProps<{
   after: AfterGame | null;
   /** Поверх открыта микроразминка (068-Р100, как Р84 для вступления): окно перерыва под ней скрыто, а не просвечивает. */
   covered?: boolean;
+  /** Стенд кадров: без пружины медали в карточке итога (Ц2.8). */
+  staticMotion?: boolean;
+  /** Пресет строгости игрока для цели ★★★ (074-Р3, Момент 24 ч. 2). */
+  preset?: StrictPreset;
 }>();
-const emit = defineEmits<{ act: [UiAction]; start: []; second: []; learn: [id: string]; 'close-all': []; home: []; leave: [] }>();
+const emit = defineEmits<{ act: [UiAction]; start: []; second: [source: HalfTwoSource]; learn: [id: string]; 'close-all': []; home: []; leave: [] }>();
 
 const t = ru.match;
-const perHalf = (p: 'half1' | 'half2'): number => props.state.plan.filter((a) => a.phase === p).length;
-const rules = computed(() => {
-  const r = props.state.rules;
-  return [t.rules.goal, `${r.goalMax + 1}–${r.concedeMin - 1} ${t.rules.save}`, `${r.concedeMin} ${t.rules.concede}`];
+const flow = computed(() => matchFlow(props.state.plan));
+const rules = computed(() => introRules(props.state.rules));
+const starGoal = computed(() => {
+  const rows = props.state.plan.find((a) => a.phase === 'half1')?.rows.length ?? props.state.plan[0]?.rows.length ?? 1;
+  return starGoalText(rows, props.preset ?? 'classic');
 });
-const helpStep = ref(0);
-const steps = ru.handsHelp.steps;
-const step = computed(() => steps[helpStep.value] ?? steps[0]);
-watch(() => props.overlay, (o) => void (o === 'help' && (helpStep.value = 0)));
-const placeName = ru.frame.menu.map;
+/** Первый opener живёт всю цепочку окон: промежуточное «Выйти» не должно запомнить body вместо него. */
+const opener = ref<HTMLElement | null>(null);
+watch(() => props.overlay, (o, previous) => {
+  if (o !== 'none' && previous === 'none') {
+    const active = globalThis.document.activeElement;
+    opener.value = active instanceof HTMLElement ? active : null;
+  }
+});
+const focusOnClose = (): HTMLElement | null => (props.overlay === 'none' ? opener.value : null);
+const placeName = t.quit.place;
 /** «Ещё игра» после игры: первая карточка очереди, кроме сыгранной. */
 const nextId = computed(() => (props.after ? nextAfter(props.plan.cards, props.after.id) : null));
 /** Время «золота» игры для строки «до золота» (мм:сс). */
@@ -52,7 +65,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
 
 <template>
   <section
-    v-if="!started && overlay === 'none'"
+    v-show="!started && overlay === 'none'"
     class="card panel intro"
   >
     <div class="top">
@@ -66,23 +79,31 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
         {{ t.intro.newKeys }}: <span class="letters"><b
           v-for="k in [...info.keys]"
           :key="k"
-        >{{ k.toUpperCase() }}</b></span>
+        >{{ k }}</b></span>
       </p>
     </div>
     <div class="flow">
-      <span>{{ t.intro.flowWarm }}</span><i>→</i><span>{{ t.intro.flowHalf1 }}: {{ attacksText(perHalf('half1')) }}</span><i>→</i><span>{{ t.intro.flowBreak }}</span><i>→</i><span>{{ t.intro.flowHalf2 }}: {{ attacksText(perHalf('half2')) }}</span>
+      <template
+        v-for="(part, i) in flow"
+        :key="i"
+      >
+        <i v-if="i > 0">→</i><span>{{ part }}</span>
+      </template>
     </div>
     <ul class="rules">
       <li
-        v-for="(r, i) in rules"
-        :key="i"
+        v-for="r in rules"
+        :key="r.dot"
       >
         <i
           class="dot"
-          :class="['goal', 'save', 'conceded'][i]"
-        />{{ r }}
+          :class="r.dot"
+        />{{ r.text }}
       </li>
     </ul>
+    <p class="star-goal">
+      {{ starGoal }}
+    </p>
     <p
       v-if="info.tip"
       class="note"
@@ -114,7 +135,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
   </section>
 
   <section
-    v-if="state.phase === 'break' && overlay === 'none' && covered !== true"
+    v-show="state.phase === 'break' && overlay === 'none' && covered !== true"
     class="card panel brk"
     :class="{ lite: plan.lead === null && !after }"
   >
@@ -127,6 +148,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
         :end="after.end"
         :name="gameName(after.id)"
         :gold-time="goldTime(after.id)"
+        :static-motion="staticMotion"
       />
       <p class="note">
         {{ ru.learn.end.leadBreak }}
@@ -158,7 +180,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
       <KeyButton
         primary
         :sub="t.break.secondKey"
-        @click="emit('second')"
+        @click="emit('second', $event.detail === 0 ? 'keyboard' : 'pointer')"
       >
         {{ t.break.second }}
       </KeyButton>
@@ -185,6 +207,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
     :title="t.pause.title"
     :lead="t.pause.lead"
     :note="t.pause.note"
+    :focus-on-close="focusOnClose"
     @close="emit('act', 'esc')"
   >
     <template #buttons>
@@ -206,7 +229,9 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
       <KitToggle
         :on="soundOn"
         @toggle="toggleSound"
-      />
+      >
+        {{ soundOn ? ru.sound.pauseOn : ru.sound.pauseOff }}
+      </KitToggle>
       <div style="margin-top: 2px">
         <KeyButton
           quiet
@@ -224,6 +249,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
     :lead="t.quit.lead"
     :width="520"
     :top="150"
+    :focus-on-close="focusOnClose"
     @close="emit('act', 'esc')"
   >
     <template #buttons>
@@ -243,54 +269,13 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
     </template>
   </KitModal>
 
-  <KitModal
+  <HandsHelpModal
     v-if="overlay === 'help'"
-    :title="ru.handsHelp.title"
-    :lead="`${ru.handsHelp.step} ${helpStep + 1} ${ru.handsHelp.of} ${steps.length}`"
-    left
-    :width="660"
-    :top="90"
+    :initial-step="initialHelpStep"
+    :layout="state.layout"
+    :focus-on-close="focusOnClose"
     @close="emit('act', 'esc')"
-  >
-    <div class="bars">
-      <i
-        v-for="i in steps.length"
-        :key="i"
-        :class="{ on: i <= helpStep + 1 }"
-      />
-    </div>
-    <p class="stitle">
-      {{ step.title }}
-    </p>
-    <p class="stext">
-      {{ step.text }}
-    </p>
-    <template #buttons>
-      <KeyButton
-        quiet
-        :disabled="helpStep === 0"
-        @click="helpStep--"
-      >
-        {{ ru.handsHelp.back }}
-      </KeyButton>
-      <span class="muted">{{ ru.handsHelp.keys }}</span>
-      <KeyButton
-        v-if="helpStep < steps.length - 1"
-        primary
-        sub="→"
-        @click="helpStep++"
-      >
-        {{ ru.handsHelp.next }}
-      </KeyButton>
-      <KeyButton
-        v-else
-        primary
-        @click="emit('act', 'esc')"
-      >
-        {{ ru.handsHelp.done }}
-      </KeyButton>
-    </template>
-  </KitModal>
+  />
 </template>
 
 <style scoped>
@@ -318,9 +303,5 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
 .dot.goal { background: var(--zone-middle); }
 .dot.save { background: var(--zone-index); }
 .dot.conceded { background: var(--error); }
-.bars { display: flex; gap: 6px; }
-.bars i { display: block; flex: 1; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.2); }
-.bars i.on { background: #fff; }
-.stitle { font-size: 21px; font-weight: 800; }
-.stext { font-size: 17px; line-height: 1.45; }
+.star-goal { margin: 0; font-size: 14px; font-weight: 800; color: var(--accent); }
 </style>

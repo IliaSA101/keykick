@@ -11,6 +11,7 @@ import { ru } from '../../i18n/ru';
 
 const props = defineProps<{ won: boolean; stage: string; width: number }>();
 const t = ru.museum;
+const stageText = computed(() => props.stage.replace(/(\S+)\s+(\d+)/g, '$1\u00a0$2'));
 const sx = (x: number): number => sxOf(props.width, x);
 /** Центр x 960, высота 124 px, тень-пятно на столешнице; табличка — под подножием тумбы (y 872). */
 const box = computed(() => ({ left: `${sx(960) - 47}px`, top: `${syOf(590) - 124}px` }));
@@ -84,7 +85,7 @@ const plate = computed(() => ({ left: `${sx(960)}px`, top: `${syOf(872)}px` }));
       <b>{{ ru.home.cup.name }}</b><span>{{ t.cupWon }}</span>
     </template>
     <template v-else>
-      <b>{{ t.cupWaits }}</b><span>{{ stage }}</span>
+      <b>{{ t.cupWaits }}</b><span>{{ stageText }}</span>
     </template>
   </div>
 </template>
@@ -113,9 +114,11 @@ const plate = computed(() => ({ left: `${sx(960)}px`, top: `${syOf(872)}px` }));
 .cupcap {
   position: absolute;
   z-index: 6;
-  width: 134px;
+  min-width: 148px;
+  width: max-content;
+  max-width: 180px;
   box-sizing: border-box;
-  padding: 4px 6px;
+  padding: 5px 10px;
   border-radius: 10px;
   background: var(--surface);
   transform: translateX(-50%);

@@ -34,6 +34,7 @@ function yardFiles(patch: (m: Record<string, unknown>) => void = () => undefined
     [`${d}pack.json`]: manifest,
     [`${d}lessons.json`]: readJson('ru.yard', 'lessons.json'),
     [`${d}text.ru.json`]: readJson('ru.yard', 'text.ru.json'),
+    [`${d}recipes.json`]: readJson('ru.yard', 'recipes.json'),
   };
 }
 
@@ -53,9 +54,10 @@ describe('loadPack: исходы (К11)', () => {
     expect(Object.keys(r.pack.text)).toEqual(['ru']);
     expect(s.calls).toEqual([
       `${BASE}packs/index.json`,
-      `${BASE}packs/ru.yard/1/pack.json`,
-      `${BASE}packs/ru.yard/1/lessons.json`,
-      `${BASE}packs/ru.yard/1/text.ru.json`,
+      `${BASE}packs/ru.yard/2/pack.json`,
+      `${BASE}packs/ru.yard/2/lessons.json`,
+      `${BASE}packs/ru.yard/2/text.ru.json`,
+      `${BASE}packs/ru.yard/2/recipes.json`,
     ]);
   });
 
@@ -75,7 +77,7 @@ describe('loadPack: исходы (К11)', () => {
   it('К11: forbidden — 403 и 404 на файле, и id нет в указателе (закрытый в открытой сборке)', async () => {
     // Ловит: закрытый пакет без доступа выглядит как «нет связи» (ребёнку советуют проверить интернет) или как битый.
     const files = yardFiles();
-    const manifestUrl = `${BASE}packs/ru.yard/1/pack.json`;
+    const manifestUrl = `${BASE}packs/ru.yard/2/pack.json`;
     const s403 = server(files, { [manifestUrl]: () => ({ ok: false, status: 403, json: () => Promise.reject(new Error('x')) }) });
     expect(await loadPack('ru.yard', opts(s403.fetch))).toEqual({ err: 'forbidden' });
     clearPackCache();
@@ -88,21 +90,21 @@ describe('loadPack: исходы (К11)', () => {
 
   it('К11: bad — не JSON, манифест не по схеме, чужой id или ревизия, связи пакета нарушены', async () => {
     // Ловит: битый пакет принят (движок упадёт на уроке посреди игры) или проверка связей между файлами пропущена.
-    const notJson = server(yardFiles(), { [`${BASE}packs/ru.yard/1/lessons.json`]: () => ({ ok: true, status: 200, json: () => Promise.reject(new SyntaxError('x')) }) });
+    const notJson = server(yardFiles(), { [`${BASE}packs/ru.yard/2/lessons.json`]: () => ({ ok: true, status: 200, json: () => Promise.reject(new SyntaxError('x')) }) });
     expect(await loadPack('ru.yard', opts(notJson.fetch))).toEqual({ err: 'bad' });
     clearPackCache();
     const noShell = server(yardFiles((m) => delete m.shellApi));
     expect(await loadPack('ru.yard', opts(noShell.fetch))).toEqual({ err: 'bad' });
     clearPackCache();
     const stale = yardFiles();
-    (stale[`${BASE}packs/ru.yard/1/pack.json`] as { rev: number }).rev = 2; // по адресу ревизии 1 лежит манифест ревизии 2
+    (stale[`${BASE}packs/ru.yard/2/pack.json`] as { rev: number }).rev = 3; // по адресу ревизии 2 лежит манифест ревизии 3
     expect(await loadPack('ru.yard', opts(server(stale).fetch))).toEqual({ err: 'bad' });
     clearPackCache();
     const alien = server(yardFiles((m) => ((m.id = 'ru.moscow'), (m.league = 'moscow'))));
     expect(await loadPack('ru.yard', opts(alien.fetch))).toEqual({ err: 'bad' });
     clearPackCache();
     const files = yardFiles();
-    const text = files[`${BASE}packs/ru.yard/1/text.ru.json`] as { lessons: Record<string, unknown> };
+    const text = files[`${BASE}packs/ru.yard/2/text.ru.json`] as { lessons: Record<string, unknown> };
     delete text.lessons['ru.yard.ao'];
     expect(await loadPack('ru.yard', opts(server(files).fetch))).toEqual({ err: 'bad' });
     clearPackCache();
@@ -127,7 +129,7 @@ describe('loadPack: кэш сеанса (К11)', () => {
     const [a, b] = await Promise.all([loadPack('ru.yard', opts(s.fetch)), loadPack('ru.yard', opts(s.fetch))]);
     expect(a).toEqual(b);
     const n = s.calls.length;
-    expect(n).toBe(4);
+    expect(n).toBe(5);
     await loadPack('ru.yard', opts(s.fetch));
     expect(s.calls.length).toBe(n);
   });

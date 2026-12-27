@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Микроразминка (068 Т8, Э6.43–Э6.45, ТЗ-10.5): окно из двух шагов по 10 секунд — «вдаль, в окно» и «встряхни кисти»; кольцо считает секунды шага,
+ * Физминутка (068 Т8, Э6.43–Э6.45, ТЗ-10.5): окно из двух шагов по 10 секунд — «вдаль, в окно» и «встряхни кисти»; кольцо считает секунды шага,
  * шаги идут сами; Esc и «Пропустить» — пропустить. Монет нет. Показывает хозяин (экран матча — после «На матч» или в перерыве, не посреди атаки, С4;
  * экран итога — после «пальцы устали»). Время — таймером окна; `step` и `left` в кадре стенда задаются свойствами и не тикают.
  */
@@ -10,6 +10,7 @@ import { storyArtUrl } from '../../app/art/storyArt';
 import { fill } from '../../app/home/texts';
 import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
+import { useLayerKeys } from '../panel/useLayerKeys';
 
 const STEP_S = 10;
 
@@ -30,8 +31,8 @@ function onKey(e: KeyboardEvent): void {
   e.stopPropagation();
   emit('skip');
 }
+useLayerKeys(onKey);
 onMounted(() => {
-  globalThis.addEventListener('keydown', onKey, true);
   if (props.frozen === true) return;
   timer = globalThis.setInterval(() => {
     second.value += 1;
@@ -39,7 +40,6 @@ onMounted(() => {
   }, 1000);
 });
 onBeforeUnmount(() => {
-  globalThis.removeEventListener('keydown', onKey, true);
   globalThis.clearInterval(timer);
 });
 </script>
@@ -160,5 +160,5 @@ h2 { margin: 0; font-size: 28px; font-weight: 800; }
 .dots i { width: 10px; height: 10px; border-radius: 50%; background: rgb(255 255 255 / 0.3); }
 .dots i.on { background: #fff; }
 .next { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-muted); }
-.note { margin: 0; font-size: 14px; font-weight: 700; color: var(--text-muted); }
+.note { margin: 0; font-size: 14px; font-weight: 400; color: var(--text-muted); }
 </style>

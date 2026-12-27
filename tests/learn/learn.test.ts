@@ -306,16 +306,16 @@ describe('К4: конец игры и касса (ТЗ-7.1, 3.3)', () => {
     // Ловит: дробь теряется; монеты не доходят до кошелька.
     let save = saveOf();
     let total = 0;
-    for (let i = 0; i < 5; i++) {
+    for (const [i, id] of ['arrows', 'mouse', 'tab', 'keyboard', 'squad'].entries()) {
       const ctx = ctxOf({ now: 10000 * (i + 1), speeds: [60, 60, 60] });
-      const out = finishLearn(save, played('arrows', 1, 90000, ctx.now, i), ctx);
+      const out = finishLearn(save, played(id, 0, 20000, ctx.now, i), ctx);
       total += out.view!.coins;
       save = out.save;
     }
     expect(total).toBe(save.wallet.coins);
-    // ставка 2,11 (60 × 0,8 × 0,88 / 20, в сотых округлена) × 5 = 10,55 → 10 монет, остаток 55 сотых
-    expect(save.wallet.coins).toBe(10);
-    expect(save.learn.rest).toBe(55);
+    // 075-Р3: 5 игр на Золото (100 %): 2,11 + 1,80 + 1,80 + 2,71 + 3,00 = 11,42 → 11 монет, остаток 42 сотых
+    expect(save.wallet.coins).toBe(11);
+    expect(save.learn.rest).toBe(42);
   });
 
   it('К4: на «золоте» монет нет, рекорд времени пишется', () => {

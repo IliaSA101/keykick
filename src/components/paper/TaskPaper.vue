@@ -10,7 +10,7 @@ import type { AnswerInput } from '../../engine/school/answers';
 import type { Task } from '../../engine/school/tasks';
 import { ru } from '../../i18n/ru';
 import AnswerField from './AnswerField.vue';
-import { keysOf, svgSrc, type PaperVerdict } from './paper';
+import { figSrc, keysOf, type PaperVerdict } from './paper';
 
 const props = defineProps<{
   task: Task;
@@ -22,6 +22,8 @@ const props = defineProps<{
   digits?: boolean | undefined;
   /** Кадр стенда: лист уже прокручен до конца (Э1.21). */
   scrollEnd?: boolean | undefined;
+  /** Автофокус поля ответа при открытии текстового/числового пенальти (Момент 8, 13.12). */
+  autofocus?: boolean | undefined;
 }>();
 const emit = defineEmits<{ 'update:input': [AnswerInput]; submit: []; skip: []; next: [] }>();
 const t = ru.paper;
@@ -31,13 +33,20 @@ const kindText = computed(() => {
   return a.kind === 'fraction' && a.mixed ? t.kind.mixed : t.kind[a.kind];
 });
 const locked = computed(() => props.verdict != null);
+const floatingSelect = computed(() => props.task.answer.kind === 'select');
+const textAutoFocus = computed(() => props.autofocus === true && !locked.value && (props.task.answer.kind === 'integer' || props.task.answer.kind === 'text' || props.task.answer.kind === 'fraction' || props.task.answer.kind === 'fields' || props.task.answer.kind === 'expr'));
 /** Строка клавиш под листом: по виду ответа — общая `keysOf`. */
 const keysText = computed(() => keysOf(props.task.answer.kind, props.digits === true));
 
 // прокрутка: «листай вниз» и затухание — пока под листом есть что читать
 const scroller = ref<HTMLElement | null>(null);
+const nextBtn = ref<HTMLButtonElement | null>(null);
 const more = ref(false);
 function measure(): void {
+  if (floatingSelect.value) {
+    more.value = false;
+    return;
+  }
   const e = scroller.value;
   more.value = e !== null && e.scrollHeight - e.clientHeight - e.scrollTop > 4;
 }
@@ -48,6 +57,13 @@ onMounted(() => {
   });
 });
 watch(() => props.task.id, () => void nextTick(measure));
+// При переходе в вердикт снимаем курсор с поля ввода и переводим фокус на кнопку «Дальше» (Момент 8, 13.12).
+watch(() => props.verdict, (v) => {
+  if (v == null) return;
+  const active = globalThis.document?.activeElement;
+  if (active instanceof HTMLElement) active.blur();
+  void nextTick(() => nextBtn.value?.focus());
+});
 </script>
 
 <template>
@@ -67,6 +83,7 @@ watch(() => props.task.id, () => void nextTick(measure));
       <div
         ref="scroller"
         class="body"
+        :class="{ floating: floatingSelect }"
         tabindex="-1"
         @scroll="measure"
       >
@@ -78,7 +95,7 @@ watch(() => props.task.id, () => void nextTick(measure));
             v-if="task.figure"
             class="fig"
             alt=""
-            :src="svgSrc(task.figure)"
+            :src="figSrc(task.figure)"
           >
         </div>
         <AnswerField
@@ -88,6 +105,8 @@ watch(() => props.task.id, () => void nextTick(measure));
           :locked="locked"
           :reveal="locked"
           :digits="digits"
+          :autofocus="textAutoFocus"
+          :floating="floatingSelect"
           @update:model-value="emit('update:input', $event)"
         />
       </div>
@@ -111,12 +130,13 @@ watch(() => props.task.id, () => void nextTick(measure));
         class="badge"
       >{{ verdict.badge }}</span>
       <button
+        ref="nextBtn"
         type="button"
-        class="hint next"
+        class="next"
         data-act="next"
         @click="emit('next')"
       >
-        {{ verdict.next }}
+        {{ verdict.next }} <kbd v-if="verdict.nextKey">{{ verdict.nextKey }}</kbd>
       </button>
     </div>
     <template v-else>
@@ -155,9 +175,10 @@ watch(() => props.task.id, () => void nextTick(measure));
 .paper { display: flex; flex-direction: column; left: 50%; margin-left: -380px; width: 760px; top: 136px; max-height: 476px; padding-bottom: 12px; }
 .scroll { position: relative; flex: 1 1 auto; min-height: 0; margin-top: 6px; border-top: 1px solid #ecebf2; border-bottom: 1px solid #ecebf2; display: flex; }
 .body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 6px 10px 0; scrollbar-width: thin; }
+.body.floating { overflow: visible; }
 .row { display: flex; gap: 22px; align-items: flex-start; }
 .q { flex: 1; margin: 0 0 8px; font-size: 18px; white-space: pre-line; }
-.fig { flex: none; width: 180px; height: 126px; }
+.fig { flex: none; width: 180px; height: 126px; object-fit: contain; }
 .fade { position: absolute; left: 0; right: 14px; bottom: 0; height: 56px; background: linear-gradient(rgb(255 255 255 / 0), #fff 85%); pointer-events: none; }
 .more { position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; padding: 6px 14px; border-radius: 999px; background: #2a2840; color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); pointer-events: none; }
 .warn { margin: 8px 0 0; color: var(--paper-wrong); font-size: 15px; font-weight: 700; }
@@ -166,5 +187,6 @@ watch(() => props.task.id, () => void nextTick(measure));
 .ans .skip { background: none; padding: 4px 2px; }
 .ans button:focus-visible, .verdict button:focus-visible { outline: 3px solid var(--paper-focus); outline-offset: 2px; }
 .verdict { flex: none; }
-.verdict .next { border: 0; background: none; font: inherit; font-weight: 700; color: #2a2840; cursor: pointer; padding: 2px 4px; }
+.verdict .next { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 0; border-radius: 8px; background: var(--paper-button); color: var(--paper-button-text); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.verdict .next kbd { padding: 1px 6px; border-radius: 5px; border: 1px solid rgb(255 255 255 / 0.7); background: rgb(255 255 255 / 0.18); color: #fff; font: inherit; font-size: 13px; font-weight: 700; }
 </style>

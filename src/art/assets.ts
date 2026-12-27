@@ -6,6 +6,8 @@
 export const artFiles = {
   logo: 'art/logo.webp',
   menuBg: 'art/menu-bg.webp',
+  // Фон титульной заставки входа v2 (072 Т36, макет П17 Э9.01–04).
+  splashBg: 'art/splash-bg.webp',
   // Экран матча: вид с точки пенальти на ворота; мяч — вырезан из логотипа.
   matchBg: 'art/match-bg.webp',
   // Фон внутренних экранов (клуб, шкафчик, пак, пенальти): раздевалка вечером, центр свободен.
@@ -13,6 +15,10 @@ export const artFiles = {
   ball: 'art/ball.webp',
   // Лицо тренера «молодой» для круга 48 px (050-Р53), 160×160 из art-work/coach/young-face.png: реплика тренера, строка итога.
   coachFace: 'art/coach/young-face.webp',
+  // Лица трёх других тренеров, 160×160 (071 Т2: тренер — одна вещь на всех экранах); выбор по id — `app/coach/who.ts`.
+  coachFaceVeteran: 'art/coach/veteran-face.webp',
+  coachFacePonytail: 'art/coach/ponytail-face.webp',
+  coachFaceBigbeard: 'art/coach/bigbeard-face.webp',
   // Портреты тренеров на белом для выбора при первом запуске (лист Э2К.34, 020-Т1), 480×640 из art-src/coach/<id>-1.png.
   coachPickYoung: 'art/coach/young-pick.webp',
   coachPickVeteran: 'art/coach/veteran-pick.webp',
@@ -26,11 +32,22 @@ export const artFiles = {
   // Финал Кубка (068 Т6-2, Э5.36): тот же стадион ночью, белый салют (`docs/mockups/champ/img/bg-final.webp`, журнал графики 11.11).
   matchBgFinal: 'art/match/bg-final.webp',
   savedGlove: 'art/match/saved-glove.webp',
+  // Пиро-сопло Sparkular (074 Т2, Момент 7 ч. 2, М12 v4): лениво на вступлении матча при stars >= 60.
+  m12Nozzle: 'art/match/m12-nozzle.webp',
   handsTypingL:'art/hands-typing/hands-l.webp',
   handsTypingR: 'art/hands-typing/hands-r.webp',
+  // Иллюстрации справки «Как держать руки» (072 Т25, Ц2.5): 4 картинки шагов в окне справки.
+  handsStep2: 'art/hands/step-2.webp',
+  handsStep3: 'art/hands/step-3.webp',
+  handsStep4: 'art/hands/step-4.webp',
+  handsStep5: 'art/hands/step-5.webp',
   // Значки игровых предметов, 256×256, прозрачный фон (docs/art-pipeline.md).
   iconCoin: 'art/icons/coin.webp',
   iconStar: 'art/icons/star.webp',
+  // Студийные 3D-звёзды интерфейса (Момент 15, Ц4.0c): полная, новая с искрой и пустая тёпло-каменная лунка.
+  iconStarFull: 'art/icons/star-full.webp',
+  iconStarNew: 'art/icons/star-new.webp',
+  iconStarEmpty: 'art/icons/star-empty.webp',
   iconTrophy: 'art/icons/trophy.webp',
   iconMedal: 'art/icons/medal.webp',
   iconWhistle: 'art/icons/whistle.webp',
@@ -53,6 +70,45 @@ export const artFiles = {
   sfxGroan: 'art/sfx/groan.mp3',
   sfxWhistleStart: 'art/sfx/whistle-start.mp3',
   sfxWhistleEnd: 'art/sfx/whistle-end.mp3',
+  // Студийные SFX (ElevenLabs SFX, 072 Т54 Ц4.3); мягкий откат на synth.ts при сбое аудио.
+  sfxCoin: 'art/sfx/coin-a.mp3',
+  sfxStar: 'art/sfx/star-chime.mp3',
+  sfxPackOpen: 'art/sfx/pack-open.mp3',
+  sfxFogReveal: 'art/sfx/fog-reveal.mp3',
+  sfxKeeperSave: 'art/sfx/keeper-save.mp3',
+  sfxRecordBest: 'art/sfx/record-best.mp3',
+  sfxPaper: 'art/sfx/sfx-paper.mp3',
+  sfxFlip: 'art/sfx/sfx-flip.mp3',
+  // Тихий треск пиро-фонтанов М12 (074 Т2, Момент 7 ч. 2).
+  sfxSparks: 'art/sfx/sparks.mp3',
+  // Принятая музыка Двора и петля трибун (058 Т1, 071 Т13); выбор вариантов A/B — на слух владельцу.
+  musicHome: 'art/music/home-a.ogg',
+  musicBreak: 'art/music/match-a.ogg',
+  musicTitle: 'art/music/title-a.ogg',
+  musicStands: 'art/music/stands-loop.ogg',
+  // Студийные 3D-иллюстрации олимпиадных задач 1–2 классов (072 Т61, Ц4.7a; NB + обтравка, 256×256, ТАБУ 071-Р91).
+  taskApplesScale: 'art/tasks/apples-scale.webp',
+  taskBlocksTower: 'art/tasks/blocks-tower.webp',
+  taskSoccerCones: 'art/tasks/soccer-cones.webp',
+  taskParkClock: 'art/tasks/park-clock.webp',
+  taskAnimalsRace: 'art/tasks/animals-race.webp',
+  taskMelonSlices: 'art/tasks/melon-slices.webp',
+  taskPizzaQuarters: 'art/tasks/pizza-quarters.webp',
+  taskChocoSixths: 'art/tasks/choco-sixths.webp',
+  taskPieThirds: 'art/tasks/pie-thirds.webp',
+  taskBallsRowSix: 'art/tasks/balls-row-six.webp',
+  taskCubesStairs4: 'art/tasks/cubes-stairs-4.webp',
+  taskClockSeven: 'art/tasks/clock-seven.webp',
+  taskFlagsAlleyFive: 'art/tasks/flags-alley-five.webp',
+  taskScalePears: 'art/tasks/scale-pears.webp',
+  taskBoxesThree: 'art/tasks/boxes-three.webp',
+  taskCubes3x3: 'art/tasks/cubes-3x3.webp',
+  taskClockQuarter: 'art/tasks/clock-quarter.webp',
+  taskScaleCoins: 'art/tasks/scale-coins.webp',
+  taskGraphBridges: 'art/tasks/graph-bridges.webp',
+  taskRunnersTrack: 'art/tasks/runners-track.webp',
+  taskChessKnights: 'art/tasks/chess-knights.webp',
+  taskCakeEighths: 'art/tasks/cake-eighths.webp',
   // Основа формы, 640×640, без потерь (tools/kit_layers.py): зоны и тени для перекраски.
   kitZones: 'art/kit/base-zones.webp',
   kitShade: 'art/kit/base-shade.webp',
@@ -79,8 +135,37 @@ export const artFiles = {
   shopGarland: 'art/shop/garland.webp',
   shopGoalAnim: 'art/shop/goal-anim.webp',
   shopYardWhole: 'art/shop/yard-whole.webp',
+  // Квадратные превью 520×520 для инспектора витрины 1:1 Лавки (073, Момент 3).
+  shopGateStickerSq: 'art/shop/gate-sticker-sq.webp',
+  shopCenterCircleSq: 'art/shop/center-circle-sq.webp',
+  shopSeatsClubSq: 'art/shop/seats-club-sq.webp',
+  shopNetFlagsSq: 'art/shop/net-flags-sq.webp',
+  shopGraffitiSq: 'art/shop/graffiti-sq.webp',
+  shopDrumSq: 'art/shop/drum-sq.webp',
+  shopBannerSq: 'art/shop/banner-sq.webp',
+  shopGarlandSq: 'art/shop/garland-sq.webp',
+  shopGoalAnimSq: 'art/shop/goal-anim-sq.webp',
+  shopYardWholeSq: 'art/shop/yard-whole-sq.webp',
   shopBootsYard: 'art/shop/boots-yard.webp',
   shopBootsBox: 'art/shop/boots-box.webp',
+  // Превью наград 45 ★, 60 ★ и «Полная трибуна» в #/awards (073, Момент 6 Вариант Б; 076 Т4a, Момент 3 п. 1): 520×274 для плитки и 520×520 для инспектора 1:1.
+  awardStarSector: 'art/awards/star-sector.webp',
+  awardStarSectorSq: 'art/awards/star-sector-sq.webp',
+  awardEntrySparks: 'art/awards/entry-sparks.webp',
+  awardEntrySparksSq: 'art/awards/entry-sparks-sq.webp',
+  awardFullStand: 'art/awards/full-stand.webp',
+  awardFullStandSq: 'art/awards/full-stand-sq.webp',
+  // Карта: превью золотых ступеней при наведении (Э2.102), из принятых слоев docs/mockups/map-yard/img; грузятся по наведению.
+  mapGold1: 'art/map/e2b-gold-1.webp',
+  mapGold2: 'art/map/e2b-gold-2.webp',
+  mapGold3: 'art/map/e2b-gold-3.webp',
+  mapGold4: 'art/map/e2b-gold-4.webp',
+  mapGold5: 'art/map/e2b-gold-5.webp',
+  mapGold6: 'art/map/e2b-gold-6.webp',
+  mapGold7: 'art/map/e2b-gold-7.webp',
+  mapGold8: 'art/map/e2b-gold-8.webp',
+  mapGold9: 'art/map/e2b-gold-9.webp',
+  mapGold10: 'art/map/e2b-gold-10.webp',
   // Путь клуба (067 Т9, К-Ж): уровни лиг, облака, кубок мира; 1920 по ширине, webp q76 из docs/mockups/path/img.
   pathCity: 'art/path/city.webp',
   pathCloud1: 'art/path/cloud-1.webp',
@@ -144,6 +229,11 @@ export const artFiles = {
   learnIconScoreboard: 'art/learn/icon-scoreboard.webp',
   learnIconSquadPick: 'art/learn/icon-squad-pick.webp',
   learnIconTabDefenders: 'art/learn/icon-tab-defenders.webp',
+  // 3D-медали ступеней учебных игр (072 Т39, d-games-r1): золото, серебро, бронза с лентой и пустой диск.
+  learnMedalGold: 'art/learn/medal-gold.webp',
+  learnMedalSilver: 'art/learn/medal-silver.webp',
+  learnMedalBronze: 'art/learn/medal-bronze.webp',
+  learnMedalEmpty: 'art/learn/medal-empty.webp',
   // База (067 Т9): фон, поле, кольцо, Саша, соперники, реквизит, судья, тренер в рост.
   baseBgBase: 'art/base/bg-base.webp',
   baseBgKeeper: 'art/base/bg-keeper.webp',
@@ -155,6 +245,10 @@ export const artFiles = {
   baseBrkRivalSocksKit: 'art/base/brk-rival-socks-kit.webp',
   baseBrkRivalSocks: 'art/base/brk-rival-socks.webp',
   baseCoachYoungFull: 'art/base/coach-young-full.webp',
+  // Фигуры трёх других тренеров в рост (по габариту фигуры, высота 1440, webp q85) — «Минута тренера».
+  baseCoachVeteranFull: 'art/base/coach-veteran-full.webp',
+  baseCoachPonytailFull: 'art/base/coach-ponytail-full.webp',
+  baseCoachBigbeardFull: 'art/base/coach-bigbeard-full.webp',
   baseFieldAll: 'art/base/field-all.webp',
   baseFieldBare: 'art/base/field-bare.webp',
   baseFieldGoalsGold: 'art/base/field-goals-gold.webp',
@@ -240,7 +334,7 @@ export const artPathLazy: readonly ArtKey[] = [
  * Новая картинка в экране — ключ сюда же, иначе тест веса её не увидит, а догрузка не подготовит.
  * Для Пути своя пара `artPathEager`/`artPathLazy`, для Дома — манифест `src/content/home-art.json` (слои печи).
  */
-export type ScreenArtId = 'base' | 'keepy' | 'memo' | 'mini' | 'keeper' | 'free' | 'school' | 'locker' | 'museum' | 'shop' | 'pack' | 'match' | 'club' | 'learn';
+export type ScreenArtId = 'base' | 'keepy' | 'memo' | 'mini' | 'keeper' | 'free' | 'school' | 'locker' | 'museum' | 'shop' | 'awards' | 'pack' | 'match' | 'club' | 'learn';
 export const screenArt: Record<ScreenArtId, readonly ArtKey[]> = {
   // База: фон, поле карточек игр (две ступени: «вытертое» до урока 6, дальше с воротами), Саша и майка на карточках.
   base: ['baseBgBase', 'baseFieldWorn', 'baseFieldGoals', 'baseSashaKnee', 'baseSashaKick', 'iconShirt'],
@@ -266,7 +360,7 @@ export const screenArt: Record<ScreenArtId, readonly ArtKey[]> = {
     'baseRivalWallCross', 'baseRivalWallCrossKit', 'baseRivalWallStand', 'baseRivalWallStandKit',
   ],
   // Школа и экраны тура: класс (фон), тренер, эксперт, герб и три медали.
-  school: ['schoolClass', 'coachFace', 'schoolExpert', 'iconCrest', 'schoolMedalB', 'schoolMedalG', 'schoolMedalS'],
+  school: ['schoolClass', 'coachFace', 'coachFaceVeteran', 'coachFacePonytail', 'coachFaceBigbeard', 'schoolExpert', 'iconCrest', 'schoolMedalB', 'schoolMedalG', 'schoolMedalS'],
   // Раздевалка: шкафчик, вешалка, табличка, три вида формы на вешалке и три пары бутс.
   locker: [
     'albumLockerIn', 'albumHanger', 'albumPlate', 'albumKitHangZones', 'albumKitHangShade', 'albumKitShortsHangZones',
@@ -275,10 +369,19 @@ export const screenArt: Record<ScreenArtId, readonly ArtKey[]> = {
     'kitZones', 'kitShade', 'shortsZones', 'shortsShade', 'socksZones', 'socksShade',
   ],
   museum: ['albumMuseumIn', 'albumMuseumGold', 'albumCupYardGold', 'albumTvWhite'],
-  // Лавка: вырезки всех вещей и бутс.
+  // Лавка: вырезки всех вещей и бутс (прямоугольники 4×3 + квадраты 1:1 инспектора).
   shop: [
     'shopGateSticker', 'shopCenterCircle', 'shopSeatsClub', 'shopNetFlags', 'shopGraffiti', 'shopDrum', 'shopBanner',
     'shopGarland', 'shopGoalAnim', 'shopYardWhole', 'shopBootsYard', 'shopBootsBox',
+    'shopGateStickerSq', 'shopCenterCircleSq', 'shopSeatsClubSq', 'shopNetFlagsSq', 'shopGraffitiSq', 'shopDrumSq',
+    'shopBannerSq', 'shopGarlandSq', 'shopGoalAnimSq', 'shopYardWholeSq',
+  ],
+  // Награды Двора (#/awards, 073 Т5; 076 Т4a): превью 45 ★ / 60 ★, полная трибуна, полный стадион, табличка Музея, Кубок и слои формы спереди/сзади.
+  awards: [
+    'awardStarSector', 'awardStarSectorSq', 'awardEntrySparks', 'awardEntrySparksSq',
+    'awardFullStand', 'awardFullStandSq', 'shopYardWhole', 'shopYardWholeSq',
+    'albumMuseumGold', 'albumCupYardGold',
+    'kitZones', 'kitShade', 'kitBackZones', 'kitBackShade',
   ],
   // Пак: фон матча, пак закрытый, открытый и в фольге, карточки, восемь игроков, слои майки.
   pack: [
@@ -286,21 +389,24 @@ export const screenArt: Record<ScreenArtId, readonly ArtKey[]> = {
     'albumPlayer02', 'albumPlayer03', 'albumPlayer04', 'albumPlayer05', 'albumPlayer06', 'albumPlayer07', 'albumPlayer08',
     'kitZones', 'kitShade',
   ],
-  // Матч: стадион, перчатка, мяч, руки в позе печати, слои формы (майка, спина, шорты, гетры).
+  // Матч: стадион, перчатка, мяч, руки в позе печати, иллюстрации справки рук, слои формы (майка, спина, шорты, гетры).
   match: [
-    'matchBgB', 'baseKeeperReady', 'baseKeeperReadyKit', 'baseKeeperDive', 'baseKeeperDiveKit', 'savedGlove', 'ball', 'handsTypingL', 'handsTypingR', 'kitZones', 'kitShade', 'kitBackZones', 'kitBackShade',
-    'shortsZones', 'shortsShade', 'socksZones', 'socksShade',
+    'matchBgB', 'baseKeeperReady', 'baseKeeperReadyKit', 'baseKeeperDive', 'baseKeeperDiveKit', 'savedGlove', 'ball', 'handsTypingL', 'handsTypingR',
+    'handsStep2', 'handsStep3', 'handsStep4', 'handsStep5',
+    'kitZones', 'kitShade', 'kitBackZones', 'kitBackShade', 'shortsZones', 'shortsShade', 'socksZones', 'socksShade',
   ],
   // Клуб: портреты четырёх тренеров и слои формы.
   club: [
     'coachPickYoung', 'coachPickVeteran', 'coachPickPonytail', 'coachPickBigbeard', 'kitZones', 'kitShade', 'kitBackZones',
     'kitBackShade', 'shortsZones', 'shortsShade', 'socksZones', 'socksShade',
   ],
-  // Учебные игры: поле, три арены, восемь значков, судья, тренер.
+  // Учебные игры: поле, три арены, восемь значков, четыре 3D-медали ступеней, судья, тренер.
   learn: [
     'baseFieldGoals', 'learnArenaPairsBoard', 'learnArenaScoreboard', 'learnArenaSheetBoard', 'learnIconKeyboardBuild',
     'learnIconMatchSheet', 'learnIconPairs', 'learnIconPassArrows', 'learnIconPassMouse', 'learnIconScoreboard',
-    'learnIconSquadPick', 'learnIconTabDefenders', 'baseRefereeThumbsUp', 'baseRefereeHead', 'coachFace',
+    'learnIconSquadPick', 'learnIconTabDefenders', 'learnMedalGold', 'learnMedalSilver', 'learnMedalBronze', 'learnMedalEmpty',
+    'baseRefereeThumbsUp', 'baseRefereeHead', 'coachFace',
+    'coachFaceVeteran', 'coachFacePonytail', 'coachFaceBigbeard',
   ],
 };
 
@@ -309,7 +415,7 @@ export const screenArt: Record<ScreenArtId, readonly ArtKey[]> = {
  * «не пережимать ради веса»). Основы Дома и Карты (`art/home/base-N`, `art/map/base`) тест берёт из манифеста печи.
  */
 export const artBackgrounds: readonly ArtKey[] = [
-  'menuBg', 'matchBg', 'matchBgB', 'lockerBg', 'baseBgBase', 'baseBgKeeper', 'baseFieldAll', 'baseFieldBare',
+  'menuBg', 'splashBg', 'matchBg', 'matchBgB', 'lockerBg', 'baseBgBase', 'baseBgKeeper', 'baseFieldAll', 'baseFieldBare',
   'baseFieldGoals', 'baseFieldWorn', 'baseFieldPatch', 'albumLockerIn', 'albumMuseumIn', 'albumMuseumGold', 'schoolClass',
   'pathCity', 'pathDistrict', 'pathP2CountryEve', 'pathP2EuropeEve', 'pathP3GlobeEve',
 ];

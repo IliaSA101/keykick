@@ -9,7 +9,7 @@ import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 import KeyCap from '../kit/KeyCap.vue';
 
-defineProps<{ keys: { ch: string; pct: string }[]; fresh: boolean; primary: boolean; spent: boolean; /** Сеанс не `ok` (вторая вкладка, чтение): «Начать» неактивна. */ off?: boolean }>();
+defineProps<{ keys: { ch: string; pct: string }[]; fresh: boolean; primary: boolean; /** Сеанс не `ok` (вторая вкладка, чтение): «Начать» неактивна. */ off?: boolean }>();
 defineEmits<{ start: [] }>();
 const t = ru.coach;
 </script>
@@ -30,21 +30,16 @@ const t = ru.coach;
         class="mk"
       >
         <KeyCap class="cap">
-          {{ k.ch.toUpperCase() }}
+          {{ k.ch }}
         </KeyCap>
         <span>{{ k.pct }}</span>
       </div>
     </div>
     <span class="pay">{{ t.panel.pay }}</span>
-    <p
-      v-if="spent"
-      class="tiny"
-    >
-      {{ t.panel.spent }}
-    </p>
     <KeyButton
       md
       :primary="primary"
+      :quiet="!primary"
       :state="off ? 'off' : undefined"
       :sub="primary ? ru.result.enter : ''"
       @click="$emit('start')"
@@ -59,9 +54,8 @@ const t = ru.coach;
 h2 { margin: 0; font-size: 18px; }
 .note { margin: 0; font-size: 14px; color: var(--text-muted); }
 .mks { display: flex; gap: 18px; }
-.cap { min-width: 48px; height: 48px; font-size: 26px; background: #fff; color: #1b1a3a; box-shadow: 0 3px 0 #9fb58a; }
+.cap { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 56px; height: 56px; padding: 0 0 0.1em; line-height: 1; font-size: 30px; border-radius: 12px; background: #fff; color: #1b1a3a; box-shadow: 0 4px 0 #9fb58a; }
 .mk { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .mk span { font-size: 12px; color: var(--text-muted); }
 .pay { font-size: 12px; font-weight: 800; color: #6fd89c; }
-.tiny { margin: 0; font-size: 12px; color: var(--text-muted); }
 </style>
