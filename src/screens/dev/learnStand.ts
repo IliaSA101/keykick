@@ -21,6 +21,8 @@ export interface LearnStand {
   stake: number;
   /** Цвет формы наших фишек — клуб кадров (зелёно-белый, 023-Р30). */
   kitBody: string;
+  /** Второй цвет формы наших фишек (Момент 6). */
+  kitTrim: string;
   /** Цвет соперника по форме клуба кадров (067-Р105). */
   rivalBody: string;
   layout: string;
@@ -51,5 +53,5 @@ export function learnStandOf(fx: Pick<FrameFixture, 'learn' | 'learnCtx' | 'sect
   const club = fx.sections.club as { kit: ClubKit };
   const album = (fx.sections.album as { worn: string | null } | undefined) ?? { worn: null };
   const worn = wornLook(album, club.kit, 0).kit;
-  return { flow: made.flow, miss: made.miss, before: beforeOf(learn, spec.game), stake: stakeOf(ctx, learn, spec.game), kitBody: worn.body, rivalBody: rivalBodyOf(rivalOf(at.lesson), worn), layout: 'jcuken-win' };
+  return { flow: made.flow, miss: made.miss, before: beforeOf(learn, spec.game), stake: stakeOf(ctx, learn, spec.game), kitBody: worn.body, kitTrim: worn.trim, rivalBody: rivalBodyOf(rivalOf(at.lesson), worn), layout: 'jcuken-win' };
 }

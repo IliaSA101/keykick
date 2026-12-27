@@ -4,11 +4,10 @@
  * главный блок: число и единица уже собраны игрой, относительная дата repeat-start берётся из `best.day` через `startWhenText`.
  */
 import { startWhenText } from '../../app/base/run';
-import { fill } from '../../app/home/texts';
 import type { FunRecord } from '../../engine/base/section';
 import { ru } from '../../i18n/ru';
 
-defineProps<{ best: FunRecord | null; text: string; day: { n: number; of: number }; today: string }>();
+defineProps<{ best: FunRecord | null; text: string; today: string }>();
 </script>
 
 <template>
@@ -18,7 +17,7 @@ defineProps<{ best: FunRecord | null; text: string; day: { n: number; of: number
   >
     <span class="k">{{ ru.base.keepy.best }}</span>
     <b>{{ text }}</b>
-    <small><template v-if="best !== null">{{ startWhenText(best.day, today) }} · </template>{{ fill(ru.base.keepy.today, day) }}</small>
+    <small v-if="best !== null">{{ startWhenText(best.day, today) }}</small>
   </div>
 </template>
 

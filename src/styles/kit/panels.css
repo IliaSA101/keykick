@@ -64,7 +64,7 @@
    .sel — выбранная стрелками (белая рамка и подложка), :hover — мягкий белый контур (ТАБУ-совместимый) */
 .pickcard .lrow {
   display: grid;
-  grid-template-columns: 1fr 72px;
+  grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 6px;
   align-items: center;
   padding: 5px 6px;
@@ -81,6 +81,10 @@
   min-width: 0;
   overflow: hidden;
   font-size: 13px;
+}
+.pickcard .lrow .ln .line {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pickcard .lrow .ln-sub {
   display: flex;

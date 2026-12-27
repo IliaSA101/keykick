@@ -432,6 +432,7 @@
  ],
  "exportedAgo": 2,
  "stand": {
+  "section": "danger",
   "scroll": "players"
  }
 }

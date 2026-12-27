@@ -13,6 +13,7 @@ import ruLeagues from '../../src/content/courses/ru/leagues.json';
 import ruText from '../../src/content/courses/ru/text/ru.json';
 import yardManifest from '../../src/content/packs/ru.yard/pack.json';
 import yardLessons from '../../src/content/packs/ru.yard/lessons.json';
+import yardRecipes from '../../src/content/packs/ru.yard/recipes.json';
 import yardText from '../../src/content/packs/ru.yard/text.ru.json';
 import enCourse from '../fixtures/courses/en/course.json';
 import enLeagues from '../fixtures/courses/en/leagues.json';
@@ -219,7 +220,7 @@ describe('пробный курс en (в сборку не идёт, 060-Р9)', 
 });
 
 describe('пакет ru.yard (060-Т4а)', () => {
-  const pack = (): Pack => copy({ manifest: yardManifest, lessons: yardLessons, text: { ru: yardText } }) as unknown as Pack;
+  const pack = (): Pack => copy({ manifest: yardManifest, lessons: yardLessons, text: { ru: yardText }, recipes: yardRecipes }) as unknown as Pack;
 
   it('настоящий пакет годен: манифест, уроки, тексты; 32 урока, id — по лиге, каркас указывает на него', () => {
     // Ловит: испорченный pack.json, урок без текста или текст без урока, id вне пакета, каркас без ссылки на пакет Двора.
@@ -229,7 +230,7 @@ describe('пакет ru.yard (060-Т4а)', () => {
     expect(yardLessons.order.every((id) => id.startsWith('ru.yard.'))).toBe(true);
     const frame = (ruLeagues as LeagueFrame[]).find((f) => f.id === 'yard');
     expect(frame?.pack).toBe(yardManifest.id);
-    expect(yardManifest).toMatchObject({ id: 'ru.yard', course: ruCourse.id, league: 'yard', access: 'public', rev: 1, shellApi: 1 });
+    expect(yardManifest).toMatchObject({ id: 'ru.yard', course: ruCourse.id, league: 'yard', access: 'public', rev: 2, shellApi: 1 });
   });
 
   it('тексты отдельно: в файле уроков нет name и tip, а у каждого урока и ступени текст есть', () => {
@@ -296,7 +297,7 @@ describe('пакет ru.yard (060-Т4а)', () => {
     const ctx = { lang: 'ru', layout: 'jcuken-win', keymap, league: 'yard', lessons: 32 };
     const lessons = parseLessons(pack(), ctx);
     expect(lessons.map((l) => l.id)).toEqual(yardLessons.order);
-    expect(lessons[0]).toMatchObject({ id: 'ru.yard.ao', league: 'yard', name: yardText.lessons['ru.yard.ao'].name, attacks: [16, 18, 20, 22], layout: 'jcuken-win' });
+    expect(lessons[0]).toMatchObject({ id: 'ru.yard.ao', league: 'yard', name: yardText.lessons['ru.yard.ao'].name, attacks: [29, 27, 28], layout: 'jcuken-win' });
     expect(lessons[0]!.tips).toEqual([yardText.lessons['ru.yard.ao'].tip].flat());
     expect(() => parseLessons(pack(), { ...ctx, lang: 'en' })).toThrow(/no text/);
   });

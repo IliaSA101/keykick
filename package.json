@@ -7,13 +7,13 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit",
-    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint --max-warnings 0",
+    "lint": "eslint . --concurrency=auto --cache --cache-location node_modules/.cache/eslint --max-warnings 0",
     "test": "vitest run",
     "check": "node tools/check.mjs",
     "check:fast": "node tools/check.mjs --fast",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
-    "e2e": "playwright test",
+    "e2e": "node tools/e2e.mjs",
     "shots": "node tools/shots.mjs"
   },
   "dependencies": {

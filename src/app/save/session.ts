@@ -20,7 +20,7 @@ import { MAX_PLAYERS, type EntryInput } from '../../engine/players/entry';
 import { normalizePlayerName } from '../../engine/players/name';
 import { channelOf, prefix } from '../../engine/release/keys';
 import { APP_VERSION, createPlayer, writePlayer, type Envelope } from '../../engine/save/envelope';
-import { withPlayer, type Device } from '../../engine/save/device';
+import { withLastPlayer, withPlayer, type Device } from '../../engine/save/device';
 import type { SectionDef } from '../../engine/save/section';
 import { createBreakController, type BreakController, type BreakError, type BreakScheduler } from '../break/controller';
 import type { BreakSettings } from '../../engine/break/model';
@@ -28,7 +28,7 @@ import { readBreak, saveBreakSettings, type BreakRead, type BreakWrite } from '.
 import { createBin, type Bin } from './bin';
 import { browserLocks, type Hold } from './locks';
 import { SECTIONS } from './sections';
-import { browserLocal, browserSession, createKeyValue } from './storage';
+import { adoptNextToRelease, browserLocal, browserSession, createKeyValue } from './storage';
 import { createStore, newDevice, type Store } from './store';
 import { createTransfer, type Transfer } from './transfer';
 
@@ -198,6 +198,16 @@ export function createSession(deps: SessionDeps): Session {
     if (granted.fresh.length > 0 && save({ album: granted.album }).ok) entryPrizes = granted.fresh;
   }
 
+  /** Запоминает последнего открытого игрока в `device.lastPid` (072 Т36): идемпотентно, только под замком `held`. */
+  function rememberLastPlayer(pid: string): void {
+    const cur = device.value;
+    if (cur.kind !== 'ok') return;
+    const next = withLastPlayer(cur.value, pid);
+    if (next === cur.value) return;
+    const wrote = store.saveDevice(next, cur.value.rev);
+    if (wrote.ok) device.value = { kind: 'ok', value: next };
+  }
+
   async function pick(pid: string): Promise<void> {
     const d = device.value;
     if (d.kind !== 'ok' || !d.value.players.some((p) => p.pid === pid)) return;
@@ -219,7 +229,10 @@ export function createSession(deps: SessionDeps): Session {
     if (loaded.kind === 'ok') {
       diskRev = loaded.env.rev;
       player.value = { kind: 'ok', pid, env: loaded.env };
-      if (got.kind === 'held') grantBackdated(loaded.env);
+      if (got.kind === 'held') {
+        rememberLastPlayer(pid);
+        grantBackdated(loaded.env);
+      }
     } else if (loaded.kind === 'newer') {
       player.value = { kind: 'newer', pid };
     } else {
@@ -380,20 +393,33 @@ export function createSession(deps: SessionDeps): Session {
       else readDevice();
       return done;
     },
-    async setSections(pid, sections, keep) {
-      const done = await moved.setSections(pid, sections, keep);
+    async setSections(pid, sections, keep, opts) {
+      const done = await moved.setSections(pid, sections, keep, opts);
       // Записан один игрок: вкладка, что им играет (или никем — просмотр), перечитывается; чужого игрока сеанс не трогает.
       if (done.ok && (player.value.kind === 'none' || player.value.pid === pid)) await reload();
       return done;
     },
-    async updateSections(pid, sections) {
-      const done = await moved.updateSections(pid, sections);
+    async updateSections(pid, sections, opts) {
+      const done = await moved.updateSections(pid, sections, opts);
       if (done.ok && (player.value.kind === 'none' || player.value.pid === pid)) await reload();
       return done;
     },
-    async rename(pid, name) {
-      const done = await moved.rename(pid, name);
+    async rename(pid, name, opts) {
+      const done = await moved.rename(pid, name, opts);
       if (done.ok && (player.value.kind === 'none' || player.value.pid === pid)) await reload();
+      return done;
+    },
+    async purgePlayers(pids) {
+      const done = await moved.purgePlayers(pids);
+      if (done.ok) await reload();
+      return done;
+    },
+    clearCopiesAndBin() {
+      return synced(moved.clearCopiesAndBin());
+    },
+    async wipeAll() {
+      const done = await moved.wipeAll();
+      if (done.ok) await reload();
       return done;
     },
   };
@@ -410,6 +436,7 @@ export function createSession(deps: SessionDeps): Session {
       return done;
     },
     restore: (pid) => synced(binApi.restore(pid)),
+    dropOne: async (pid, typed) => synced(await binApi.dropOne(pid, typed)),
     empty: (typed) => synced(binApi.empty(typed)),
     async restart(pid, fallbackName) {
       const done = await binApi.restart(pid, fallbackName);
@@ -498,21 +525,25 @@ export function currentSession(): Session | undefined {
 
 /** Общий сеанс вкладки. Первый вызов строит его на хранилище браузера; `init()` зовёт `main.ts` до монтирования. */
 export function useSession(): Session {
-  shared ??= createSession({
-    store: createStore({
-      prefix: storePrefix(),
-      local: createKeyValue(browserLocal()),
-      session: createKeyValue(browserSession()),
-      ...(browserLocks() ? { locks: browserLocks()! } : {}),
-    }),
-    newPid: browserPid,
-    break: {
-      now: Date.now,
-      schedule: (run, delayMs) => {
-        const timer = globalThis.setTimeout(run, delayMs);
-        return () => globalThis.clearTimeout(timer);
+  if (shared === undefined) {
+    const local = createKeyValue(browserLocal());
+    adoptNextToRelease(local, Number(APP_VERSION.split('.')[0]), channelOf(import.meta.env.BASE_URL));
+    shared = createSession({
+      store: createStore({
+        prefix: storePrefix(),
+        local,
+        session: createKeyValue(browserSession()),
+        ...(browserLocks() ? { locks: browserLocks()! } : {}),
+      }),
+      newPid: browserPid,
+      break: {
+        now: Date.now,
+        schedule: (run, delayMs) => {
+          const timer = globalThis.setTimeout(run, delayMs);
+          return () => globalThis.clearTimeout(timer);
+        },
       },
-    },
-  });
+    });
+  }
   return shared;
 }

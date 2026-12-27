@@ -43,12 +43,12 @@ export interface AlbumView {
   full: number;
 }
 
-/** Альбом Двора: 13 форм с частями и фольгой, призовые отдельным рядом (049-Р6). Считает по `album.packs`. */
+/** Альбом Двора: 13 форм с частями и фольгой, призовые отдельным рядом (049-Р6). Считает по реально вскрытым `album.shown` (Момент 9). */
 export function albumView(album: Album): AlbumView {
   const kits = KIT_IDS.map((id, i) => ({
     id,
-    have: PARTS.map((_, p) => album.packs >= i * PARTS.length + p + 1),
-    full: isCollected(album.packs, id),
+    have: PARTS.map((_, p) => album.shown >= i * PARTS.length + p + 1),
+    full: isCollected(album.shown, id),
     foil: isFoil(id),
     worn: album.worn === id,
   }));

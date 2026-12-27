@@ -64,8 +64,8 @@ export interface FrameFixture {
   broken?: 'player' | 'device';
   /** Страница родителя, «Загрузить файл»: файл, выбранный на кадре (`made` — ISO-время выгрузки, `players` — игроки файла). */
   file?: { made: string; players: { pid: string; name: string; sections: Record<string, unknown> }[] };
-  /** Страница родителя, кадры корзины (063 Т12): вкладка, шаг блока «Игроки» (`ask`, `clear`, `back` — вернуть из корзины) и прокрутка к нему. */
-  stand?: { tab?: string; step?: 'ask' | 'clear' | 'back' | 'restart'; scroll?: 'players' };
+  /** Страница родителя, кадры корзины (063 Т12, 074-Р7): вкладка игрока, под-вкладка (`stats|level|saves|danger`), шаг блока «Игроки» и прокрутка к нему. */
+  stand?: { tab?: string; section?: 'stats' | 'level' | 'saves' | 'danger' | 'probe'; step?: 'ask' | 'clear' | 'back' | 'restart'; scroll?: 'players' };
   /** Окно «Клуб» (067 Т11): трудные клавиши кадра (в сохранении их нет) и открытое окно — «Твой клуб» (`edit`) или смена тренера (`swap`). */
   club?: { hardKeys?: string[]; win?: 'edit' | 'swap' };
   /** Музей (067 Т11): id купленных вещей каталога и открытые ролики кадра (в сохранении их пока нет). */
@@ -100,7 +100,7 @@ export interface FrameFixture {
    * клуба для кадра края (в сохранении имя ≤ 20 знаков). Окна газеты рисует стенд поверх экрана кадра без записи в сеанс.
    */
   story?: {
-    window?: { comic?: string; panel?: number; coachBoard?: boolean; paper?: number; silver?: boolean; archive?: boolean; stand?: boolean; board?: string; bubble?: string; foot?: string };
+    window?: { comic?: string; panel?: number; coachBoard?: boolean; paper?: number; silver?: boolean; archive?: boolean; context?: 'yard' | 'museum' | 'stand'; stand?: boolean; board?: string; bubble?: string; foot?: string };
     longName?: string;
     longCity?: string;
   };

@@ -7,8 +7,9 @@ import type { Album } from './section';
 
 export type WearResult = { ok: true; album: Album } | { ok: false; album: Album; why: 'unknown' | 'locked' };
 
-/** Форма может быть надета: собрана в альбоме или получена призом. */
-export const isWearable = (album: Album, kitId: string): boolean => isCollected(album.packs, kitId) || album.prize.includes(kitId);
+/** Форма может быть надета: собрана среди вскрытых паков (`shown`), получена призом или уже надета (страховка от сброса при переходе на `shown`, Момент 9). */
+export const isWearable = (album: Album, kitId: string): boolean =>
+  isCollected(album.shown, kitId) || album.prize.includes(kitId) || (album.worn === kitId && isCollected(album.packs, kitId));
 
 export function wear(album: Album, kitId: string | null): WearResult {
   if (kitId === null) return { ok: true, album: { ...album, worn: null } };

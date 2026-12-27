@@ -11,8 +11,8 @@ import { openPlayer } from './open';
 import type { SectionDef } from './section';
 import { SNAPSHOT_FMT, SNAPSHOT_KIND, summarize, type Summary } from './snapshot';
 
-/** Игроков на устройстве не больше (059 П-8). */
-export const MAX_PLAYERS = 4;
+/** Игроков на устройстве не больше (072-Р5: поднято с 4 до 16). */
+export const MAX_PLAYERS = 16;
 /** Потолок текста файла, символов: клуб из четверых по сотне килобайт — с запасом. */
 export const MAX_IMPORT_CHARS = 2_000_000;
 /** Игроков в снимке не больше — иначе это не клуб, и открывать каждого не нужно. */

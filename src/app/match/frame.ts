@@ -127,13 +127,16 @@ function wrong(run: Run, t: number): Run {
   return r;
 }
 
-/** Атака до конца: верно, а ошибки — в начале строки (`errors` неверных нажатий до первого верного). */
+/** Атака до конца: верно, а `errors` промахов разнесены по разным позициям (1 позиция = макс. 1 шарик атаки, 073 Т1). */
 function playAttack(run: Run, errors: number, t0: number): { run: Run; t: number } {
   let r = run;
   let t = t0;
   const at = running(r).at;
   const phase = running(r).phase;
-  for (let i = 0; i < errors; i++) r = wrong(r, (t += STEP));
+  for (let i = 0; i < errors; i++) {
+    r = wrong(r, (t += STEP));
+    if (i + 1 < errors) r = right(r, (t += STEP));
+  }
   for (let guard = 0; guard < 5000; guard++) {
     const s = running(r);
     if (s.phase !== phase || s.at !== at) break;

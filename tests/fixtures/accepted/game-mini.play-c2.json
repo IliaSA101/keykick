@@ -20,35 +20,35 @@
    "current": "ru.yard.first-phrases",
    "lessons": {
     "ru.yard.ao": {
-     "stars": 3,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-05",
      "fails": 0
     },
     "ru.yard.ao-pairs": {
-     "stars": 3,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-05",
      "fails": 0
     },
     "ru.yard.vl": {
-     "stars": 3,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-06",
      "fails": 0
     },
     "ru.yard.vl-combos": {
-     "stars": 3,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-06",
      "fails": 0
     },
     "ru.yard.first-words": {
-     "stars": 3,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-07",
@@ -69,35 +69,35 @@
      "fails": 0
     },
     "ru.yard.six-keys-words": {
-     "stars": 1,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-08",
      "fails": 0
     },
     "ru.yard.six-keys-review": {
-     "stars": 1,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-09",
      "fails": 0
     },
     "ru.yard.fzh": {
-     "stars": 1,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-09",
      "fails": 0
     },
     "ru.yard.fzh-words": {
-     "stars": 1,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-10",
      "fails": 0
     },
     "ru.yard.fzh-again": {
-     "stars": 1,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-10",
@@ -214,7 +214,7 @@
    "played": 53,
    "days": 15,
    "today": "2026-11-18",
-   "todayN": 1,
+   "todayN": 0,
    "last": 1794992400000,
    "typedMs": 0,
    "todayMs": 0,

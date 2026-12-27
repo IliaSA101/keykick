@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import clubs from '../../src/content/clubs.json';
 import { rivalBodyOf, rivalKitOf } from '../../src/engine/club/rival';
 import { blends, rivalOf } from '../../src/engine/cup/teams';
-import { hexToRgb, inStar, isBluish, kantTrim, KANT_GOLD, KANT_SILVER, milestoneTone, paintKit, patternAt, starSpots, yellowWithBlue, canvasPixels, type KitLayers } from '../../src/engine/club/paint';
+import { STAR_PLATINUM, hexToRgb, inStar, isBluish, isBluishColor, kantTrim, KANT_GOLD, milestoneMarks, milestoneTone, paintKit, patternAt, starSpots, yellowWithBlue, canvasPixels, type KitLayers } from '../../src/engine/club/paint';
 import { NEUTRAL_DARK, NEUTRAL_LIGHT, opaqueBox, outfitFor, paintZones } from '../../src/engine/club/outfit';
 import { milestoneDeco } from '../../src/engine/album/locker';
 import { KIT_IDS } from '../../src/engine/album/order';
@@ -259,14 +259,15 @@ describe('карточка клуба (067 Т11 §6, ТЗ-1.13)', () => {
   it('067 Т11 §6: карточка берёт числа из разделов, лучшую скорость — максимум по урокам и архиву; пустой клуб — нули', () => {
     // Ловит: скорость берётся с последнего урока, а не лучшая; архивные уроки не считаются; на пустом сохранении карточка падает или показывает NaN.
     expect(bestSpeed(course)).toBe(30);
-    expect(clubCard({ played: 31, goals: 70, solved: 67, course, hardKeys: [] })).toMatchObject({ matches: 31, goals: 70, tasks: 67, bestSpeed: 30, hard: [] });
-    expect(clubCard({ played: 0, goals: 0, solved: 0, course: { lessons: {}, archive: {} }, hardKeys: [] })).toMatchObject({ matches: 0, goals: 0, tasks: 0, bestSpeed: 0, hard: [], minute: [] });
+    expect(clubCard({ played: 31, goals: 70, solved: 67, course, hardKeys: [] })).toMatchObject({ matches: 31, goals: 70, tasks: 67, bestSpeed: 30, accuracy: null, hard: [] });
+    expect(clubCard({ played: 31, goals: 70, solved: 67, course, accuracy: 96, hardKeys: [] })).toMatchObject({ bestSpeed: 30, accuracy: 96 });
+    expect(clubCard({ played: 0, goals: 0, solved: 0, course: { lessons: {}, archive: {} }, hardKeys: [] })).toMatchObject({ matches: 0, goals: 0, tasks: 0, bestSpeed: 0, accuracy: null, hard: [], minute: [] });
   });
 
-  it('067 Т11 §6: трудных клавиш не больше трёх, без повторов и пустых, заглавными; «Минута тренера» берёт первые две', () => {
+  it('067 Т11 §6: трудных клавиш не больше трёх, без повторов и пустых, строчными (072 Т37); «Минута тренера» берёт первые две', () => {
     // Ловит: четвёртая клавиша в окне; «ы» и «Ы» дважды; подпись называет все три (регрессия Р44) вместо двух.
-    expect(hardKeysOf(['ы', 'Ы', ' ', 'ж', 'д', 'ф'])).toEqual(['Ы', 'Ж', 'Д']);
-    expect(clubCard({ played: 0, goals: 0, solved: 0, course, hardKeys: ['ы', 'ж', 'д'] }).minute).toEqual(['Ы', 'Ж']);
+    expect(hardKeysOf(['ы', 'Ы', ' ', 'ж', 'д', 'ф'])).toEqual(['ы', 'ж', 'д']);
+    expect(clubCard({ played: 0, goals: 0, solved: 0, course, hardKeys: ['ы', 'ж', 'д'] }).minute).toEqual(['ы', 'ж']);
   });
 
   it('К13 067 Т24б: Клуб показывает три худшие по точности буквы из раздела coach; порог — 50 нажатий; раздела или нажатий нет — пусто («пока нет»)', () => {
@@ -274,7 +275,7 @@ describe('карточка клуба (067 Т11 §6, ТЗ-1.13)', () => {
     const win = (miss: number, n = 60) => '1'.repeat(n - miss) + '0'.repeat(miss);
     const coach = { keys: { а: win(1), ж: win(12), д: win(8), ы: win(18), п: win(25, 30), т: win(0) } };
     expect(providedHardKeys({ coach })).toEqual(['ы', 'ж', 'д']);
-    expect(clubCard({ played: 0, goals: 0, solved: 0, course, hardKeys: providedHardKeys({ coach }) }).hard).toEqual(['Ы', 'Ж', 'Д']);
+    expect(clubCard({ played: 0, goals: 0, solved: 0, course, hardKeys: providedHardKeys({ coach }) }).hard).toEqual(['ы', 'ж', 'д']);
     expect(providedHardKeys({ coach: { keys: { п: win(25, 30), т: win(0) } } })).toEqual([]);
     expect(providedHardKeys({ coach: { keys: {} } })).toEqual([]);
     expect(providedHardKeys({ coach: null })).toEqual([]);
@@ -370,18 +371,23 @@ describe('узоры призовых и вехи на форме (067 Т13 ш6,
     expect(at(paintKit(flat([0, 0, 255]), green, { x0: 0, y0: 0, sx: 1 / 40, sy: 1 / 40 }), 3, 3)).toEqual([255, 255, 255]); // без вехи — свой кант формы
   });
 
-  it('К13 кант вехи на настоящей синей палитре — белый, не золото; кант вехи нигде не даёт сине-жёлтого (перебор палитр и форм альбома)', () => {
-    // Ловит: кант вехи всегда золотой (золото касается синего); тон вехи не сверяется с `yellowWithBlue`.
+  it('К13 кант вехи на настоящей синей палитре — белый, не золото; на синих корпусах/рукавах кант не даёт сине-жёлтого (Момент 5, 17.12)', () => {
+    // Ловит: кант вехи всегда золотой (золото касается синего корпуса/рукава); белый по белому на № 5 «Гром».
     const blue = PALETTES.find((p) => p.body === '#2f6fe0')!;
     const out = paintKit(flat([0, 0, 255]), blue, { x0: 0, y0: 0, sx: 1 / 40, sy: 1 / 40 }, { kant: true });
     expect(at(out, 3, 3)).toEqual([255, 255, 255]);
     expect(at(out, 3, 3)).not.toEqual(hexToRgb(KANT_GOLD).map((c) => Math.round(c * 255)));
     const kits = [...PALETTES, ...KIT_IDS.map((id) => kitOf(id)?.kit).filter((k): k is ClubKit => k !== undefined)];
-    for (const k of kits) expect(yellowWithBlue({ ...k, trim: kantTrim(k) }), JSON.stringify(k)).toBe(false);
+    for (const k of kits) {
+      const sleeves = k.sleeves === 'split' ? [k.body, k.alt ?? k.body] : [k.sleeves];
+      if (isBluishColor(k.body) || sleeves.some(isBluishColor)) {
+        expect(yellowWithBlue({ ...k, trim: kantTrim(k) }), JSON.stringify(k)).toBe(false);
+      }
+    }
   });
 
-  it('К13 звёзды вехи на синей палитре — не золотые; на красной (ТАБУ: красное со звездой) — не рисуются, кант белый', () => {
-    // Ловит: звёзды вехи всегда золотые (на синей); звёзды вехи на красной или бордо форме.
+  it('К13 звёзды вехи на синей палитре — не золотые; на красной (ТАБУ: красное со звездой) — 1★ не рисуется, у 2★ два мини-щита, кант белый', () => {
+    // Ловит: звёзды вехи всегда золотые (на синей); звезда 1★ на красной/бордо форме или отсутствие двух мини-щитов у 2★ (076-Р4b).
     const box = { x0: 0, y0: 0, sx: 1 / 40, sy: 1 / 40, mirror: true };
     const blue = PALETTES.find((p) => p.body === '#2f6fe0')!;
     const plain = paintKit(flat(), blue, box);
@@ -391,30 +397,36 @@ describe('узоры призовых и вехи на форме (067 Т13 ш6,
     for (const body of ['#c8102e', '#7a1020']) {
       const red: ClubKit = { pattern: 'plain', body, sleeves: body, trim: '#ffffff' };
       expect(paintKit(flat(), red, box, { stars: 1 }), body).toEqual(paintKit(flat(), red, box));
-      expect(paintKit(flat(), red, box, { stars: 2 }), body).toEqual(paintKit(flat(), red, box));
+      const marks = milestoneMarks(red, { stars: 2 }, false);
+      expect(marks, body).toHaveLength(2);
+      expect(marks.every((m) => m.shield), body).toBe(true);
+      expect(paintKit(flat(), red, box, { stars: 2 }), body).not.toEqual(paintKit(flat(), red, box));
       expect(milestoneTone(red)).toBe('white');
     }
   });
 
-  it('К13 071-Р15 звёзды вехи у синего семейства — серебро (p-star1, p-star2): не золото и не синее; у красной — нет, у зелёной — золото', () => {
-    // Ловит: серебро у синих не применяется (звёзды золотые — сине-жёлтое на форме) или у не синих перекрашено лишнее.
+  it('К13 Момент 5 и 8 (17.12): звёзды вехи на синей палитре — платиново-белые (p-star1, p-star2), у бирюзы, фиолета и зелёной — золото', () => {
+    // Ловит: платина у синих не применяется (звёзды золотые — сине-жёлтое на форме) или бирюза/фиолет ошибочно лишены золота.
     const box = { x0: 0, y0: 0, sx: 1 / 40, sy: 1 / 40, mirror: true };
-    const silver = hexToRgb(KANT_SILVER).map((c) => Math.round(c * 255));
-    for (const body of ['#2f6fe0', '#12a4a8', '#6a2c91']) {
+    const platinum = hexToRgb(STAR_PLATINUM).map((c) => Math.round(c * 255));
+    const gold = hexToRgb(KANT_GOLD).map((c) => Math.round(c * 255));
+    const blue = PALETTES.find((p) => p.body === '#2f6fe0')!;
+    expect(isBluish(blue)).toBe(true);
+    expect(at(paintKit(flat(), blue, box, { stars: 1 }), 20, 3), 'p-star1 #2f6fe0').toEqual(platinum);
+    expect(at(paintKit(flat(), blue, box, { stars: 2 }), 16, 3), 'p-star2 #2f6fe0').toEqual(platinum);
+    for (const body of ['#12a4a8', '#6a2c91', '#2f9a27']) {
       const kit = PALETTES.find((p) => p.body === body)!;
-      expect(isBluish(kit), body).toBe(true);
-      expect(at(paintKit(flat(), kit, box, { stars: 1 }), 20, 3), `p-star1 ${body}`).toEqual(silver);
-      expect(at(paintKit(flat(), kit, box, { stars: 2 }), 16, 3), `p-star2 ${body}`).toEqual(silver);
+      expect(isBluish(kit), body).toBe(false);
+      expect(at(paintKit(flat(), kit, box, { stars: 1 }), 20, 3), `p-star1 ${body}`).toEqual(gold);
+      expect(at(paintKit(flat(), kit, box, { stars: 2 }), 16, 3), `p-star2 ${body}`).toEqual(gold);
     }
-    const green = PALETTES.find((p) => p.body === '#2f9a27')!;
-    expect(at(paintKit(flat(), green, box, { stars: 1 }), 20, 3)).toEqual(hexToRgb(KANT_GOLD).map((c) => Math.round(c * 255)));
   });
 
-  it('К13 071 Т10 вид убранства по девяти палитрам: синее, бирюза и фиолет — серебро; красная — без звезды; остальные — золото со звездой', () => {
-    // Ловит: синяя палитра получает золотой флажок или золотую звезду на флагах; красная палитра — звезду на флаге (красное со звездой — ТАБУ).
+  it('К13 071 Т10 / Момент 8 (17.12) вид убранства по девяти палитрам: синие (195..255°) — серебро; бирюза и фиолет — золото; красная — без звезды', () => {
+    // Ловит: синяя палитра получает золотой флажок или золотую звезду на флагах; бирюза/фиолет лишены золота; красная палитра — звезду на флаге.
     const look = (body: string) => decorOf(PALETTES.find((p) => p.body === body));
-    for (const body of ['#2f6fe0', '#12a4a8', '#6a2c91', '#f4f4f4']) expect(look(body).metal, body).toBe('silver'); // «#f4f4f4» — белая с синей полосой
-    for (const body of ['#c8102e', '#16161a', '#2f9a27', '#ff7a00', '#f5c400']) expect(look(body).metal, body).toBe('gold');
+    for (const body of ['#2f6fe0', '#f4f4f4']) expect(look(body).metal, body).toBe('silver'); // синяя и белая с синей полосой
+    for (const body of ['#c8102e', '#16161a', '#2f9a27', '#ff7a00', '#f5c400', '#12a4a8', '#6a2c91']) expect(look(body).metal, body).toBe('gold');
     expect(look('#c8102e').star).toBe(false);
     for (const p of PALETTES) expect(decorOf(p).star, p.body).toBe(p.body !== '#c8102e');
     expect(look('#2f9a27')).toEqual({ hue: null, metal: 'gold', star: true }); // зелёный образца — убранство как нарисовано
@@ -451,8 +463,8 @@ describe('узоры призовых и вехи на форме (067 Т13 ш6,
     expect(stored({ ok: false, status: 'readonly' })).toBe(false);
   });
 
-  it('К13 звёзды вехи — только на спине (одна у «Звёздной I», две у II); блик — только спереди', () => {
-    // Ловит: звезда вехи нарисована спереди поверх узора; блик лёг и на спину.
+  it('К13 звёзды вехи I — только на спине (одна у «Звёздной I», две у II); блик — спереди и на спине', () => {
+    // Ловит: звезда 1★ нарисована спереди поверх узора; блик не ложится на спину или перед (076-Р4b).
     const kit: ClubKit = { pattern: 'plain', body: '#2f9a27', sleeves: '#ffffff', trim: '#ffffff' };
     const box = { x0: 0, y0: 0, sx: 1 / 40, sy: 1 / 40 };
     const plain = paintKit(flat(), kit, { ...box, mirror: true });
@@ -462,14 +474,14 @@ describe('узоры призовых и вехи на форме (067 Т13 ш6,
     expect(at(two, 20, 3)).toEqual(at(plain, 20, 3)); // у II их две — по бокам от оси
     expect(at(two, 16, 3)).not.toEqual(at(plain, 16, 3));
     expect(paintKit(flat(), kit, box, { stars: 1 })).toEqual(paintKit(flat(), kit, box)); // спереди звёзд вехи нет
-    expect(paintKit(flat(), kit, { ...box, mirror: true }, { sheen: true })).toEqual(plain); // блик — не на спине
+    expect(paintKit(flat(), kit, { ...box, mirror: true }, { sheen: true })).not.toEqual(plain); // блик на всех ракурсах (076-Р4b)
     expect(paintKit(flat(), kit, box, { sheen: true })).not.toEqual(paintKit(flat(), kit, box));
   });
 
   it('К13 звёздный кант на форме: до 20★ нет, с 20★ есть', () => {
     // Ловит: граница вехи сдвинулась (19★ с кантом) или кант пропал совсем.
-    expect(milestoneDeco(19)).toEqual({});
-    expect(milestoneDeco(20)).toEqual({ kant: true });
+    expect(milestoneDeco(19).kant).toBeUndefined();
+    expect(milestoneDeco(20)).toEqual({ chest: true, kant: true }); // 10 ★ — знак на груди (Момент 19) уже есть
   });
 });
 
@@ -571,6 +583,9 @@ describe('перекраска спрайтов игроков в wornLook.kit (
     expect(homeSpriteKind('art/home/sprite-fans-1.webp')).toBe('fan');
     expect(homeSpriteKind('art/home/shield-1.webp')).toBe('fan');
     expect(homeSpriteKind('art/home/flags-1.webp')).toBe('decor');
+    expect(homeSpriteKind('art/home/window-0.webp')).toBe('decor');
+    expect(homeSpriteKind('art/home/gold-day2-1.webp')).toBeNull();
+    expect(homeSpriteKind('art/home/gold-end-8.webp')).toBe('gold');
     expect(homeSpriteKind('art/home/team-o0.webp')).toBeNull();
   });
 });

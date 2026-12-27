@@ -4,7 +4,7 @@
  * Страница только смотрит (063-Р59): числа и выгрузка — с диска, запись файла — `transfer.apply` со своими замками. Всё о сохранении — через `session.transfer`.
  * После выгрузки и записи блок говорит `changed` — страница перечитывает диск.
  */
-import { onMounted, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useSession } from '../../app/save/session';
 import { factLine, fileLine } from '../../components/club/restoreLines';
 import KeyButton from '../../components/kit/KeyButton.vue';
@@ -17,7 +17,10 @@ import { ru } from '../../i18n/ru';
 import { saveFileNow } from './saveFile';
 import { useParentStand } from './stand';
 
-const props = defineProps<{ last: string; order: readonly string[] }>();
+const props = defineProps<{
+  last: string;
+  order: readonly string[];
+}>();
 const emit = defineEmits<{ changed: [] }>();
 
 const session = useSession();
@@ -82,10 +85,13 @@ watch(
 
 // стенд кадров (только в разработке, 065 К-Г): файл уже выбран — кадр «Что изменится»
 const stand = useParentStand();
-onMounted(() => {
-  const text = stand().fileText;
-  if (text) check(text);
-});
+watch(
+  () => stand().fileText,
+  (text) => {
+    if (text) check(text);
+  },
+  { immediate: true },
+);
 
 /** Отказ записи → что сказать: нет места или доступа — «не записалось», клуб на компьютере новее игры — «обновите», остальное — «выберите файл снова». */
 const REFUSAL = {
@@ -126,7 +132,7 @@ defineExpose({ pick: (): void => picker.value?.click() });
     class="pa-blk"
     @keydown.esc="phase === 'check' && cancel()"
   >
-    <h2>{{ p.file.title }}</h2>
+    <h2>{{ p.file.titleAll }}</h2>
     <p class="pa-hint">
       {{ p.file.lead }}
     </p>
@@ -136,10 +142,11 @@ defineExpose({ pick: (): void => picker.value?.click() });
     <div class="pa-row">
       <KeyButton
         md
-        quiet
+        primary
+        data-file="save-all"
         @click="saveFile"
       >
-        {{ p.file.save }}
+        {{ p.file.saveAll }}
       </KeyButton>
       <KeyButton
         md
@@ -187,7 +194,10 @@ defineExpose({ pick: (): void => picker.value?.click() });
             :key="r.pid"
           >
             <tr>
-              <th>{{ r.name }}</th>
+              <th>
+                {{ r.name }}
+                <small v-if="r.club !== undefined">{{ r.club ? `«${r.club}»` : p.newClubSub }}</small>
+              </th>
               <td v-if="r.kind === 'new'">
                 {{ r.binned ? p.file.inBin : ru.start.lost.none }}
               </td>

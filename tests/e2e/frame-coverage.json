@@ -19,161 +19,4063 @@
     }
   },
   "frames": [
-    {"code":"Э1.10","sheet":"Э1","id":"match.extra","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.extra\"] main.match","requiredTexts":["Доп. время","Одна атака","2 : 2","Строка 2 из 4","Пока без ошибок — гол твой","Бей пальцем: правый указательный","А В О Л Л О В А О В А Л Л А О В А В О Л"],"requiredImages":["hands-l.webp","hands-r.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp"],"requiredActions":["Как держать руки?","Пауза Esc","Звук включён — настройки"]},
-    {"code":"Э6.08","sheet":"Э6","id":"paper.all","width":1920,"type":"whole-image","runner":"smoke","existing":[],"area":"[data-frame=\"paper.all\"]","note":"Доска сборки макета по 068-Р28; runner проверяет только открытие, не состав экрана игры."},
-    {"code":"Э1.09","sheet":"Э1","id":"match.decisive","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.decisive\"] main.match","requiredTexts":["2-й тайм","Атака 4 из 4","2 : 2","Строка 2 из 4","Пока без ошибок — гол твой","Бей пальцем: правый указательный","А В О Л Л О В А О В А Л Л А О В А В О Л"],"requiredImages":["hands-l.webp","hands-r.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp"],"requiredActions":["Как держать руки?","Пауза Esc","Звук включён — настройки"]},
-    {"code":"Э1.07","sheet":"Э1","id":"match.saved","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.saved\"] main.match","requiredTexts":["Вратарь отбил!","1-й тайм","Атака 3 из 4","1 : 0","Строка 1 из 4","Пока без ошибок — гол твой","Бей пальцем: правый средний","Л А О В А Л О Л А В Л О В А О Л Л А О В"],"requiredImages":["hands-l.webp","hands-r.webp","saved-glove.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp"],"requiredActions":["Как держать руки?","Пауза Esc","Звук включён — настройки"]},
-    {"code":"Э1.06","sheet":"Э1","id":"match.goal","width":1920,"type":"scoped","runner":"external-scoped","existing":["scoped10"],"area":"[data-frame=\"match.goal\"]"},
-    {"code":"Э1.08","sheet":"Э1","id":"match.conceded","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.conceded\"] main.match","requiredTexts":["Пропустили…","2-й тайм","Атака 3 из 4","2 : 2","Строка 1 из 4","Пока без ошибок — гол твой","Бей пальцем: правый средний","Л А О В А Л О Л А В Л О В А О Л Л А О В"],"requiredImages":["hands-l.webp","hands-r.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp"],"requiredActions":["Как держать руки?","Пауза Esc","Звук включён — настройки"]},
-    {"code":"Э6.68","sheet":"Э6","id":"comics.intro-coach","width":1920,"type":"whole-image","runner":"smoke","existing":[],"area":"[data-frame=\"comics.intro-coach\"]","note":"Доска сборки макета по 068-Р28; runner проверяет только открытие, не состав экрана игры."},
-    {"code":"Э6.09","sheet":"Э6","id":"paper.photo","width":1920,"type":"whole-image","runner":"smoke","existing":[],"area":"[data-frame=\"paper.photo\"]","note":"Доска сборки макета по 068-Р28; runner проверяет только открытие, не состав экрана игры."},
-    {"code":"Э2.42","sheet":"Э2","id":"map.bus","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"map.bus\"] main.mapscreen:not(.wait)","requiredTexts":["Наш двор","стадион · 4 из 10","на Садовой","на Полевой","Ты здесь","Район строится","Двор · наш район · Тверь","23/96","11 780 болельщиков","Урок 17 · в гостях","двор на Полевой","Кубок — после урока 18"],"requiredImages":["base.webp","cloud-1.webp","cloud-1.webp","cloud-1.webp","cloud-2.webp","cloud-2.webp","cloud-2.webp","cloud-3.webp","cloud-4.webp","cloud-5.webp","cloud-6.webp","coin.webp","young-face.webp"],"requiredActions":["Наш двор стадион · 4 из 10","на Садовой ★ 6/6","на Водопроводной ★ 5/9","на Строителей ★ 4/12","на Парковой ★ 5/15","на Полевой ★ Ты здесь","89","Лист лиги","","На матч Enter"],"forbidden":["Загружаем карту…"]},
-    {"code":"Э1.14","sheet":"Э1","id":"match.help","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.help\"] .kb-modal","requiredTexts":["Как держать руки","Шаг 2 из 5 · матч на паузе","Найди метки","На клавишах А и О есть маленькие выпуклые полоски. Нащупай их, не глядя: левый указательный — на А, правый указательный — на О.","Стрелки — листать, Esc — закрыть"],"requiredImages":[],"requiredActions":["Назад","Дальше →"]},
-    {"code":"Э1.12","sheet":"Э1","id":"match.pause","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.pause\"] .kb-modal","requiredTexts":["Пауза","Матч стоит. Время не идёт.","Матч не засчитается.","Звук включён — нажми, чтобы выключить"],"requiredImages":[],"requiredActions":["Продолжить Enter","Выйти","Как держать руки?"]},
-    {"code":"Э1.28","sheet":"Э1","id":"match.pause-2","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.pause-2\"] .kb-modal","requiredTexts":["Пауза","Матч стоит. Время не идёт.","Матч не засчитается.","Звук включён — нажми, чтобы выключить"],"requiredImages":[],"requiredActions":["Продолжить Enter","Выйти","Как держать руки?"]},
-    {"code":"Э1.13","sheet":"Э1","id":"match.quit","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.quit\"] .kb-modal","requiredTexts":["Открыть «Карту»?","Матч стоит. Чтобы уйти, нужно выйти из матча — он не засчитается."],"requiredImages":[],"requiredActions":["Продолжить матч Enter","Выйти на карту"]},
-    {"code":"Э2К.23","sheet":"Э2К","id":"kitview.kit-view","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"kitview.kit-view\"]"},
-    {"code":"Э2К.22","sheet":"Э2К","id":"kitview.kit-view","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"kitview.kit-view\"] .kb-modal","requiredTexts":["«Сороки»","первая половина альбома","5 из 5 собранных · ← →"],"requiredImages":["boots-yard.webp"],"requiredActions":["←","→","Надеть Enter","Назад Esc"]},
-    {"code":"Э6.96","sheet":"Э6","id":"parent.bin-back","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.bin-back\"]"},
-    {"code":"Э2К.24","sheet":"Э2К","id":"kitview.kit-view-foil","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"kitview.kit-view-foil\"]"},
-    {"code":"Э6.83","sheet":"Э6","id":"parent.remind-none","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.remind-none\"]"},
-    {"code":"Э6.85","sheet":"Э6","id":"parent.remind-old","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"parent.remind-old\"] main.pa","requiredTexts":["Для родителей","Сохраните клуб в файл — браузер может стереть сохранения. Последний раз: 29 дней назад.","Прогресс: Саша · клуб «Прогресс»","Урок 17 из 32: Слова длиннее","Поставить урок","Трудные клавиши","Время игры: Саша","Правило атаки: Саша","Перерыв по таймеру (общий для всех игроков)","Файл сохранения","Копии сохранений","Игроки"],"requiredImages":[],"requiredActions":["Сохранить файл","Поставить урок","Гол — до: меньше","Гол — до: больше","Гол соперника — с: меньше","Гол соперника — с: больше","По методике","Сохранить файл","Загрузить файл","Переименовать","Добавить игрока","Начать заново: Саша","Удалить игрока","Защитить сохранение"],"forbidden":["Последний раз: 19 дней назад."]},
-    {"code":"Э2К.17","sheet":"Э2К","id":"locker.prize-ystars","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"locker.prize-ystars\"] main.locker","requiredTexts":["Раздевалка · «Прогресс»","На тебе","Жёлтые звёзды","Имя и номер ›","Альбом Двора","46/96","33 200 болельщиков","формы 8–13 — с фольгой","Части форм — в паках за первый проход урока и первую победу в раунде Кубка. Паки не продаются.","37 из 39 частей · собрано форм: 12 из 13","Форма клуба","твоя, из «Клуба»","Комета","1 из 3","фольга","Призовые","не из паков — за победы и звёзды","Бирюзовый шеврон","За выход из группы","Звёздная I","За 30 ★","Белая с красными полосами","За победу в 1/2","Звёздная II","За 80 ★","Белая в жёлтых звёздах","За Кубок двора","Чемпионская","За Кубок двора · одна на всех","ещё нет","есть ✓","ещё нет","БУТСЫ","кеды","«дворовые»","надеты"],"requiredImages":["locker-in.webp","hanger.webp","plate.webp","boots-basic.webp","boots-yard.webp","boots-box.webp","boots-box.webp"],"requiredActions":["500","Дом · Esc","Имя и номер ›","Игроки","Надеть бутсы: кеды","Надеть бутсы: «дворовые»","Надеть бутсы: «коробка»"]},
-    {"code":"Э6.49","sheet":"Э6","id":"parent.main-1024-b","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.main-1024-b\"]"},
-    {"code":"Э6.54","sheet":"Э6","id":"parent.load","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"parent.load\"] main.pa .pa-prev","requiredTexts":["Что изменится","Файл от 08.11.2026","Игрок Сейчас В файле","Саша","Миша","Урок 17 · Монеты 89","Урок 14 · Монеты 204","Урок 6 · Монеты 72","В файле его нет — останется как есть.","Оставить на компьютере","Взять из файла"],"requiredImages":[],"requiredActions":["Загрузить","Отмена"],"forbidden":["Файл не подошёл","Загружено."]},
-    {"code":"Э3.21","sheet":"Э3","id":"school-path.result","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-path.result\"] .kb-modal","requiredTexts":["Тур 9 сдан","поля в выражении","Серебро — 4 из 5 с первой попытки","бронза — 3 верных · серебро — 4 · золото — 5","+4 к «Знатоку»","+ доля эмблемы: поля в выражении","эмблема 5/10","Задание 3 — не с первой попытки","Реванш: решить ещё раз · медаль та же"],"requiredImages":["medal-s.webp","crest.webp","crest.webp"],"requiredActions":["Реванш","Дальше Enter","Пересдать тур весь тур заново · медаль может вырасти"],"forbidden":["монет"]},
-    {"code":"Э6.86","sheet":"Э6","id":"parent.remind-old","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.remind-old\"]"},
-    {"code":"Э6.84","sheet":"Э6","id":"parent.remind-none","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.remind-none\"]"},
-    {"code":"Э5.43","sheet":"Э5","id":"cup-awards.r-replay-end","width":1920,"type":"late-spec","runner":"external-scoped","existing":["scoped10","qa6"],"area":"[data-frame=\"cup-awards.r-replay-end\"]","assignedTo":"068-Т13","decision":"068-Р110","note":"Существующий scoped и QA сохранены; поздний состав повторного финала реализует 068-Т13, эта оснастка его не дублирует."},
-    {"code":"Э4.38","sheet":"Э4","id":"game-keeper.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-keeper.play\"] main.keeper","requiredTexts":["Тренировочная база · Вратарь ФЫВА ОЛДЖ","Выйдешь — игра не засчитается, попытка дня останется","Ф Ы В А О Л Д Ж","САША 7","бьёт двор на Фонтанной","левая рука","правая рука","Удар 8 из 20","Сейвов: 3","Мяч летит в сектор Д — жми!","Пропустил — не страшно, штрафа нет."],"requiredImages":["keeper-dive.webp","keeper-dive-kit.webp","rival-kick.webp","rival-kick-kit.webp","sasha-knee-2.webp"],"requiredActions":["На Базу · Esc"]},
-    {"code":"Э6.90","sheet":"Э6","id":"parent.bin-ask","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.bin-ask\"]"},
-    {"code":"Э6.89","sheet":"Э6","id":"parent.bin-ask","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"parent.bin-ask\"] main.pa","requiredTexts":["Для родителей","ИГРОК: МИША","Прогресс: Миша · клуб «Прогресс»","Урок 6 из 32: Ы и Д — безымянные","Удалить игрока Миша?","Миша уйдёт в корзину. Вернуть можно, пока корзина не очищена.","Совет: скачайте файл игрока — не обязательно."],"requiredImages":[],"requiredActions":["Сохранить файл","Поставить урок","Гол — до: меньше","Гол — до: больше","Гол соперника — с: меньше","Гол соперника — с: больше","По методике","Сохранить файл","Загрузить файл","Переименовать","Добавить игрока","Начать заново: Миша","Удалить игрока","Удалить","Скачать файл: Миша","Отмена","Защитить сохранение"],"forbidden":["Очистить корзину","Миша вернулся из корзины"]},
-    {"code":"Э6.94","sheet":"Э6","id":"parent.bin-clear","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.bin-clear\"]"},
-    {"code":"Э4.39","sheet":"Э4","id":"game-keeper.play","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-keeper.play\"] main.keeper","requiredTexts":["Тренировочная база · Вратарь ФЫВА ОЛДЖ","Выйдешь — игра не засчитается, попытка дня останется","Ф Ы В А О Л Д Ж","САША 7","бьёт двор на Фонтанной","левая рука","правая рука","Удар 8 из 20","Сейвов: 3","Мяч летит в сектор Д — жми!","Пропустил — не страшно, штрафа нет."],"requiredImages":["keeper-dive.webp","keeper-dive-kit.webp","rival-kick.webp","rival-kick-kit.webp","sasha-knee-2.webp"],"requiredActions":["На Базу · Esc"]},
-    {"code":"Э4.48","sheet":"Э4","id":"break.rights","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"break.rights\"]"},
-    {"code":"Э4.02","sheet":"Э4","id":"base.s6","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"base.s6\"]"},
-    {"code":"Э1.31","sheet":"Э1","id":"match.penalty-2","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.penalty-2\"] main.match","requiredTexts":["2-й тайм","Пенальти","3 : 1","Все мячи целы — пенальти!","Реши — и гол в счёт матча","ЗАДАЧА ПЕНАЛЬТИ","Выбери один вариант.","На каком рисунке закрашена ровно половина клеток?","Вариант — клик или Tab и Пробел · Enter — ответить · Esc — пауза"],"requiredImages":[],"requiredActions":["А","Б","В","Г","Ответить","Не бить — без штрафа","Пауза Esc","Звук включён — настройки"]},
-    {"code":"Э2К.12","sheet":"Э2К","id":"locker.17","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"locker.17\"] main.locker","requiredTexts":["Раздевалка · «Прогресс»","На тебе","Имя и номер ›","Альбом Двора","23/96","11 780 болельщиков","формы 8–13 — с фольгой","Части форм — в паках за первый проход урока и первую победу в раунде Кубка. Паки не продаются.","17 из 39 частей · собрано форм: 5 из 13","Форма клуба","???","0 из 3","Призовые","не из паков — за победы и звёзды","Бирюзовый шеврон","За выход из группы","Звёздная I","За 30 ★","Белая с красными полосами","За победу в 1/2","Звёздная II","За 80 ★","Белая в жёлтых звёздах","За Кубок двора","Чемпионская","За Кубок двора · одна на всех","ещё нет","БУТСЫ","кеды","надеты"],"requiredImages":["locker-in.webp","hanger.webp","plate.webp","boots-basic.webp","boots-yard.webp","boots-yard.webp"],"requiredActions":["89","Дом · Esc","Имя и номер ›","Игроки","Надеть бутсы: кеды","Надеть бутсы: «дворовые»"]},
-    {"code":"Э6.50","sheet":"Э6","id":"parent.attack","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"parent.attack\"] main.pa","requiredTexts":["Для родителей","Прогресс: Саша · клуб «Прогресс»","Поставить урок","Трудные клавиши","Время игры: Саша","Правило атаки: Саша","Гол — до","Гол соперника — с","1–2 ошибки — вратарь отбил","урок 17: гол до 1, соперника с 6","Сейчас: 0 и 3 — правило по умолчанию.","Перерыв по таймеру (общий для всех игроков)","Копии сохранений","Игроки"],"requiredImages":[],"requiredActions":["Сохранить файл","Поставить урок","Гол — до: меньше","Гол — до: больше","Гол соперника — с: меньше","Гол соперника — с: больше","По методике","Сохранить файл","Загрузить файл","Переименовать","Добавить игрока","Начать заново: Саша","Удалить игрока","Защитить сохранение"],"forbidden":["Удалить игрока Миша?","Корзина:"]},
-    {"code":"Э6.93","sheet":"Э6","id":"parent.bin-clear","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"parent.bin-clear\"] main.pa","requiredTexts":["Для родителей","ИГРОК: САША","Очистить корзину: Миша","Это удаление данных: клуб, формы, монеты, уроки и статистика игроков из корзины исчезнут без возврата.","Чтобы подтвердить, напишите имя игрока (имена — через пробел, в любом порядке)"],"requiredImages":[],"requiredActions":["Сохранить файл","Поставить урок","Гол — до: меньше","Гол — до: больше","Гол соперника — с: меньше","Гол соперника — с: больше","По методике","Сохранить файл","Загрузить файл","Переименовать","Добавить игрока","Начать заново: Саша","Вернуть","Очистить корзину","Очистить корзину","Отмена","Защитить сохранение"],"forbidden":["Удалить игрока Миша?","Миша вернулся из корзины"]},
-    {"code":"Э4.20","sheet":"Э4","id":"break.rights","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"break.rights\"]"},
-    {"code":"Э6.92","sheet":"Э6","id":"parent.bin-after","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.bin-after\"]"},
-    {"code":"Э2К.16","sheet":"Э2К","id":"locker.prize-ystars","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"locker.prize-ystars\"] main.locker","requiredTexts":["Раздевалка · «Прогресс»","На тебе","Жёлтые звёзды","Имя и номер ›","Альбом Двора","46/96","33 200 болельщиков","формы 8–13 — с фольгой","Части форм — в паках за первый проход урока и первую победу в раунде Кубка. Паки не продаются.","37 из 39 частей · собрано форм: 12 из 13","Форма клуба","твоя, из «Клуба»","Комета","1 из 3","фольга","Призовые","не из паков — за победы и звёзды","Бирюзовый шеврон","За выход из группы","Звёздная I","За 30 ★","Белая с красными полосами","За победу в 1/2","Звёздная II","За 80 ★","Белая в жёлтых звёздах","За Кубок двора","Чемпионская","За Кубок двора · одна на всех","ещё нет","есть ✓","ещё нет","БУТСЫ","кеды","«дворовые»","надеты"],"requiredImages":["locker-in.webp","hanger.webp","plate.webp","boots-basic.webp","boots-yard.webp","boots-box.webp","boots-box.webp"],"requiredActions":["500","Дом · Esc","Имя и номер ›","Игроки","Надеть бутсы: кеды","Надеть бутсы: «дворовые»","Надеть бутсы: «коробка»"]},
-    {"code":"Э6.87","sheet":"Э6","id":"parent.remind-fresh","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.remind-fresh\"]"},
-    {"code":"Э1.18","sheet":"Э1","id":"match.penalty","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.penalty\"] main.match","requiredTexts":["2-й тайм","Пенальти","3 : 1","Все мячи целы — пенальти!","Реши — и гол в счёт матча","ЗАДАЧА ПЕНАЛЬТИ","Выбери один вариант.","На каком рисунке закрашена ровно половина клеток?","Вариант — клик или Tab и Пробел · Enter — ответить · Esc — пауза"],"requiredImages":[],"requiredActions":["А","Б","В","Г","Ответить","Не бить — без штрафа","Пауза Esc","Звук включён — настройки"]},
-    {"code":"Э6.47","sheet":"Э6","id":"parent.main","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"parent.main\"] main.pa","requiredTexts":["Для родителей","Сохраните клуб в файл — браузер может стереть сохранения. Последний раз: 19 дней назад.","Прогресс: Саша · клуб «Прогресс»","Урок 17 из 32: Слова длиннее","Поставить урок","Только вперёд: уроки до выбранного засчитаются пройденными. Монеты, клуб и рекорды не меняются.","Трудные клавиши","Время игры: Саша","Считается только активная игра: если 4 минуты нет нажатий, время не идёт.","Правило атаки: Саша","урок 17: гол до 1, соперника с 6","Сейчас: 0 и 3 — правило по умолчанию.","Перерыв по таймеру (общий для всех игроков)","Файл сохранения","Копии сохранений","Игроки","Начать заново: Саша","Защита от очистки","Версии игры"],"requiredImages":[],"requiredActions":["Сохранить файл","Поставить урок","Гол — до: меньше","Гол — до: больше","Гол соперника — с: меньше","Гол соперника — с: больше","По методике","Сохранить файл","Загрузить файл","Переименовать","Добавить игрока","Начать заново: Саша","Удалить игрока","Защитить сохранение"],"forbidden":["Удалить игрока Миша?","Корзина:","Очистить корзину"]},
-    {"code":"Э4.01","sheet":"Э4","id":"base.s6","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"base.s6\"]"},
-    {"code":"Э6.02","sheet":"Э6","id":"paper.1","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"paper.1\"] .nw","requiredTexts":["ГАЗЕТА КЛУБА","Спортивный клуб Буревестник имени Ивана","НАБЕРЕЖНЫЕ ЧЕЛНЫ-НА-КАМЕ · ДЕНЬ 3","№ 1","Во дворе — новый клуб!","Первые слова набраны","Урок 5 позади: клуб печатает целыми словами. На счету уже 9 матчей и 20 голов.","Тренер Макс: восемь пальцев — восемь игроков","Фото: двор в первые дни: двое ребят и ворота из рюкзаков","ЗНАТОК ДВОРА","Решено задач — 9. Туров с медалью — 1 из 15.","Пока в составе не все, но тренер обещает: к концу Двора на поле выйдут все восемь.","Дальше: урок 6 «Ы и Д — безымянные»"],"requiredImages":["stationery-1.webp","stationery-1.webp","ink-8.webp","ph-day1-l-562.webp","ink-3.webp","ink-2.webp","ink-4.webp"],"requiredActions":["Дом · Esc"],"forbidden":["Газета клуба «Спортивный клуб Буревестник имени Ивана»","Тренер Тренер"]},
-    {"code":"Э6.95","sheet":"Э6","id":"parent.bin-back","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"parent.bin-back\"] main.pa","requiredTexts":["Для родителей","ИГРОК: МИША","Прогресс: Миша · клуб «Прогресс»","Урок 6 из 32: Ы и Д — безымянные","Миша вернулся из корзины: он снова во вкладках, клуб и уроки на месте."],"requiredImages":[],"requiredActions":["Сохранить файл","Поставить урок","Гол — до: меньше","Гол — до: больше","Гол соперника — с: меньше","Гол соперника — с: больше","По методике","Сохранить файл","Загрузить файл","Переименовать","Добавить игрока","Начать заново: Миша","Удалить игрока","Защитить сохранение"],"forbidden":["Корзина:","Очистить корзину"]},
-    {"code":"Э2К.15","sheet":"Э2К","id":"locker.end","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"locker.end\"]"},
-    {"code":"Э6.91","sheet":"Э6","id":"parent.bin-after","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"parent.bin-after\"] main.pa","requiredTexts":["Для родителей","ИГРОК: САША","Корзина:","Миша — 18.11","Вернуть","Очистить корзину"],"requiredImages":[],"requiredActions":["Сохранить файл","Поставить урок","Гол — до: меньше","Гол — до: больше","Гол соперника — с: меньше","Гол соперника — с: больше","По методике","Сохранить файл","Загрузить файл","Переименовать","Добавить игрока","Начать заново: Саша","Вернуть","Очистить корзину","Защитить сохранение"],"forbidden":["Удалить игрока Миша?","Очистить корзину: Миша"]},
-    {"code":"Э7.193","sheet":"Э7","id":"path-enter.t01-025","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"path-enter.t01-025\"]","requiredTexts":["Путь клуба · «Прогресс» · Тверь","Дом Карта Кубок Путь клуба Клуб","колёсико или — масштаб · Esc — Дом","23/96","11 780 болельщиков","Урок 17 · Слова длиннее","в гостях · едем: двор на Полевой","рекорд 24 знака в минуту"],"requiredImages":["logo.webp","base.webp","base-4.webp","crest.webp","crest.webp","worldcup.webp"],"requiredActions":["Меню игрока: Саша","Звук включён — настройки","89","Лист лиги","На матч Enter","Двор","Район","Город","Страна","Европа","Мир"]},
-    {"code":"Э8.27","sheet":"Э8","id":"learn-pairs.end","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"learn-pairs.end\"] [role=\"dialog\"]","requiredTexts":["Пары","к «Школе»: соединялка","Золото уже взято: на Базе можно играть сколько хочешь — только на рекорд.","«Пары»: золото","Без промахов за 0:44 — быстрее прошлого рекорда (0:48).","Золото уже взято: монет нет, играем на рекорд.","Рекорд","0:44","0 монет · только рекорд времени","ИТОГ","промахов","время","СТУПЕНИ","бронза","доделай","серебро","≤ 1 промаха","золото","без промахов за 0:50"],"requiredImages":["icon-pairs.webp","referee-thumbs-up.webp"],"requiredActions":["Ещё раз Enter","На Базу Esc"],"forbidden":["Второй тайм","Ещё игра","+0 монет"]},
-    {"code":"Э8.26","sheet":"Э8","id":"learn-pairs.play","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"learn-pairs.play\"] [role=\"dialog\"]","requiredTexts":["Пары","к «Школе»: соединялка","Палец ↔ клавиша: у каждого пальца своя клавиша.","ТРЕНЕР","«Соедини каждого игрока-палец с его клавишей»","левый мизинец","левый указательный","правый указательный","правый мизинец","А","Ж","О","Ф","Неверная линия: правый указательный — на О, не на Ж","1 из 2","раундов","промах","0:18","время","бронза","доделай","серебро","≤ 1 промаха","золото","без промахов за 0:50","КЛАВИШИ","мышь","соединить линией","Tab","к игроку слева","1–4","клавиша справа","Esc — назад, игра не засчитается"],"requiredImages":["icon-pairs.webp","arena-pairs-board.webp","young-face.webp","hands-l.webp","hands-r.webp"],"requiredActions":["Строка слева: левый мизинец, соединена","Строка слева: левый указательный, соединена","Строка слева: правый указательный, соединена","Строка слева: правый мизинец","Строка справа 1: А","Строка справа 2: Ж","Строка справа 3: О","Строка справа 4: Ф","Enter — дальше"],"forbidden":["Ответить"]},
-    {"code":"Э7.194","sheet":"Э7","id":"path-enter.t01-05","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"path-enter.t01-05\"]","requiredTexts":["Путь клуба · «Прогресс» · Тверь","Дом Карта Кубок Путь клуба Клуб","колёсико или — масштаб · Esc — Дом","23/96","11 780 болельщиков","Урок 17 · Слова длиннее","в гостях · едем: двор на Полевой","рекорд 24 знака в минуту"],"requiredImages":["logo.webp","base.webp","base-4.webp","crest.webp","crest.webp","worldcup.webp"],"requiredActions":["Меню игрока: Саша","Звук включён — настройки","89","Лист лиги","На матч Enter","Двор","Район","Город","Страна","Европа","Мир"]},
-    {"code":"Э1.19","sheet":"Э1","id":"match.penalty-goal","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.penalty-goal\"] main.match","requiredTexts":["2-й тайм","Пенальти","4 : 1","Гол!","ЗАДАЧА ПЕНАЛЬТИ","Выбери один вариант.","На каком рисунке закрашена ровно половина клеток?","Верно — гол! Счёт матча 4 : 1","+1 к «Знатоку лиги»","Пробел — играем дальше"],"requiredImages":[],"requiredActions":["А","Б ✓","В","Г","Пробел — играем дальше","Пауза Esc","Звук включён — настройки"],"forbidden":["+1 к Знатоку","Атака 2 из 4"]},
-    {"code":"Э2К.19","sheet":"Э2К","id":"locker.foil","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"locker.foil\"]"},
-    {"code":"Э1.20","sheet":"Э1","id":"match.penalty-long","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.penalty-long\"] main.match","requiredTexts":["2-й тайм","Пенальти","3 : 1","Все мячи целы — пенальти!","Реши — и гол в счёт матча","ЗАДАЧА ПЕНАЛЬТИ","Во дворе на Лесной прошёл турнир шести команд:","Какое место заняла каждая команда?","Соедини место и команду: тяни от точки слева к кольцу справа. Линию можно перетащить заново.","Tab — к строке слева","↓ Листай вниз — колесо мыши или ↓"],"requiredImages":[],"requiredActions":["Строка слева: 1 место","Строка слева: 2 место","Строка слева: 3 место","Строка слева: 4 место","Строка слева: 5 место","Строка слева: 6 место","Строка справа 1: Звезда","Строка справа 2: Сокол","Строка справа 3: Прогресс","Строка справа 4: Ракета","Строка справа 5: Двор на Лесной","Строка справа 6: Молния","Ответить","Не бить — без штрафа","Пауза Esc","Звук включён — настройки"],"forbidden":["Впиши ответ одним словом."]},
-    {"code":"Э2К.14","sheet":"Э2К","id":"locker.wear-05","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"locker.wear-05\"] main.locker","requiredTexts":["Раздевалка · «Прогресс»","На тебе","Имя и номер ›","Альбом Двора","24/96","12 600 болельщиков","формы 8–13 — с фольгой","Части форм — в паках за первый проход урока и первую победу в раунде Кубка. Паки не продаются.","18 из 39 частей · собрано форм: 6 из 13","Форма клуба","твоя, из «Клуба»","???","Клубника","3 из 3 ✓","0 из 3","Призовые","не из паков — за победы и звёзды","Бирюзовый шеврон","За выход из группы","Звёздная I","За 30 ★","Белая с красными полосами","За победу в 1/2","Звёздная II","За 80 ★","Белая в жёлтых звёздах","За Кубок двора","Чемпионская","За Кубок двора · одна на всех","ещё нет","БУТСЫ","кеды","надеты"],"requiredImages":["locker-in.webp","hanger.webp","plate.webp","boots-basic.webp","boots-yard.webp","boots-yard.webp"],"requiredActions":["130","Дом · Esc","Имя и номер ›","Игроки","Рассмотреть","Надеть бутсы: кеды","Надеть бутсы: «дворовые»"]},
-    {"code":"Э8.25","sheet":"Э8","id":"learn-pairs.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"learn-pairs.play\"] [role=\"dialog\"]","requiredTexts":["Пары","к «Школе»: соединялка","Палец ↔ клавиша: у каждого пальца своя клавиша.","ТРЕНЕР","«Соедини каждого игрока-палец с его клавишей»","левый мизинец","левый указательный","правый указательный","правый мизинец","А","Ж","О","Ф","Неверная линия: правый указательный — на О, не на Ж","1 из 2","раундов","промах","0:18","время","бронза","доделай","серебро","≤ 1 промаха","золото","без промахов за 0:50","КЛАВИШИ","мышь","соединить линией","Tab","к игроку слева","1–4","клавиша справа","Esc — назад, игра не засчитается"],"requiredImages":["icon-pairs.webp","arena-pairs-board.webp","young-face.webp","hands-l.webp","hands-r.webp"],"requiredActions":["Строка слева: левый мизинец, соединена","Строка слева: левый указательный, соединена","Строка слева: правый указательный, соединена","Строка слева: правый мизинец","Строка справа 1: А","Строка справа 2: Ж","Строка справа 3: О","Строка справа 4: Ф","Enter — дальше"],"forbidden":["Ответить"]},
-    {"code":"Э4.34","sheet":"Э4","id":"game-free.start","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-free.start\"] main.free","requiredTexts":["Тренировочная база · Штрафной через стенку","Перед тобой стенка из 4 игроков. Над воротами — слова-мишени: набери слово, и мяч перелетит стенку в угол.","Пять ударов — пять слов.","Слова только из твоих букв.","Рекорд — сколько голов из 5 и за какое время.","Твои клавиши:","Ф Ы В А О Л Д Ж","Твой рекорд","Рекорда ещё нет","Сегодня: игра 1 из 2","Набери слово — мяч перелетит стенку"],"requiredImages":["bg-b.webp","rival-wall-cover.webp","rival-wall-cover-kit.webp","rival-wall-cross-2.webp","rival-wall-cross-2-kit.webp","rival-wall-cross.webp","rival-wall-cross-kit.webp","rival-wall-stand.webp","rival-wall-stand-kit.webp","sasha-run.webp"],"requiredActions":["На Базу · Esc","Играть Enter"],"forbidden":["Набери 5 слов и забей как можно больше голов.","Монет за игру нет","10 секунд"]},
-    {"code":"Э4.05","sheet":"Э4","id":"base.spent","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"base.spent\"]"},
-    {"code":"Э6.48","sheet":"Э6","id":"parent.main","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.main\"]"},
-    {"code":"Э6.88","sheet":"Э6","id":"parent.remind-fresh","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"parent.remind-fresh\"]"},
-    {"code":"Э2К.42","sheet":"Э2К","id":"club-extra.locker-10","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"club-extra.locker-10\"]"},
-    {"code":"Э4.27","sheet":"Э4","id":"game-keepy.start","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-keepy.start\"] main.keepy","requiredTexts":["Тренировочная база · Чеканка","Чеканка","Держи мяч в воздухе. Над мячом — буква: нажми её, пока мяч в зелёной зоне, и это +1 удар.","Три промаха — игра закончилась.","Выигрыш — рекорд: сколько ударов подряд.","Твои клавиши:","В А О Л","Твой рекорд","Рекорда ещё нет","Сегодня: игра 1 из 2"],"requiredImages":["sasha-stand.webp"],"requiredActions":["На Базу · Esc","Играть Enter"],"forbidden":["3 промаха — игра закончилась."]},
-    {"code":"Э5.26","sheet":"Э5","id":"cup-match.group-win","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.group-win\"] main.result","requiredTexts":["Матч окончен","Группа C · 1-й матч","2 : 1","Победа 2:1 · +3 очка","«Гранит» · двор на Строителей","660 верных → 33 монеты","+660 болельщиков","+ пак — первая победа в раунде","дальше: 2-й матч группы — после урока 14","Группа C","игры","мячи","очки","Прогресс","Гранит","Маяк","Искра"],"requiredImages":["keeper-sad.webp","keeper-sad-kit.webp","progress.webp","progress.webp","progress.webp","granit.webp","granit.webp","granit.webp","mayak.webp","iskra.webp","ball.webp","coin.webp","coin.webp","coin.webp"],"requiredActions":["Дальше Enter","В Дом","Звук включён — настройки"]},
-    {"code":"Э2К.18","sheet":"Э2К","id":"locker.prize-star1","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"locker.prize-star1\"]"},
-    {"code":"Э4.19","sheet":"Э4","id":"break.allgold","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"break.allgold\"]"},
-    {"code":"Э4.03","sheet":"Э4","id":"base.mid","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"base.mid\"]"},
-    {"code":"Э4.04","sheet":"Э4","id":"base.mid","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"base.mid\"]"},
-    {"code":"Э4.17","sheet":"Э4","id":"break.after","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"break.after\"]"},
-    {"code":"Э3.41","sheet":"Э3","id":"school-task.tour-b2-long","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-task.tour-b2-long\"] main.tour","requiredTexts":["Школа · тур 10 · поля в выражении","ЗАДАНИЕ 2","Впиши числа в окошки выражения.","Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?","Тренер разметил поле мелом: сначала провёл границу, потом поставил в углах четыре флажка. Каждый флажок стоит ровно на пересечении линий.","Через поле будут бегать по очереди три команды, и каждая занимает свою часть клеток. Первой достаётся одна клетка в ширину по всей длине поля.","Вторая команда занимает всё остальное, кроме полосы для судей: она шире на 2 клетки, чем полоса первой. Не считай клетки по одной — составь выражение.","Тур 10 · задания","Верных: 1 из 5"],"requiredImages":["medal-b.webp","medal-s.webp","medal-g.webp"],"requiredActions":["Выйти из тура Esc","Ответить Enter"],"forbidden":["Длина — это ширина и ещё 2 клетки."]},
-    {"code":"Э2К.13","sheet":"Э2К","id":"locker.wear-0","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"locker.wear-0\"] main.locker","requiredTexts":["Раздевалка · «Прогресс»","На тебе","Имя и номер ›","Альбом Двора","24/96","12 600 болельщиков","формы 8–13 — с фольгой","Части форм — в паках за первый проход урока и первую победу в раунде Кубка. Паки не продаются.","18 из 39 частей · собрано форм: 6 из 13","Форма клуба","???","Изумруд","3 из 3 ✓","0 из 3","Призовые","не из паков — за победы и звёзды","Бирюзовый шеврон","За выход из группы","Звёздная I","За 30 ★","Белая с красными полосами","За победу в 1/2","Звёздная II","За 80 ★","Белая в жёлтых звёздах","За Кубок двора","Чемпионская","За Кубок двора · одна на всех","ещё нет","БУТСЫ","кеды","надеты"],"requiredImages":["locker-in.webp","hanger.webp","plate.webp","boots-basic.webp","boots-yard.webp","boots-yard.webp"],"requiredActions":["130","Дом · Esc","Имя и номер ›","Игроки","Надеть Enter","Рассмотреть","Надеть бутсы: кеды","Надеть бутсы: «дворовые»"]},
-    {"code":"Э4.15","sheet":"Э4","id":"break.new","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"break.new\"]"},
-    {"code":"Э5.25","sheet":"Э5","id":"cup-match.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.play\"] main.match","requiredTexts":["Кубок двора · 1/8 финала · ответный матч","1-й тайм","Атака 2 из 4","1 : 0","Прогресс","Стриж","двор на Заречной","Строка 2 из 4","Пока без ошибок — гол твой","Бей пальцем: правый безымянный","Ж Д А Л В Ы Л А Д В О Р Ж А Р А П А Р Ы В О Д"],"requiredImages":["hands-l.webp","hands-r.webp","keeper-ready.webp","keeper-ready-kit.webp","progress.webp","progress.webp","strizh.webp","strizh.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp"],"requiredActions":["Как держать руки?","Пауза Esc","Звук включён — настройки"]},
-    {"code":"Э3.16","sheet":"Э3","id":"school-path.tour-wait","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-path.tour-wait\"] .kb-modal","requiredTexts":["Тур «Школы» ждёт","тур 10 · поля в выражении","3–5 задач, без таймера","Позже — на Доме у «Школы» метка «тур ждёт»"],"requiredImages":[],"requiredActions":["Начать Enter","Позже"]},
-    {"code":"Э4.16","sheet":"Э4","id":"break.new","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"break.new\"]"},
-    {"code":"Э4.07","sheet":"Э4","id":"base.end","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"base.end\"]"},
-    {"code":"Э2К.40","sheet":"Э2К","id":"club-extra.museum-19-fresh","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"club-extra.museum-19-fresh\"]"},
-    {"code":"Э4.18","sheet":"Э4","id":"break.gold","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"break.gold\"]"},
-    {"code":"Э2К.21","sheet":"Э2К","id":"locker.club-red","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"locker.club-red\"]"},
-    {"code":"Э2К.11","sheet":"Э2К","id":"locker.17","width":1920,"type":"qa","runner":"external-qa","existing":["qa6"],"area":"[data-frame=\"locker.17\"]"},
-    {"code":"Э2К.20","sheet":"Э2К","id":"locker.club-blue","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"locker.club-blue\"]"},
-    {"code":"Э1.29","sheet":"Э1","id":"match.break-2","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.break-2\"] .brk","requiredTexts":["Перерыв","Счёт 1-го тайма 3 : 1","Пока команда отдыхает — сыграй. Каждая доделанная игра платит монеты.","Tab по защитникам","новое","Tab и Shift+Tab · ≈ 1 мин","ещё нет ступени","до бронзы: доделай игру","Точный пас мышью","щелчок и перетаскивание · ≈ 1 мин","серебро","до золота: без промахов и быстрее","+3","за игру","Tab — выбрать игру","Игру можно пропустить — место в очереди не потеряется"],"requiredImages":["icon-tab-defenders.webp","icon-pass-mouse.webp"],"requiredActions":["новое Tab по защитникам Tab и Shift+Tab · ≈ 1 мин ещё нет ступени до бронзы: доделай игру +3 за игру","Точный пас мышью щелчок и перетаскивание · ≈ 1 мин 2 серебро до золота: без промахов и быстрее +3 за игру","Второй тайм Enter"],"forbidden":["Передохни. Когда будешь готов — второй тайм."]},
-    {"code":"Э4.29","sheet":"Э4","id":"game-keepy.end","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-keepy.end\"] main.keepy","requiredTexts":["САША 7","РЕКОРД · 33 УДАРА","Тренировочная база · Чеканка","3 промаха — конец!","33 удара подряд","Новый рекорд!","Раньше рекорда не было — теперь он твой. Монет за игры на интерес нет — награда рекорд."],"requiredImages":["sasha-joy.webp"],"requiredActions":["Ещё раз осталось сегодня: 1 · Enter","На Базу Esc"]},
-    {"code":"Э2К.10","sheet":"Э2К","id":"pack.foil","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"pack.foil\"] main.pack .pwrap","requiredTexts":["Пошли формы плей-офф — с фольгой!","Футболка · «Пираты»","футболка","шорты","гетры","1 из 3 — ещё шорты, гетры","Альбом: 22 из 39 частей · собрано форм: 7 из 13"],"requiredImages":["pack-foil.webp"],"requiredActions":["Дальше Enter"],"forbidden":["В альбом"]},
-    {"code":"Э5.34","sheet":"Э5","id":"cup-match.series-win","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.series-win\"] main.result","requiredTexts":["Матч окончен","1/8 финала","1 : 1","Серия наша! 2 чистых из 3","«Стриж» · двор на Заречной","90 верных → 4 монеты","+90 болельщиков","+ пак — первая победа в раунде","Серия 2:1","1/4 финала — «Фрегат», двор на Фонтанной, после урока 24"],"requiredImages":["keeper-sad-kit.webp","keeper-sad.webp","progress.webp","progress.webp","progress.webp","strizh.webp","strizh.webp","strizh.webp","ball.webp","logo.webp","coin.webp"],"requiredActions":["Звук включён — настройки","Дальше Enter","В Дом"]},
-    {"code":"Э1.21","sheet":"Э1","id":"match.penalty-long-end","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"match.penalty-long-end\"] main.match","requiredTexts":["2-й тайм","Пенальти","3 : 1","Все мячи целы — пенальти!","Реши — и гол в счёт матча","ЗАДАЧА ПЕНАЛЬТИ","Какое место заняла каждая команда?","Соедини место и команду: тяни от точки слева к кольцу справа. Линию можно перетащить заново.","Tab — к строке слева"],"requiredImages":[],"requiredActions":["Строка слева: 1 место, соединена","Строка слева: 2 место, соединена","Строка слева: 3 место","Строка слева: 4 место","Строка слева: 5 место","Строка слева: 6 место, соединена","Строка справа 1: Звезда","Строка справа 2: Сокол","Строка справа 3: Прогресс","Строка справа 4: Ракета","Строка справа 5: Двор на Лесной","Строка справа 6: Молния","Ответить","Не бить — без штрафа","Пауза Esc","Звук включён — настройки"],"forbidden":["Впиши ответ одним словом.","↓ Листай вниз — колесо мыши или ↓"]},
-    {"code":"Э5.29","sheet":"Э5","id":"cup-match.extra","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.extra\"] main.match","requiredTexts":["Доп. время: одна атака","Кубок двора: гол — победа, иначе серия","Доп. время","1/8 · ответный","1 : 1","Прогресс","Стриж","двор на Заречной","Строка 1 из 1","Пока без ошибок — гол твой","Бей пальцем: правый безымянный","Ж Д А Л В Ы Л А Д В О Р Ж А Р А П А Р Ы В О Д"],"requiredImages":["hands-l.webp","hands-r.webp","keeper-ready.webp","keeper-ready-kit.webp","progress.webp","progress.webp","strizh.webp","strizh.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp"],"requiredActions":["Как держать руки?","Пауза Esc","Звук включён — настройки"]},
-    {"code":"Э8.14","sheet":"Э8","id":"learn-pick.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"learn-pick.play\"] [role=\"dialog\"]","requiredTexts":["Отбор в состав","к «Школе»: галочки и картинки","Карточки форм: отметь все верные.","«Отметь все формы: зелёная с белым»","✗ Лишняя отметка: чёрная форма","3 из 3","раундов","0:34","без промахов за 0:50","Esc — назад, игра не засчитается"],"requiredImages":["icon-squad-pick.webp","young-face.webp"],"requiredActions":["✓ чёрная с белым","2 розовая с белым","3 зелёная с белым","4 зелёная с белым","Enter — дальше"]},
-    {"code":"Э4.50","sheet":"Э4","id":"game-mini-tactic.e4-g-mini-tactic","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-mini-tactic.e4-g-mini-tactic\"] main.mini","requiredTexts":["Тренировочная база · Мини-футбол 4×4","Тактика на матч","Новые тактики даёт «Школа» — за туры 4, 8, 12 и 16.","Атака идёт по краю поля","В игре: пас крайнему готовит удар нападающего точнее.","Соперник теряет мяч у своих ворот","В игре: соперник забивает реже.","Школа · тур 12","Мяч идёт цепочкой коротких пасов","В игре: соперник реже идёт в атаку.","Школа · тур 16","Отобрали мяч — длинный пас к воротам","В игре: после отбора можно сразу бить.","Тренер Макс","Фланг: пас крайнему — затем удар нападающего точнее."],"requiredImages":["field-patch.webp","field-patch.webp","field-patch.webp","field-patch.webp","ring-benches.webp","ring-benches.webp","ring-benches.webp","ring-benches.webp","ring-fence.webp","ring-fence.webp","ring-fence.webp","ring-fence.webp","field-goals-gold.webp","field-goals-gold.webp","field-goals-gold.webp","field-goals-gold.webp","young-face.webp"],"requiredActions":["На Базу · Esc","Фланг Атака идёт по краю поля В игре: пас крайнему готовит удар нападающего точнее.","Прессинг Соперник теряет мяч у своих ворот В игре: соперник забивает реже.","Школа · тур 12 Короткий пас Мяч идёт цепочкой коротких пасов В игре: соперник реже идёт в атаку.","Школа · тур 16 Контратака Отобрали мяч — длинный пас к воротам В игре: после отбора можно сразу бить.","На матч Enter"],"forbidden":[]},
-    {"code":"Э5.33","sheet":"Э5","id":"cup-match.series-3","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.series-3\"]"},
-    {"code":"Э5.28","sheet":"Э5","id":"cup-match.group-loss","width":1920,"type":"scoped","runner":"external-scoped","existing":["scoped10"],"area":"[data-frame=\"cup-match.group-loss\"]"},
-    {"code":"Э5.27","sheet":"Э5","id":"cup-match.group-draw","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.group-draw\"] main.result","requiredTexts":["Матч окончен","Группа C · 3-й матч","1 : 1","Ничья 1:1 · +1 очко","«Искра» · двор на Полевой","840 верных → 42 монеты","+840 болельщиков","+ пак — первая победа в раунде","Группа пройдена: 2-е место!","1/8 финала — «Стриж», двор на Заречной, после урока 21","Группа C","игры","мячи","очки","Прогресс","Гранит","Маяк","Искра"],"requiredImages":["keeper-ball.webp","keeper-ball-kit.webp","progress.webp","progress.webp","progress.webp","granit.webp","mayak.webp","iskra.webp","iskra.webp","iskra.webp","coin.webp","coin.webp","coin.webp"],"requiredActions":["Дальше Enter","В Дом","Звук включён — настройки"]},
-    {"code":"Э5.35","sheet":"Э5","id":"cup-match.series-loss","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.series-loss\"]"},
-    {"code":"Э7.183","sheet":"Э7","id":"path-states.first-l1","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"path-states.first-l1\"]","requiredTexts":["Путь клуба · «Прогресс» · Тверь","Дом Карта Кубок Путь клуба Клуб","колёсико или — масштаб · Esc — Дом","0/96","0 болельщиков","Урок 1 · А и О — указательные","товарищеский","в гостях · едем: двор на Садовой","Ты здесь","урок 1 из 32 · ★ 0/96","строится","12 новых букв и новые игры","Кубок двора"],"requiredImages":["logo.webp","base.webp","yard-empty.webp","crest.webp","crest.webp","worldcup.webp"],"requiredActions":["Меню игрока: Саша","Звук включён — настройки","0","Лист лиги","На матч Enter","Двор","Район","Город","Страна","Европа","Мир"]},
-    {"code":"Э7.113","sheet":"Э7","id":"path-all.l1","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"path-all.l1\"]"},
-    {"code":"Э5.36","sheet":"Э5","id":"cup-match.final","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.final\"] main.match","requiredTexts":["Кубок двора · Финал","2-й тайм","Атака 3 из 4","1 : 1","Прогресс","Рассвет","двор на Яблоневой","Строка 2 из 4","Пока без ошибок — гол твой","Бей пальцем: правый безымянный","Ж Д А Л В Ы Л А Д В О Р Ж А Р А П А Р Ы В О Д"],"requiredImages":["hands-l.webp","hands-r.webp","keeper-ready.webp","keeper-ready-kit.webp","progress.webp","progress.webp","rassvet.webp","rassvet.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp","ball.webp"],"requiredActions":["Как держать руки?","Пауза Esc","Звук включён — настройки"]},
-    {"code":"Э4.51","sheet":"Э4","id":"game-mini-tactic.e4-g-mini-tactic","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-mini-tactic.e4-g-mini-tactic\"] main.mini","requiredTexts":["Тренировочная база · Мини-футбол 4×4","Тактика на матч","Новые тактики даёт «Школа» — за туры 4, 8, 12 и 16.","Атака идёт по краю поля","В игре: пас крайнему готовит удар нападающего точнее.","Соперник теряет мяч у своих ворот","В игре: соперник забивает реже.","Школа · тур 12","Мяч идёт цепочкой коротких пасов","В игре: соперник реже идёт в атаку.","Школа · тур 16","Отобрали мяч — длинный пас к воротам","В игре: после отбора можно сразу бить.","Тренер Макс","Фланг: пас крайнему — затем удар нападающего точнее."],"requiredImages":["field-patch.webp","field-patch.webp","field-patch.webp","field-patch.webp","ring-benches.webp","ring-benches.webp","ring-benches.webp","ring-benches.webp","ring-fence.webp","ring-fence.webp","ring-fence.webp","ring-fence.webp","field-goals-gold.webp","field-goals-gold.webp","field-goals-gold.webp","field-goals-gold.webp","young-face.webp"],"requiredActions":["На Базу · Esc","Фланг Атака идёт по краю поля В игре: пас крайнему готовит удар нападающего точнее.","Прессинг Соперник теряет мяч у своих ворот В игре: соперник забивает реже.","Школа · тур 12 Короткий пас Мяч идёт цепочкой коротких пасов В игре: соперник реже идёт в атаку.","Школа · тур 16 Контратака Отобрали мяч — длинный пас к воротам В игре: после отбора можно сразу бить.","На матч Enter"],"forbidden":[]},
-    {"code":"Э4.36","sheet":"Э4","id":"game-free.end","width":1920,"type":"scoped","runner":"external-scoped","existing":["scoped10"],"area":"[data-frame=\"game-free.end\"]"},
-    {"code":"Э8.24","sheet":"Э8","id":"learn-pairs.start","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"learn-pairs.start\"]"},
-    {"code":"Э3.14","sheet":"Э3","id":"school-hub.hub-s22","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-hub.hub-s22\"] main.school","requiredTexts":["Дом › Школа · «Прогресс»","32/96","17 840 болельщиков","эмблема 6/10","Тактики мини-футбола: 3 из 4","Знаток: 92 верных","до «Знатока Двора» — ещё 4 тура с медалью","ещё 2 вида впереди","Повтор: вспомни пройденное","без части эмблемы, медали нет"],"requiredImages":["crest.webp","crest.webp","expert.webp","medal-b.webp","medal-b.webp","medal-b.webp","medal-b.webp","medal-g.webp","medal-g.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp"],"requiredActions":["232","Дом · Esc","разобрать","разобрать","Тур 14 выпадающий список · Enter","Повтор П"],"forbidden":["щелчок — пересдать"]},
-    {"code":"Э2К.30","sheet":"Э2К","id":"museum.gold","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"museum.gold\"]"},
-    {"code":"Э4.06","sheet":"Э4","id":"base.s22","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"base.s22\"]"},
-    {"code":"Э2.102","sheet":"Э2","id":"map.hover-done","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"map.hover-done\"]"},
-    {"code":"Э4.41","sheet":"Э4","id":"base.s27","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"base.s27\"]"},
-    {"code":"Э7.184","sheet":"Э7","id":"path-states.end-l1","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"path-states.end-l1\"]"},
-    {"code":"Э4.45","sheet":"Э4","id":"game-keepy.play","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-keepy.play\"] main.keepy","requiredTexts":["Тренировочная база · Чеканка","Выйдешь — игра не засчитается, попытка дня останется","зона удара","САША 7 В","Ударов подряд 9","Промахи","можно ещё 2","Рекорд ещё нет","Твои клавиши:","А О В Л Ы Д"],"requiredImages":["sasha-knee.webp"],"requiredActions":["На Базу · Esc"]},
-    {"code":"Э2К.28","sheet":"Э2К","id":"museum.31","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"museum.31\"] main.museum","requiredTexts":["Газеты · 7 из 8","Новый клуб","В группе C","Первый матч","Все на местах","Выход из группы","Весь ряд — наш","В финале Кубка","свежий выпуск — на Стенгазете Дома","Стадион «Коробка»","куплено 11 из 11","Кубок ждёт","полуфинал пройден","Кубки лиг","Видео · 2 из 4","Все газеты ›"],"requiredImages":["museum-in.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","tv-white.webp"],"requiredActions":["28","Дом · Esc","Все газеты ›","Новый клуб","В группе C","Первый матч","Все на местах","Выход из группы","Весь ряд — наш","В финале Кубка","Видео · 2 из 4"],"forbidden":["сезон 1 · Двор пройден","Видео · 4 из 4"]},
-    {"code":"Э2К.29","sheet":"Э2К","id":"museum.gold","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"museum.gold\"] main.museum","requiredTexts":["Газеты · 8 из 8","Новый клуб","В группе C","Первый матч","Все на местах","Выход из группы","Весь ряд — наш","В финале Кубка","Чемпион двора","свежий выпуск — на Стенгазете Дома","Стадион «Коробка»","куплено 11 из 11","Кубок двора","сезон 1 · Двор пройден","Кубки лиг","Видео · 4 из 4","Все газеты ›"],"requiredImages":["museum-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","tv-white.webp"],"requiredActions":["140","Дом · Esc","Все газеты ›","Новый клуб","В группе C","Первый матч","Все на местах","Выход из группы","Весь ряд — наш","В финале Кубка","Чемпион двора","Видео · 4 из 4"],"forbidden":["Кубок ждёт"]},
-    {"code":"Э2К.39","sheet":"Э2К","id":"club-extra.museum-19-fresh","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"club-extra.museum-19-fresh\"]"},
-    {"code":"Э2К.44","sheet":"Э2К","id":"club-extra.players-ranks","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"club-extra.players-ranks\"]"},
-    {"code":"Э4.35","sheet":"Э4","id":"game-free.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-free.play\"] main.free","requiredTexts":["Тренировочная база · Штрафной через стенку","Выйдешь — игра не засчитается, попытка дня останется","ВАЛ","ВОДЫ","ДВА","САША","Набери слово — мяч перелетит стенку","Удар 3 из 5","Голов 1","Время 0:21","Рекорд: ещё нет","Твои клавиши:","Ф Ы В А О Л Д Ж"],"requiredImages":["bg-b.webp","rival-wall-cover.webp","rival-wall-cover-kit.webp","rival-wall-cross-2.webp","rival-wall-cross-2-kit.webp","rival-wall-cross.webp","rival-wall-cross-kit.webp","rival-wall-stand.webp","rival-wall-stand-kit.webp","sasha-knee-2.webp","sasha-kick.webp"],"requiredActions":["На Базу · Esc"]},
-    {"code":"Э5.32","sheet":"Э5","id":"cup-match.series-2","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.series-2\"]"},
-    {"code":"Э2К.43","sheet":"Э2К","id":"club-extra.pack-new-s","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"club-extra.pack-new-s\"]"},
-    {"code":"Э7.168","sheet":"Э7","id":"path-all.l1","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"path-all.l1\"]"},
-    {"code":"Э8.28","sheet":"Э8","id":"learn-arrows.start-base","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"learn-arrows.start-base\"]"},
-    {"code":"Э8.11","sheet":"Э8","id":"learn-puzzle.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"learn-puzzle.play\"] [role=\"dialog\"]","requiredTexts":["Собери клавиатуру","В лотке: А Л Ы В. Верни каждую букву на её клавишу.","✗ Не сюда: эта буква живёт на другой клавише.","3 из 6","букв","0:26","без промахов за 0:45","перенос буквы на клавишу","Esc — назад, игра не засчитается"],"requiredImages":["icon-keyboard-build.webp"],"requiredActions":[]},
-    {"code":"Э3.20","sheet":"Э3","id":"school-path.result","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-path.result\"] .kb-modal","requiredTexts":["Тур 9 сдан","поля в выражении","Серебро — 4 из 5 с первой попытки","бронза — 3 верных · серебро — 4 · золото — 5","+4 к «Знатоку»","+ доля эмблемы: поля в выражении","эмблема 5/10","Задание 3 — не с первой попытки","Реванш: решить ещё раз · медаль та же"],"requiredImages":["medal-s.webp","crest.webp","crest.webp"],"requiredActions":["Реванш","Дальше Enter","Пересдать тур весь тур заново · медаль может вырасти"],"forbidden":["монет"]},
-    {"code":"Э7.186","sheet":"Э7","id":"path-states.focnext-l1","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"path-states.focnext-l1\"]"},
-    {"code":"Э8.02","sheet":"Э8","id":"learn-arrows.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"learn-arrows.play\"] [role=\"dialog\"]","requiredTexts":["Пас стрелками","7 защитников на поле. Веди мяч стрелками.","✗ Шаг не к воротам — так путь длиннее.","2 из 3","полей","0:21","без промахов за 0:35","шаг мяча","Esc — назад, игра не засчитается"],"requiredImages":["icon-pass-arrows.webp"],"requiredActions":[]},
-    {"code":"Э5.22","sheet":"Э5","id":"cup-bracket.hover","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"cup-bracket.hover\"]"},
-    {"code":"Э7.196","sheet":"Э7","id":"path-enter.t01-1","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"path-enter.t01-1\"]","requiredTexts":["Путь клуба · «Прогресс» · Тверь","Дом Карта Кубок Путь клуба Клуб","колёсико или — масштаб · Esc — Дом","23/96","11 780 болельщиков","Урок 17 · Слова длиннее","в гостях · едем: двор на Полевой","рекорд 24 знака в минуту","Ты здесь","урок 17 из 32 · ★ 23/96","строится","12 новых букв и новые игры","Кубок двора"],"requiredImages":["logo.webp","base.webp","crest.webp","crest.webp","worldcup.webp"],"requiredActions":["Меню игрока: Саша","Звук включён — настройки","89","Лист лиги","На матч Enter","Двор","Район","Город","Страна","Европа","Мир"]},
-    {"code":"Э7.174","sheet":"Э7","id":"path-states.day-l1","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"path-states.day-l1\"]"},
-    {"code":"Э5.30","sheet":"Э5","id":"cup-match.series-1","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.series-1\"]"},
-    {"code":"Э8.18","sheet":"Э8","id":"learn-board.play","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"learn-board.play\"]"},
-    {"code":"Э2К.06","sheet":"Э2К","id":"pack.new","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"pack.new\"] main.pack .pwrap","requiredTexts":["Новая форма в альбоме!","Футболка · «Сороки»","футболка","шорты","гетры","1 из 3 — ещё шорты, гетры","Альбом: 13 из 39 частей · собрано форм: 4 из 13"],"requiredImages":["pack-open.webp"],"requiredActions":["Дальше Enter"],"forbidden":["В альбом"]},
-    {"code":"Э2К.27","sheet":"Э2К","id":"museum.17","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"museum.17\"]"},
-    {"code":"Э2К.34","sheet":"Э2К","id":"club.coach-pick","width":1920,"type":"scoped","runner":"external-scoped","existing":["scoped10"],"area":"[data-frame=\"club.coach-pick\"]"},
-    {"code":"Э2К.07","sheet":"Э2К","id":"pack.part","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"pack.part\"] main.pack .pwrap","requiredTexts":["Новая часть","Шорты · «Изумруд»","футболка","шорты","гетры","2 из 3 — ещё гетры","Ещё 1 урок — и наденешь «Изумруд»","Альбом: 5 из 39 частей · собрано форм: 1 из 13"],"requiredImages":["pack-open.webp"],"requiredActions":["Дальше Enter"],"forbidden":["В альбом"]},
-    {"code":"Э4.28","sheet":"Э4","id":"game-keepy.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-keepy.play\"] main.keepy","requiredTexts":["Тренировочная база · Чеканка","Выйдешь — игра не засчитается, попытка дня останется","зона удара","САША 7 В","Ударов подряд 9","Промахи","можно ещё 2","Рекорд ещё нет","Твои клавиши:","А О В Л Ы Д"],"requiredImages":["sasha-knee.webp"],"requiredActions":["На Базу · Esc"]},
-    {"code":"Э8.13","sheet":"Э8","id":"learn-pick.start","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"learn-pick.start\"]"},
-    {"code":"Э8.17","sheet":"Э8","id":"learn-board.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"learn-board.play\"] [role=\"dialog\"]","requiredTexts":["Табло","к «Школе»: поля с подписями","Табло: минута и счёт в одной строке.","«Гол на 8-й минуте, счёт стал 2:3. Заполни табло»","✗ Цифра не та: окошко 1","2 из 4","табло матча","0:22","без промахов за 0:50","Esc — назад, игра не засчитается"],"requiredImages":["icon-scoreboard.webp","arena-scoreboard.webp","referee-head.webp"],"requiredActions":["Enter — дальше"]},
-    {"code":"Э3.42","sheet":"Э3","id":"school-task.tour-b2-many","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-task.tour-b2-many\"] main.tour","requiredTexts":["Школа · тур 10 · поля в выражении","ЗАДАНИЕ 17","Впиши числа в окошки выражения.","Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?","Пример: тест на 30 вопросов","Верных: 12 из 30","20 25 30","14 ✗ 15 ✗ 16 ✗ 17 18 19"],"requiredImages":["medal-b.webp","medal-s.webp","medal-g.webp"],"requiredActions":["Выйти из тура Esc","Ответить Enter"],"forbidden":["Длина — это ширина и ещё 2 клетки."]},
-    {"code":"Э2К.08","sheet":"Э2К","id":"pack.full","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"pack.full\"] main.pack .pwrap","requiredTexts":["Форма собрана!","«Изумруд» — 3 из 3","Имя и номер переедут на новую форму. Надеть можно и потом — в Раздевалке."],"requiredImages":["pack-open.webp"],"requiredActions":["Надеть Enter","Позже Esc"],"forbidden":["В альбом"]},
-    {"code":"Э2К.26","sheet":"Э2К","id":"museum.17","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"museum.17\"] main.museum","requiredTexts":["Газеты · 4 из 8","Новый клуб","В группе C","Первый матч","Все на местах","Стадион «Коробка»","куплено 6 из 11","Кубок ждёт","Кубки лиг","Видео · 1 из 4","Все газеты ›"],"requiredImages":["museum-in.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","cup-yard-gold.webp","tv-white.webp"],"requiredActions":["89","Дом · Esc","Все газеты ›","Новый клуб","В группе C","Первый матч","Все на местах","Видео · 1 из 4"],"forbidden":["свежий выпуск — на Стенгазете Дома","сезон 1 · Двор пройден"]},
-    {"code":"Э3.40","sheet":"Э3","id":"school-task.tour-b2","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-task.tour-b2\"] main.tour","requiredTexts":["Школа · тур 10 · поля в выражении","ЗАДАНИЕ 2","Впиши числа в окошки выражения.","Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?","Тур 10 · задания","Длина — это ширина и ещё 2 клетки.","Верных: 1 из 5"],"requiredImages":["young-face.webp","medal-b.webp","medal-s.webp","medal-g.webp"],"requiredActions":["Выйти из тура Esc","Ответить Enter"]},
-    {"code":"Э3.12","sheet":"Э3","id":"school-hub.hub-end","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-hub.hub-end\"] main.school","requiredTexts":["Дом › Школа · «Прогресс»","84/96","25 360 болельщиков","Эмблема собрана","10/10","герб — на вывеске над стадионом","Тактики мини-футбола: 4 из 4","Знаток Двора — звание получено","175 верных задач","30 вперемешку серебро ✓ разобрано"],"requiredImages":["crest.webp","crest.webp","expert.webp","medal-b.webp","medal-b.webp","medal-b.webp","medal-b.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-g.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp","medal-s.webp"],"requiredActions":["358","Дом · Esc","Ещё тур · вперемешку Enter"],"forbidden":["Повтор: вспомни пройденное"]},
-    {"code":"Э5.41","sheet":"Э5","id":"cup-awards.r-silver","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"cup-awards.r-silver\"] .kb-modal","requiredTexts":["Финал: серебро","за золотом — сыграть снова","«Рассвет» · двор на Яблоневой победил 2:1","в Музее клуба — серебро Кубка двора"],"requiredImages":["medal.webp"],"requiredActions":["Сыграть финал снова Enter","В Дом"],"forbidden":["Кубок наш!"]},
-    {"code":"Э2К.35","sheet":"Э2К","id":"club.coach-pick","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"club.coach-pick\"]"},
-    {"code":"Э2.49","sheet":"Э2","id":"home-all.k-home-sharp","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"home-all.k-home-sharp\"]"},
-    {"code":"Э7.195","sheet":"Э7","id":"path-enter.t01-075","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"path-enter.t01-075\"]","requiredTexts":["Путь клуба · «Прогресс» · Тверь","Дом Карта Кубок Путь клуба Клуб","колёсико или — масштаб · Esc — Дом","23/96","11 780 болельщиков","Урок 17 · Слова длиннее","в гостях · едем: двор на Полевой","рекорд 24 знака в минуту"],"requiredImages":["logo.webp","base.webp","crest.webp","crest.webp","worldcup.webp"],"requiredActions":["Меню игрока: Саша","Звук включён — настройки","89","Лист лиги","На матч Enter","Двор","Район","Город","Страна","Европа","Мир"]},
-    {"code":"Э8.21","sheet":"Э8","id":"learn-sheet.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"learn-sheet.play\"] [role=\"dialog\"]","requiredTexts":["Заявка на матч","к «Школе»: выпадающий список","Заявка: Игрок Ж — позиция и номер.","«Игрок Ж — нападающий, номер 10. Впиши в заявку»","✗ Игрок Ж — нападающий, не вратарь","3 из 5","строк","0:26","без промахов за 0:45","Esc — назад, игра не засчитается"],"requiredImages":["icon-match-sheet.webp","arena-sheet-board.webp","referee-head.webp"],"requiredActions":["Enter — дальше"]},
-    {"code":"Э3.22","sheet":"Э3","id":"school-path.result-gold","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-path.result-gold\"] .kb-modal","requiredTexts":["Тур 3 сдан","выбор","Золото — 5 из 5 с первой попытки","бронза — 3 верных · серебро — 4 · золото — 5","+5 к «Знатоку»","+ доля эмблемы: выбор","эмблема 2/10"],"requiredImages":["medal-g.webp","crest.webp","crest.webp"],"requiredActions":["Дальше Enter","Пересдать тур весь тур заново · золото уже есть"],"forbidden":["Реванш","монет"]},
-    {"code":"Э8.22","sheet":"Э8","id":"learn-sheet.play","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"learn-sheet.play\"]"},
-    {"code":"Э4.37","sheet":"Э4","id":"game-keeper.start","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-keeper.start\"] main.keeper","requiredTexts":["Тренировочная база · Вратарь ФЫВА ОЛДЖ","Лови удары","Ворота разбиты на 8 секторов — это клавиши Ф Ы В А и О Л Д Ж.","Мяч летит в сектор — нажми его клавишу. 20 ударов, штрафа нет.","Твой рекорд","Рекорда ещё нет","Сегодня: игра 1 из 2","Монет за игру нет: награда — рекорд.","Клавиша ещё не выучена — сектор закрыт","мяч туда не летит","бьёт двор на Фонтанной","левая рука","правая рука"],"requiredImages":["keeper-ready.webp","keeper-ready-kit.webp","rival-run.webp","rival-run-kit.webp"],"requiredActions":["На Базу · Esc","Играть Enter"],"forbidden":["Отбей как можно больше мячей из 20."]},
-    {"code":"Э3.19","sheet":"Э3","id":"school-path.etalon","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-path.etalon\"] .sheet.mid","requiredTexts":["ЗАДАНИЕ 3","Впиши числа в окошки выражения.","Поле для мини-футбола разметили на клетки.","ТВОЙ ОТВЕТ","ЭТАЛОННЫЙ ОТВЕТ","✗ Не с первой попытки: верно одно поле из трёх"],"requiredImages":["medal-b.webp","medal-s.webp","medal-g.webp"],"requiredActions":["Дальше Enter"],"forbidden":["✗ Не с первой попытки — вот как верно"]},
-    {"code":"Э4.32","sheet":"Э4","id":"game-memo.play","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"game-memo.play\"] main.memo","requiredTexts":["Тренировочная база · Мемори формы","Выйдешь — игра не засчитается, попытка дня останется","САША 7","Найдено пар: 1","Алые","пара!","Барханы","Мандарины","Ходов: 3","Пар: 1 из 6","Не пара — карты закроются. Запомни, где что!","Рекорд: ещё нет"],"requiredImages":[],"requiredActions":["На Базу · Esc"]},
-    {"code":"Э7.189","sheet":"Э7","id":"path-states.day-l1","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"path-states.day-l1\"]"},
-    {"code":"Э2К.38","sheet":"Э2К","id":"club-extra.club-coach","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"club-extra.club-coach\"]"},
-    {"code":"Э5.38","sheet":"Э5","id":"cup-awards.r-form-semi","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"cup-awards.r-form-semi\"]"},
-    {"code":"Э3.39","sheet":"Э3","id":"school-task.tour-b2","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"school-task.tour-b2\"] main.tour","requiredTexts":["Школа · тур 10 · поля в выражении","ЗАДАНИЕ 2","Впиши числа в окошки выражения.","Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?","Тур 10 · задания","Длина — это ширина и ещё 2 клетки.","Верных: 1 из 5"],"requiredImages":["young-face.webp","medal-b.webp","medal-s.webp","medal-g.webp"],"requiredActions":["Выйти из тура Esc","Ответить Enter"]},
-    {"code":"Э2К.02","sheet":"Э2К","id":"shop.17","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"shop.17\"]"},
-    {"code":"Э5.31","sheet":"Э5","id":"cup-match.series-1","width":1024,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"cup-match.series-1\"]"},
-    {"code":"Э2К.09","sheet":"Э2К","id":"pack.full","width":1024,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"pack.full\"] main.pack .pwrap","requiredTexts":["Форма собрана!","«Изумруд» — 3 из 3","Имя и номер переедут на новую форму. Надеть можно и потом — в Раздевалке."],"requiredImages":["pack-open.webp"],"requiredActions":["Надеть Enter","Позже Esc"],"forbidden":["В альбом"]},
-    {"code":"Э2.22","sheet":"Э2","id":"map.open","width":1920,"type":"contract","runner":"smoke","existing":[],"area":"[data-frame=\"map.open\"]"},
-    {"code":"Э2К.25","sheet":"Э2К","id":"kitview.players-ranks","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"kitview.players-ranks\"] main.locker","requiredTexts":["Карточки игроков · «Прогресс»","23/96","9 240 болельщиков","ЮНИОР","ЗАПАС","ОСНОВА","СБОРНАЯ","ЗВЕЗДА","Левый мизинец","сейчас 94,7 %","Левый средний","сейчас 96,3 %","Правый мизинец","сейчас 93,3 %"],"requiredImages":["locker-in.webp","coin.webp","player-01.webp","player-02.webp","player-03.webp","player-04.webp","player-05.webp","player-06.webp","player-07.webp","player-08.webp"],"requiredActions":["182","Назад · Esc"]},
-    {"code":"Э2К.01","sheet":"Э2К","id":"shop.17","width":1920,"type":"scoped","runner":"smoke","existing":[],"area":"[data-frame=\"shop.17\"] main.shop","requiredTexts":["Лавка двора · «Прогресс»","23/96","11 780 болельщиков","МЕЧТА","растяжка клуба","цена 250","с урока 24","Мечта видна в шапке Дома.","наклейка на ворота","куплено · на Доме","центральный круг","сиденья в цвет клуба","бутсы «дворовые»","флажки на сетке","граффити","барабан","с урока 18","анимация гола на табло","гирлянда","бутсы «коробка»"],"requiredImages":["base-4.webp","locker-bare.webp","seats-mid.webp","museum-closed.webp","gate-sticker.webp","center-circle.webp","seats-club.webp","boots-yard.webp","net-flags.webp","graffiti.webp","drum.webp","goal-anim.webp","banner.webp","banner.webp","garland.webp","boots-box.webp"],"requiredActions":["Дом · Esc"]}
+    {
+      "code": "Э1.10",
+      "sheet": "Э1",
+      "id": "match.extra",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.extra\"] main.match",
+      "requiredTexts": [
+        "Доп. время",
+        "Одна атака",
+        "2 : 2",
+        "Строка 2 из 4",
+        "Идёшь на гол!",
+        "Бей пальцем: правый указательный",
+        "а в о л л о в а о в а л л а о в а в о л"
+      ],
+      "requiredImages": [
+        "hands-l.webp",
+        "hands-r.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp"
+      ],
+      "requiredActions": [
+        "Как держать руки?",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э6.08",
+      "sheet": "Э6",
+      "id": "paper.all",
+      "width": 1920,
+      "type": "whole-image",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"paper.all\"]",
+      "note": "Доска сборки макета по 068-Р28; runner проверяет только открытие, не состав экрана игры."
+    },
+    {
+      "code": "Э1.09",
+      "sheet": "Э1",
+      "id": "match.decisive",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.decisive\"] main.match",
+      "requiredTexts": [
+        "2-й тайм",
+        "Атака 3 из 3",
+        "2 : 2",
+        "Строка 2 из 4",
+        "Идёшь на гол!",
+        "Бей пальцем: правый указательный",
+        "а в о л л о в а о в а л л а о в а в о л"
+      ],
+      "requiredImages": [
+        "hands-l.webp",
+        "hands-r.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp"
+      ],
+      "requiredActions": [
+        "Как держать руки?",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э1.07",
+      "sheet": "Э1",
+      "id": "match.saved",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.saved\"] main.match",
+      "requiredTexts": [
+        "Вратарь отбил!",
+        "1-й тайм",
+        "Атака 3 из 3",
+        "1 : 0",
+        "Строка 1 из 4",
+        "Идёшь на гол!",
+        "Бей пальцем: правый средний",
+        "л а о в а л о л а в л о в а о л л а о в"
+      ],
+      "requiredImages": [
+        "hands-l.webp",
+        "hands-r.webp",
+        "saved-glove.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp"
+      ],
+      "requiredActions": [
+        "Как держать руки?",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э1.06",
+      "sheet": "Э1",
+      "id": "match.goal",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "external-scoped",
+      "existing": [
+        "scoped10"
+      ],
+      "area": "[data-frame=\"match.goal\"]"
+    },
+    {
+      "code": "Э1.08",
+      "sheet": "Э1",
+      "id": "match.conceded",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.conceded\"] main.match",
+      "requiredTexts": [
+        "Пропустили…",
+        "2-й тайм",
+        "Атака 3 из 3",
+        "2 : 2",
+        "Строка 1 из 4",
+        "Идёшь на гол!",
+        "Бей пальцем: правый средний",
+        "л а о в а л о л а в л о в а о л л а о в"
+      ],
+      "requiredImages": [
+        "hands-l.webp",
+        "hands-r.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp"
+      ],
+      "requiredActions": [
+        "Как держать руки?",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э6.68",
+      "sheet": "Э6",
+      "id": "comics.intro-coach",
+      "width": 1920,
+      "type": "whole-image",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"comics.intro-coach\"]",
+      "note": "Доска сборки макета по 068-Р28; runner проверяет только открытие, не состав экрана игры."
+    },
+    {
+      "code": "Э6.09",
+      "sheet": "Э6",
+      "id": "paper.photo",
+      "width": 1920,
+      "type": "whole-image",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"paper.photo\"]",
+      "note": "Доска сборки макета по 068-Р28; runner проверяет только открытие, не состав экрана игры."
+    },
+    {
+      "code": "Э2.42",
+      "sheet": "Э2",
+      "id": "map.bus",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"map.bus\"] main.mapscreen:not(.wait)",
+      "requiredTexts": [
+        "Наш двор",
+        "стадион · 4 из 10",
+        "на Садовой",
+        "на Полевой",
+        "Ты здесь",
+        "Район строится",
+        "Двор · наш район · Тверь",
+        "23/96",
+        "11 780 болельщиков",
+        "Урок 17 · в гостях",
+        "двор на Полевой",
+        "Кубок — после урока 18"
+      ],
+      "requiredImages": [
+        "base.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-3.webp",
+        "cloud-4.webp",
+        "cloud-5.webp",
+        "cloud-6.webp",
+        "coin.webp",
+        "young-face.webp"
+      ],
+      "requiredActions": [
+        "Наш двор стадион · 4 из 10",
+        "на Садовой ★ 6/6",
+        "на Водопроводной ★ 5/9",
+        "на Строителей ★ 4/12",
+        "на Парковой ★ 5/15",
+        "на Полевой Ты здесь",
+        "89",
+        "Лист лиги",
+        "",
+        "На матч Enter",
+        "★ 23/96",
+        "11 780 болельщиков"
+      ],
+      "forbidden": [
+        "Загружаем карту…"
+      ]
+    },
+    {
+      "code": "Э1.14",
+      "sheet": "Э1",
+      "id": "match.help",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.help\"] .kb-modal",
+      "requiredTexts": [
+        "Как держать руки",
+        "Шаг 2 из 5 · матч на паузе",
+        "Найди метки",
+        "Нащупай выпуклые полоски на «а» и «о», не глядя: указательные пальцы всегда начинают с них.",
+        "Стрелки — листать, Esc — закрыть"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Закрыть Esc",
+        "Шаг 1: Сядь как перед матчем",
+        "Шаг 2: Найди метки",
+        "Шаг 3: Пальцы — на своих местах",
+        "Шаг 4: Цвет клавиши — это палец",
+        "Шаг 5: Ударил — и домой",
+        "Назад",
+        "Дальше →"
+      ]
+    },
+    {
+      "code": "Э1.12",
+      "sheet": "Э1",
+      "id": "match.pause",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.pause\"] .kb-modal",
+      "requiredTexts": [
+        "Пауза",
+        "Матч стоит. Время не идёт.",
+        "Матч не засчитается.",
+        "Звук включён — нажми, чтобы выключить"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Продолжить Enter",
+        "Выйти",
+        "Как держать руки?"
+      ]
+    },
+    {
+      "code": "Э1.28",
+      "sheet": "Э1",
+      "id": "match.pause-2",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.pause-2\"] .kb-modal",
+      "requiredTexts": [
+        "Пауза",
+        "Матч стоит. Время не идёт.",
+        "Матч не засчитается.",
+        "Звук включён — нажми, чтобы выключить"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Продолжить Enter",
+        "Выйти",
+        "Как держать руки?"
+      ]
+    },
+    {
+      "code": "Э1.13",
+      "sheet": "Э1",
+      "id": "match.quit",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.quit\"] .kb-modal",
+      "requiredTexts": [
+        "Открыть «Карту»?",
+        "Матч стоит. Чтобы уйти, нужно выйти из матча — он не засчитается."
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Продолжить матч Enter",
+        "Выйти на карту"
+      ]
+    },
+    {
+      "code": "Э2К.23",
+      "sheet": "Э2К",
+      "id": "kitview.kit-view",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"kitview.kit-view\"]"
+    },
+    {
+      "code": "Э2К.22",
+      "sheet": "Э2К",
+      "id": "kitview.kit-view",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"kitview.kit-view\"] .kb-modal",
+      "requiredTexts": [
+        "«Сороки»",
+        "первая половина альбома",
+        "6 из 6 · ← →"
+      ],
+      "requiredImages": [
+        "boots-yard.webp"
+      ],
+      "requiredActions": [
+        "←",
+        "→",
+        "Надеть Enter",
+        "Назад Esc"
+      ]
+    },
+    {
+      "code": "Э6.96",
+      "sheet": "Э6",
+      "id": "parent.bin-back",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.bin-back\"]"
+    },
+    {
+      "code": "Э2К.24",
+      "sheet": "Э2К",
+      "id": "kitview.kit-view-foil",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"kitview.kit-view-foil\"]"
+    },
+    {
+      "code": "Э6.83",
+      "sheet": "Э6",
+      "id": "parent.remind-none",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.remind-none\"]"
+    },
+    {
+      "code": "Э6.85",
+      "sheet": "Э6",
+      "id": "parent.remind-old",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.remind-old\"] main.pa",
+      "requiredTexts": [
+        "Для родителей",
+        "Сохраните клуб в файл — браузер может стереть сохранения. Последний раз: 12 дней назад.",
+        "Прогресс: Саша · клуб «Прогресс»",
+        "Урок 17 из 32: Слова длиннее",
+        "Время игры: Саша"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Сохранить файл",
+        "Игрок и его клуб",
+        "Общие: все клубы и браузер",
+        "+ Добавить игрока"
+      ],
+      "forbidden": [
+        "Последний раз: 19 дней назад."
+      ]
+    },
+    {
+      "code": "Э2К.17",
+      "sheet": "Э2К",
+      "id": "locker.prize-ystars",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"locker.prize-ystars\"] main.locker",
+      "requiredTexts": [
+        "Раздевалка · «Прогресс»",
+        "На тебе",
+        "Жёлтые звёзды",
+        "Имя и номер ›",
+        "Альбом Двора",
+        "46/96",
+        "33 200 болельщиков",
+        "формы 8–13 — с фольгой",
+        "Части форм — в паках за первый проход урока и первую победу в раунде Кубка. Паки не продаются.",
+        "37 из 39 частей · собрано форм: 12 из 13",
+        "Форма клуба",
+        "твоя, из «Клуба»",
+        "Комета",
+        "1 из 3",
+        "фольга",
+        "Призовые",
+        "не из паков — за победы и звёзды",
+        "Бирюзовый шеврон",
+        "За выход из группы",
+        "Звёздная I",
+        "За 30 ★",
+        "Белая с красными полосами",
+        "За победу в 1/2",
+        "Звёздная II",
+        "За 80 ★",
+        "Белая в жёлтых звёздах",
+        "За Кубок двора",
+        "Чемпионская",
+        "За Кубок двора · одна на всех",
+        "ещё нет",
+        "есть ✓",
+        "ещё нет",
+        "БУТСЫ",
+        "кеды",
+        "«дворовые»",
+        "надеты"
+      ],
+      "requiredImages": [
+        "locker-in.webp",
+        "hanger.webp",
+        "plate.webp",
+        "boots-basic.webp",
+        "boots-yard.webp",
+        "boots-box.webp",
+        "boots-box.webp",
+        "boots-yard.webp"
+      ],
+      "requiredActions": [
+        "500",
+        "Назад · Esc",
+        "Имя и номер ›",
+        "Игроки",
+        "Надеть бутсы: кеды",
+        "Надеть бутсы: «дворовые»",
+        "Надеть бутсы: «коробка»",
+        "Рассмотреть: Жёлтые звёзды",
+        "Рассмотреть ›",
+        "«за Кубок» — награда за Кубок двора",
+        "★ 46/96",
+        "33 200 болельщиков"
+      ]
+    },
+    {
+      "code": "Э6.49",
+      "sheet": "Э6",
+      "id": "parent.main-1024-b",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.main-1024-b\"]"
+    },
+    {
+      "code": "Э6.54",
+      "sheet": "Э6",
+      "id": "parent.load",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.load\"] main.pa .pa-prev",
+      "requiredTexts": [
+        "Что изменится",
+        "Файл от 08.11.2026",
+        "Игрок Сейчас В файле",
+        "Саша",
+        "Миша",
+        "Урок 17 · Монеты 89",
+        "Урок 14 · Монеты 204",
+        "Урок 6 · Монеты 72",
+        "В файле его нет — останется как есть.",
+        "Оставить на компьютере",
+        "Взять из файла"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Загрузить",
+        "Отмена"
+      ],
+      "forbidden": [
+        "Файл не подошёл",
+        "Загружено."
+      ]
+    },
+    {
+      "code": "Э3.21",
+      "sheet": "Э3",
+      "id": "school-path.result",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-path.result\"] .kb-modal",
+      "requiredTexts": [
+        "Тур 9 сдан",
+        "поля в выражении",
+        "Серебро — 4 из 5 с первой попытки",
+        "бронза — 3 верных · серебро — 4 · золото — 5",
+        "+4 к «Знатоку»",
+        "+ доля эмблемы: поля в выражении",
+        "эмблема 5/10",
+        "Задание 3 — не с первой попытки",
+        "Реванш: решить ещё раз · медаль та же"
+      ],
+      "requiredImages": [
+        "medal-s.webp",
+        "crest.webp",
+        "crest.webp"
+      ],
+      "requiredActions": [
+        "Реванш",
+        "Дальше Enter",
+        "Пересдать тур весь тур заново · медаль может вырасти"
+      ],
+      "forbidden": [
+        "монет"
+      ]
+    },
+    {
+      "code": "Э6.86",
+      "sheet": "Э6",
+      "id": "parent.remind-old",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.remind-old\"]"
+    },
+    {
+      "code": "Э6.84",
+      "sheet": "Э6",
+      "id": "parent.remind-none",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.remind-none\"]"
+    },
+    {
+      "code": "Э5.43",
+      "sheet": "Э5",
+      "id": "cup-awards.r-replay-end",
+      "width": 1920,
+      "type": "late-spec",
+      "runner": "external-scoped",
+      "existing": [
+        "scoped10",
+        "qa6"
+      ],
+      "area": "[data-frame=\"cup-awards.r-replay-end\"]",
+      "assignedTo": "068-Т13",
+      "decision": "068-Р110",
+      "note": "Существующий scoped и QA сохранены; поздний состав повторного финала реализует 068-Т13, эта оснастка его не дублирует."
+    },
+    {
+      "code": "Э4.38",
+      "sheet": "Э4",
+      "id": "game-keeper.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-keeper.play\"] main.keeper",
+      "requiredTexts": [
+        "Тренировочная база · Вратарь «фыва олдж»",
+        "Выйдешь — игра не засчитается",
+        "ф ы в а о л д ж",
+        "САША 7",
+        "бьёт двор на Фонтанной",
+        "левая рука",
+        "правая рука",
+        "Удар 8 из 20",
+        "Сейвов: 3",
+        "Мяч летит в сектор д — жми!",
+        "Пропустил — не страшно, штрафа нет."
+      ],
+      "requiredImages": [
+        "keeper-dive.webp",
+        "keeper-dive-kit.webp",
+        "rival-kick.webp",
+        "rival-kick-kit.webp",
+        "sasha-knee-2.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc"
+      ]
+    },
+    {
+      "code": "Э6.90",
+      "sheet": "Э6",
+      "id": "parent.bin-ask",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.bin-ask\"]"
+    },
+    {
+      "code": "Э6.89",
+      "sheet": "Э6",
+      "id": "parent.bin-ask",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.bin-ask\"] main.pa",
+      "requiredTexts": [
+        "Для родителей",
+        "Опасная зона",
+        "Начать заново: Миша",
+        "Удалить игрока Миша?"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Начать заново: Миша",
+        "Удалить",
+        "Скачать файл: Миша",
+        "Отмена",
+        "Игрок и его клуб",
+        "Общие: все клубы и браузер",
+        "+ Добавить игрока",
+        "Удалить игрока в корзину"
+      ],
+      "forbidden": [
+        "Очистить корзину",
+        "Миша вернулся из корзины"
+      ]
+    },
+    {
+      "code": "Э6.94",
+      "sheet": "Э6",
+      "id": "parent.bin-clear",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.bin-clear\"]"
+    },
+    {
+      "code": "Э4.39",
+      "sheet": "Э4",
+      "id": "game-keeper.play",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-keeper.play\"] main.keeper",
+      "requiredTexts": [
+        "Тренировочная база · Вратарь «фыва олдж»",
+        "Выйдешь — игра не засчитается",
+        "ф ы в а о л д ж",
+        "САША 7",
+        "бьёт двор на Фонтанной",
+        "левая рука",
+        "правая рука",
+        "Удар 8 из 20",
+        "Сейвов: 3",
+        "Мяч летит в сектор д — жми!",
+        "Пропустил — не страшно, штрафа нет."
+      ],
+      "requiredImages": [
+        "keeper-dive.webp",
+        "keeper-dive-kit.webp",
+        "rival-kick.webp",
+        "rival-kick-kit.webp",
+        "sasha-knee-2.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc"
+      ]
+    },
+    {
+      "code": "Э4.48",
+      "sheet": "Э4",
+      "id": "break.rights",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"break.rights\"]"
+    },
+    {
+      "code": "Э4.02",
+      "sheet": "Э4",
+      "id": "base.s6",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"base.s6\"]"
+    },
+    {
+      "code": "Э1.31",
+      "sheet": "Э1",
+      "id": "match.penalty-2",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.penalty-2\"] main.match",
+      "requiredTexts": [
+        "2-й тайм",
+        "Пенальти",
+        "3 : 1",
+        "Все мячи целы — пенальти!",
+        "Реши — и гол в счёт матча",
+        "ЗАДАЧА ПЕНАЛЬТИ",
+        "Выбери один вариант.",
+        "На каком рисунке закрашена ровно половина клеток?",
+        "Вариант — клик или Tab и Пробел · Enter — ответить · Esc — пауза"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "А",
+        "Б",
+        "В",
+        "Г",
+        "Ответить",
+        "Не бить — без штрафа",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э2К.12",
+      "sheet": "Э2К",
+      "id": "locker.17",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"locker.17\"] main.locker",
+      "requiredTexts": [
+        "Раздевалка · «Прогресс»",
+        "На тебе",
+        "Имя и номер ›",
+        "Альбом Двора",
+        "23/96",
+        "11 780 болельщиков",
+        "формы 8–13 — с фольгой",
+        "Части форм — в паках за первый проход урока и первую победу в раунде Кубка. Паки не продаются.",
+        "17 из 39 частей · собрано форм: 5 из 13",
+        "Форма клуба",
+        "???",
+        "0 из 3",
+        "Призовые",
+        "не из паков — за победы и звёзды",
+        "Бирюзовый шеврон",
+        "За выход из группы",
+        "Звёздная I",
+        "За 30 ★",
+        "Белая с красными полосами",
+        "За победу в 1/2",
+        "Звёздная II",
+        "За 80 ★",
+        "Белая в жёлтых звёздах",
+        "За Кубок двора",
+        "Чемпионская",
+        "За Кубок двора · одна на всех",
+        "ещё нет",
+        "БУТСЫ",
+        "кеды",
+        "надеты"
+      ],
+      "requiredImages": [
+        "locker-in.webp",
+        "hanger.webp",
+        "plate.webp",
+        "boots-basic.webp",
+        "boots-yard.webp",
+        "boots-yard.webp",
+        "boots-yard.webp"
+      ],
+      "requiredActions": [
+        "89",
+        "Назад · Esc",
+        "Имя и номер ›",
+        "Игроки",
+        "Надеть бутсы: кеды",
+        "Надеть бутсы: «дворовые»",
+        "Рассмотреть: Форма клуба",
+        "Рассмотреть ›",
+        "Перейти в Лавку: «коробка»",
+        "«за Кубок» — награда за Кубок двора",
+        "★ 23/96",
+        "11 780 болельщиков"
+      ]
+    },
+    {
+      "code": "Э6.50",
+      "sheet": "Э6",
+      "id": "parent.attack",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.attack\"] main.pa",
+      "requiredTexts": [
+        "Для родителей",
+        "Поставить урок",
+        "Правило атаки: Саша",
+        "Классика",
+        "Мягкий",
+        "Безошибочный",
+        "Свой"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Поставить урок",
+        "Переименовать",
+        "Игрок и его клуб",
+        "Общие: все клубы и браузер",
+        "+ Добавить игрока"
+      ],
+      "forbidden": [
+        "Удалить игрока Миша?",
+        "Корзина:"
+      ]
+    },
+    {
+      "code": "Э6.93",
+      "sheet": "Э6",
+      "id": "parent.bin-clear",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.bin-clear\"] main.pa",
+      "requiredTexts": [
+        "Для родителей",
+        "Удалить из корзины: Миша"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Отмена",
+        "Игрок и его клуб",
+        "Общие: все клубы и браузер Корзина: 1",
+        "Сохранить все клубы",
+        "Загрузить файл",
+        "Добавить игрока",
+        "Защитить сохранение",
+        "Вернуть",
+        "Очистить всю корзину",
+        "Удалить",
+        "Удалить"
+      ],
+      "forbidden": [
+        "Удалить игрока Миша?",
+        "Миша вернулся из корзины"
+      ]
+    },
+    {
+      "code": "Э4.20",
+      "sheet": "Э4",
+      "id": "break.rights",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"break.rights\"]"
+    },
+    {
+      "code": "Э6.92",
+      "sheet": "Э6",
+      "id": "parent.bin-after",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.bin-after\"]"
+    },
+    {
+      "code": "Э2К.16",
+      "sheet": "Э2К",
+      "id": "locker.prize-ystars",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"locker.prize-ystars\"] main.locker",
+      "requiredTexts": [
+        "Раздевалка · «Прогресс»",
+        "На тебе",
+        "Жёлтые звёзды",
+        "Имя и номер ›",
+        "Альбом Двора",
+        "46/96",
+        "33 200 болельщиков",
+        "формы 8–13 — с фольгой",
+        "Части форм — в паках за первый проход урока и первую победу в раунде Кубка. Паки не продаются.",
+        "37 из 39 частей · собрано форм: 12 из 13",
+        "Форма клуба",
+        "твоя, из «Клуба»",
+        "Комета",
+        "1 из 3",
+        "фольга",
+        "Призовые",
+        "не из паков — за победы и звёзды",
+        "Бирюзовый шеврон",
+        "За выход из группы",
+        "Звёздная I",
+        "За 30 ★",
+        "Белая с красными полосами",
+        "За победу в 1/2",
+        "Звёздная II",
+        "За 80 ★",
+        "Белая в жёлтых звёздах",
+        "За Кубок двора",
+        "Чемпионская",
+        "За Кубок двора · одна на всех",
+        "ещё нет",
+        "есть ✓",
+        "ещё нет",
+        "БУТСЫ",
+        "кеды",
+        "«дворовые»",
+        "надеты"
+      ],
+      "requiredImages": [
+        "locker-in.webp",
+        "hanger.webp",
+        "plate.webp",
+        "boots-basic.webp",
+        "boots-yard.webp",
+        "boots-box.webp",
+        "boots-box.webp",
+        "boots-yard.webp"
+      ],
+      "requiredActions": [
+        "500",
+        "Назад · Esc",
+        "Имя и номер ›",
+        "Игроки",
+        "Надеть бутсы: кеды",
+        "Надеть бутсы: «дворовые»",
+        "Надеть бутсы: «коробка»",
+        "Рассмотреть: Жёлтые звёзды",
+        "Рассмотреть ›",
+        "«за Кубок» — награда за Кубок двора",
+        "★ 46/96",
+        "33 200 болельщиков"
+      ]
+    },
+    {
+      "code": "Э6.87",
+      "sheet": "Э6",
+      "id": "parent.remind-fresh",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.remind-fresh\"]"
+    },
+    {
+      "code": "Э1.18",
+      "sheet": "Э1",
+      "id": "match.penalty",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.penalty\"] main.match",
+      "requiredTexts": [
+        "2-й тайм",
+        "Пенальти",
+        "3 : 1",
+        "Все мячи целы — пенальти!",
+        "Реши — и гол в счёт матча",
+        "ЗАДАЧА ПЕНАЛЬТИ",
+        "Выбери один вариант.",
+        "На каком рисунке закрашена ровно половина клеток?",
+        "Вариант — клик или Tab и Пробел · Enter — ответить · Esc — пауза"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "А",
+        "Б",
+        "В",
+        "Г",
+        "Ответить",
+        "Не бить — без штрафа",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э6.47",
+      "sheet": "Э6",
+      "id": "parent.main",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.main\"] main.pa",
+      "requiredTexts": [
+        "Для родителей",
+        "Статистика",
+        "Опасная зона",
+        "Прогресс: Саша · клуб «Прогресс»",
+        "Урок 17 из 32: Слова длиннее",
+        "Время игры: Саша",
+        "Уровень и профиль",
+        "Файл и копии игрока"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Игрок и его клуб",
+        "Общие: все клубы и браузер",
+        "+ Добавить игрока"
+      ],
+      "forbidden": [
+        "Сохраните клуб в файл",
+        "Удалить игрока Миша?",
+        "Корзина:",
+        "Очистить корзину"
+      ]
+    },
+    {
+      "code": "Э4.01",
+      "sheet": "Э4",
+      "id": "base.s6",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"base.s6\"]"
+    },
+    {
+      "code": "Э6.02",
+      "sheet": "Э6",
+      "id": "paper.1",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"paper.1\"] .nw",
+      "requiredTexts": [
+        "ГАЗЕТА КЛУБА",
+        "Спортивный клуб Буревестник имени Ивана",
+        "НАБЕРЕЖНЫЕ ЧЕЛНЫ-НА-КАМЕ · ДЕНЬ 3",
+        "№ 1",
+        "Во дворе — новый клуб!",
+        "Первые слова набраны",
+        "Урок 5 позади: клуб печатает целыми словами. На счету уже 9 матчей и 20 голов.",
+        "Тренер Макс: восемь пальцев — восемь игроков",
+        "Фото: двор в первые дни: двое ребят и ворота из рюкзаков",
+        "ЗНАТОК ДВОРА",
+        "Решено задач — 9. Туров с медалью — 1 из 15.",
+        "Пока в составе не все, но тренер обещает: к концу Двора на поле выйдут все восемь.",
+        "Дальше: урок 6 · «ы» и «д» — безымянные"
+      ],
+      "requiredImages": [
+        "ink-8.webp",
+        "ph-day1-l-562.webp",
+        "ink-3.webp",
+        "ink-2.webp",
+        "ink-4.webp"
+      ],
+      "requiredActions": [
+        "Дом · Esc"
+      ],
+      "forbidden": [
+        "Газета клуба «Спортивный клуб Буревестник имени Ивана»",
+        "Тренер Тренер"
+      ]
+    },
+    {
+      "code": "Э6.95",
+      "sheet": "Э6",
+      "id": "parent.bin-back",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.bin-back\"] main.pa",
+      "requiredTexts": [
+        "Для родителей",
+        "Миша вернулся из корзины: он снова во вкладках, клуб и уроки на месте."
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Игрок и его клуб",
+        "Общие: все клубы и браузер",
+        "Сохранить все клубы",
+        "Загрузить файл",
+        "Добавить игрока",
+        "Защитить сохранение"
+      ],
+      "forbidden": [
+        "Корзина:",
+        "Очистить корзину"
+      ]
+    },
+    {
+      "code": "Э2К.15",
+      "sheet": "Э2К",
+      "id": "locker.end",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"locker.end\"]"
+    },
+    {
+      "code": "Э6.91",
+      "sheet": "Э6",
+      "id": "parent.bin-after",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.bin-after\"] main.pa",
+      "requiredTexts": [
+        "Для родителей",
+        "Корзина"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Игрок и его клуб",
+        "Общие: все клубы и браузер Корзина: 1",
+        "Сохранить все клубы",
+        "Загрузить файл",
+        "Добавить игрока",
+        "Защитить сохранение",
+        "Вернуть",
+        "Удалить",
+        "Очистить всю корзину"
+      ],
+      "forbidden": [
+        "Удалить игрока Миша?",
+        "Очистить корзину: Миша"
+      ]
+    },
+    {
+      "code": "Э7.193",
+      "sheet": "Э7",
+      "id": "path-enter.t01-025",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-enter.t01-025\"]",
+      "requiredTexts": [
+        "Путь клуба · «Прогресс» · Тверь",
+        "Дом Карта Кубок Путь клуба Клуб",
+        "колёсико или — масштаб · Esc — Дом",
+        "23/96",
+        "11 780 болельщиков",
+        "Урок 17 · Слова длиннее",
+        "в гостях · едем: двор на Полевой",
+        "рекорд 24 знака в минуту"
+      ],
+      "requiredImages": [
+        "logo.webp",
+        "base.webp",
+        "base-4.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-3.webp",
+        "cloud-4.webp",
+        "cloud-5.webp",
+        "cloud-6.webp",
+        "crest.webp",
+        "crest.webp",
+        "worldcup.webp"
+      ],
+      "requiredActions": [
+        "Меню игрока: Саша",
+        "Звук включён — настройки",
+        "89",
+        "Лист лиги",
+        "На матч Enter",
+        "Двор",
+        "Район",
+        "Город",
+        "Страна",
+        "Европа",
+        "Мир",
+        "★ 23/96",
+        "11 780 болельщиков"
+      ]
+    },
+    {
+      "code": "Э8.27",
+      "sheet": "Э8",
+      "id": "learn-pairs.end",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-pairs.end\"] [role=\"dialog\"]",
+      "requiredTexts": [
+        "Пары",
+        "к «Школе»: соединялка",
+        "Золото уже взято: на Базе можно играть сколько хочешь — только на рекорд.",
+        "«Пары»: золото",
+        "Без промахов за 0:44 — быстрее прошлого рекорда (0:48).",
+        "Золото уже взято: монет нет, играем на рекорд.",
+        "Рекорд",
+        "0:44",
+        "0 монет · только рекорд времени",
+        "ИТОГ",
+        "промахов",
+        "время",
+        "МЕДАЛИ",
+        "бронза",
+        "доделай",
+        "серебро",
+        "≤ 1 промаха",
+        "золото",
+        "без промахов за 0:50"
+      ],
+      "requiredImages": [
+        "icon-pairs.webp",
+        "referee-thumbs-up.webp"
+      ],
+      "requiredActions": [
+        "Ещё раз Enter",
+        "На Базу Esc"
+      ],
+      "forbidden": [
+        "Второй тайм",
+        "Ещё игра",
+        "+0 монет"
+      ]
+    },
+    {
+      "code": "Э8.26",
+      "sheet": "Э8",
+      "id": "learn-pairs.play",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-pairs.play\"] [role=\"dialog\"]",
+      "requiredTexts": [
+        "Пары",
+        "к «Школе»: соединялка",
+        "Палец ↔ клавиша: у каждого пальца своя клавиша.",
+        "ТРЕНЕР",
+        "«Соедини каждого игрока-палец с его клавишей»",
+        "левый мизинец",
+        "левый указательный",
+        "правый указательный",
+        "правый мизинец",
+        "а",
+        "ж",
+        "о",
+        "ф",
+        "Неверная линия: правый указательный — на о, не на ж",
+        "1 из 2",
+        "раундов",
+        "промах",
+        "0:18",
+        "время",
+        "бронза",
+        "доделай",
+        "серебро",
+        "≤ 1 промаха",
+        "золото",
+        "без промахов за 0:50",
+        "КЛАВИШИ",
+        "мышь",
+        "соединить линией",
+        "Tab",
+        "к игроку слева",
+        "1–4",
+        "клавиша справа",
+        "Esc — назад, игра не засчитается"
+      ],
+      "requiredImages": [
+        "icon-pairs.webp",
+        "arena-pairs-board.webp",
+        "young-face.webp",
+        "hands-l.webp",
+        "hands-r.webp"
+      ],
+      "requiredActions": [
+        "Закрыть Esc",
+        "Строка слева: левый мизинец, соединена",
+        "Строка слева: левый указательный, соединена",
+        "Строка слева: правый указательный, соединена",
+        "Строка слева: правый мизинец",
+        "Строка справа 1: а",
+        "Строка справа 2: ж",
+        "Строка справа 3: о",
+        "Строка справа 4: ф",
+        "Enter — дальше"
+      ],
+      "forbidden": [
+        "Ответить"
+      ]
+    },
+    {
+      "code": "Э7.194",
+      "sheet": "Э7",
+      "id": "path-enter.t01-05",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-enter.t01-05\"]",
+      "requiredTexts": [
+        "Путь клуба · «Прогресс» · Тверь",
+        "Дом Карта Кубок Путь клуба Клуб",
+        "колёсико или — масштаб · Esc — Дом",
+        "23/96",
+        "11 780 болельщиков",
+        "Урок 17 · Слова длиннее",
+        "в гостях · едем: двор на Полевой",
+        "рекорд 24 знака в минуту"
+      ],
+      "requiredImages": [
+        "logo.webp",
+        "base.webp",
+        "base-4.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-3.webp",
+        "cloud-4.webp",
+        "cloud-5.webp",
+        "cloud-6.webp",
+        "crest.webp",
+        "crest.webp",
+        "worldcup.webp"
+      ],
+      "requiredActions": [
+        "Меню игрока: Саша",
+        "Звук включён — настройки",
+        "89",
+        "Лист лиги",
+        "На матч Enter",
+        "Двор",
+        "Район",
+        "Город",
+        "Страна",
+        "Европа",
+        "Мир",
+        "★ 23/96",
+        "11 780 болельщиков"
+      ]
+    },
+    {
+      "code": "Э1.19",
+      "sheet": "Э1",
+      "id": "match.penalty-goal",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.penalty-goal\"] main.match",
+      "requiredTexts": [
+        "2-й тайм",
+        "Пенальти",
+        "4 : 1",
+        "Гол!",
+        "ЗАДАЧА ПЕНАЛЬТИ",
+        "Выбери один вариант.",
+        "На каком рисунке закрашена ровно половина клеток?",
+        "Верно — гол! Счёт матча 4 : 1",
+        "+1 к «Знатоку Двора»",
+        "Дальше",
+        "Пробел"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "А",
+        "Б ✓",
+        "В",
+        "Г",
+        "Дальше Пробел",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ],
+      "forbidden": [
+        "+1 к Знатоку",
+        "Атака 2 из 4"
+      ]
+    },
+    {
+      "code": "Э2К.19",
+      "sheet": "Э2К",
+      "id": "locker.foil",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"locker.foil\"]"
+    },
+    {
+      "code": "Э1.20",
+      "sheet": "Э1",
+      "id": "match.penalty-long",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.penalty-long\"] main.match",
+      "requiredTexts": [
+        "2-й тайм",
+        "Пенальти",
+        "3 : 1",
+        "Все мячи целы — пенальти!",
+        "Реши — и гол в счёт матча",
+        "ЗАДАЧА ПЕНАЛЬТИ",
+        "Во дворе на Лесной прошёл турнир шести команд:",
+        "Какое место заняла каждая команда?",
+        "Соедини место и команду: тяни от точки слева к кольцу справа. Линию можно перетащить заново.",
+        "Tab — к строке слева",
+        "↓ Листай вниз — колесо мыши или ↓"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Строка слева: 1 место",
+        "Строка слева: 2 место",
+        "Строка слева: 3 место",
+        "Строка слева: 4 место",
+        "Строка слева: 5 место",
+        "Строка слева: 6 место",
+        "Строка справа 1: Звезда",
+        "Строка справа 2: Сокол",
+        "Строка справа 3: Прогресс",
+        "Строка справа 4: Ракета",
+        "Строка справа 5: Двор на Лесной",
+        "Строка справа 6: Молния",
+        "Ответить",
+        "Не бить — без штрафа",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ],
+      "forbidden": [
+        "Впиши ответ одним словом."
+      ]
+    },
+    {
+      "code": "Э2К.14",
+      "sheet": "Э2К",
+      "id": "locker.wear-05",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"locker.wear-05\"] main.locker",
+      "requiredTexts": [
+        "Раздевалка · «Прогресс»",
+        "На тебе",
+        "Имя и номер ›",
+        "Альбом Двора",
+        "24/96",
+        "12 600 болельщиков",
+        "формы 8–13 — с фольгой",
+        "Части форм — в паках за первый проход урока и первую победу в раунде Кубка. Паки не продаются.",
+        "18 из 39 частей · собрано форм: 6 из 13",
+        "Форма клуба",
+        "твоя, из «Клуба»",
+        "???",
+        "Клубника",
+        "3 из 3 ✓",
+        "0 из 3",
+        "Призовые",
+        "не из паков — за победы и звёзды",
+        "Бирюзовый шеврон",
+        "За выход из группы",
+        "Звёздная I",
+        "За 30 ★",
+        "Белая с красными полосами",
+        "За победу в 1/2",
+        "Звёздная II",
+        "За 80 ★",
+        "Белая в жёлтых звёздах",
+        "За Кубок двора",
+        "Чемпионская",
+        "За Кубок двора · одна на всех",
+        "ещё нет",
+        "БУТСЫ",
+        "кеды",
+        "надеты"
+      ],
+      "requiredImages": [
+        "locker-in.webp",
+        "hanger.webp",
+        "plate.webp",
+        "boots-basic.webp",
+        "boots-yard.webp",
+        "boots-yard.webp",
+        "boots-yard.webp"
+      ],
+      "requiredActions": [
+        "130",
+        "Назад · Esc",
+        "Имя и номер ›",
+        "Игроки",
+        "Крупно ›",
+        "Надеть бутсы: кеды",
+        "Надеть бутсы: «дворовые»",
+        "Рассмотреть: Клубника",
+        "Рассмотреть ›",
+        "Перейти в Лавку: «коробка»",
+        "«за Кубок» — награда за Кубок двора",
+        "★ 24/96",
+        "12 600 болельщиков"
+      ]
+    },
+    {
+      "code": "Э8.25",
+      "sheet": "Э8",
+      "id": "learn-pairs.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-pairs.play\"] [role=\"dialog\"]",
+      "requiredTexts": [
+        "Пары",
+        "к «Школе»: соединялка",
+        "Палец ↔ клавиша: у каждого пальца своя клавиша.",
+        "ТРЕНЕР",
+        "«Соедини каждого игрока-палец с его клавишей»",
+        "левый мизинец",
+        "левый указательный",
+        "правый указательный",
+        "правый мизинец",
+        "а",
+        "ж",
+        "о",
+        "ф",
+        "Неверная линия: правый указательный — на о, не на ж",
+        "1 из 2",
+        "раундов",
+        "промах",
+        "0:18",
+        "время",
+        "бронза",
+        "доделай",
+        "серебро",
+        "≤ 1 промаха",
+        "золото",
+        "без промахов за 0:50",
+        "КЛАВИШИ",
+        "мышь",
+        "соединить линией",
+        "Tab",
+        "к игроку слева",
+        "1–4",
+        "клавиша справа",
+        "Esc — назад, игра не засчитается"
+      ],
+      "requiredImages": [
+        "icon-pairs.webp",
+        "arena-pairs-board.webp",
+        "young-face.webp",
+        "hands-l.webp",
+        "hands-r.webp"
+      ],
+      "requiredActions": [
+        "Закрыть Esc",
+        "Строка слева: левый мизинец, соединена",
+        "Строка слева: левый указательный, соединена",
+        "Строка слева: правый указательный, соединена",
+        "Строка слева: правый мизинец",
+        "Строка справа 1: а",
+        "Строка справа 2: ж",
+        "Строка справа 3: о",
+        "Строка справа 4: ф",
+        "Enter — дальше"
+      ],
+      "forbidden": [
+        "Ответить"
+      ]
+    },
+    {
+      "code": "Э4.34",
+      "sheet": "Э4",
+      "id": "game-free.start",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-free.start\"] main.free",
+      "requiredTexts": [
+        "Тренировочная база · Штрафной через стенку",
+        "Перед тобой стенка из 4 игроков. Над воротами — слова-мишени: набери слово, и мяч перелетит стенку в угол.",
+        "Пять ударов — пять слов.",
+        "Слова только из твоих букв.",
+        "Рекорд — сколько голов из 5 и за какое время.",
+        "Твои клавиши:",
+        "ф ы в а о л д ж",
+        "Твой рекорд",
+        "Рекорда ещё нет",
+        "Набери слово — мяч перелетит стенку"
+      ],
+      "requiredImages": [
+        "bg-b.webp",
+        "rival-wall-cover.webp",
+        "rival-wall-cover-kit.webp",
+        "rival-wall-cross-2.webp",
+        "rival-wall-cross-2-kit.webp",
+        "rival-wall-cross.webp",
+        "rival-wall-cross-kit.webp",
+        "rival-wall-stand.webp",
+        "rival-wall-stand-kit.webp",
+        "sasha-run.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc",
+        "Играть Enter"
+      ],
+      "forbidden": [
+        "Набери 5 слов и забей как можно больше голов.",
+        "Монет за игру нет",
+        "10 секунд"
+      ]
+    },
+    {
+      "code": "Э4.05",
+      "sheet": "Э4",
+      "id": "base.spent",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"base.spent\"]"
+    },
+    {
+      "code": "Э6.48",
+      "sheet": "Э6",
+      "id": "parent.main",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.main\"]"
+    },
+    {
+      "code": "Э6.88",
+      "sheet": "Э6",
+      "id": "parent.remind-fresh",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"parent.remind-fresh\"]"
+    },
+    {
+      "code": "Э2К.42",
+      "sheet": "Э2К",
+      "id": "club-extra.locker-10",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"club-extra.locker-10\"]"
+    },
+    {
+      "code": "Э4.27",
+      "sheet": "Э4",
+      "id": "game-keepy.start",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-keepy.start\"] main.keepy",
+      "requiredTexts": [
+        "Тренировочная база · Чеканка",
+        "Чеканка",
+        "Держи мяч в воздухе. Над мячом — буква: нажми её, пока мяч в зелёной зоне, и это +1 удар.",
+        "Три промаха — игра закончилась.",
+        "Выигрыш — рекорд: сколько ударов подряд.",
+        "Твои клавиши:",
+        "в а о л",
+        "Твой рекорд",
+        "Рекорда ещё нет"
+      ],
+      "requiredImages": [
+        "sasha-stand.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc",
+        "Играть Enter"
+      ],
+      "forbidden": [
+        "3 промаха — игра закончилась."
+      ]
+    },
+    {
+      "code": "Э5.26",
+      "sheet": "Э5",
+      "id": "cup-match.group-win",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.group-win\"] main.result",
+      "requiredTexts": [
+        "Матч окончен",
+        "Группа C · 1-й матч",
+        "2 : 1",
+        "Победа 2:1 · +3 очка",
+        "«Гранит» · двор на Строителей",
+        "660 верных → 33 монеты",
+        "+660 болельщиков",
+        "+ пак — первая победа в раунде",
+        "дальше: 2-й матч группы — после урока 14",
+        "Группа C",
+        "игры",
+        "мячи",
+        "очки",
+        "Прогресс",
+        "Гранит",
+        "Маяк",
+        "Искра"
+      ],
+      "requiredImages": [
+        "keeper-sad.webp",
+        "keeper-sad-kit.webp",
+        "progress.webp",
+        "progress.webp",
+        "progress.webp",
+        "granit.webp",
+        "granit.webp",
+        "granit.webp",
+        "mayak.webp",
+        "iskra.webp",
+        "ball.webp",
+        "coin.webp",
+        "coin.webp",
+        "coin.webp"
+      ],
+      "requiredActions": [
+        "Дальше Enter",
+        "В Дом",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э2К.18",
+      "sheet": "Э2К",
+      "id": "locker.prize-star1",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"locker.prize-star1\"]"
+    },
+    {
+      "code": "Э4.19",
+      "sheet": "Э4",
+      "id": "break.allgold",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"break.allgold\"]"
+    },
+    {
+      "code": "Э4.03",
+      "sheet": "Э4",
+      "id": "base.mid",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"base.mid\"]"
+    },
+    {
+      "code": "Э4.04",
+      "sheet": "Э4",
+      "id": "base.mid",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"base.mid\"]"
+    },
+    {
+      "code": "Э4.17",
+      "sheet": "Э4",
+      "id": "break.after",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"break.after\"]"
+    },
+    {
+      "code": "Э3.41",
+      "sheet": "Э3",
+      "id": "school-task.tour-b2-long",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-task.tour-b2-long\"] main.tour",
+      "requiredTexts": [
+        "Школа · тур 10 · поля в выражении",
+        "ЗАДАНИЕ 2",
+        "Впиши числа в окошки выражения.",
+        "Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?",
+        "Тренер разметил поле мелом: сначала провёл границу, потом поставил в углах четыре флажка. Каждый флажок стоит ровно на пересечении линий.",
+        "Через поле будут бегать по очереди три команды, и каждая занимает свою часть клеток. Первой достаётся одна клетка в ширину по всей длине поля.",
+        "Вторая команда занимает всё остальное, кроме полосы для судей: она шире на 2 клетки, чем полоса первой. Не считай клетки по одной — составь выражение.",
+        "Тур 10 · задания",
+        "Верных: 1 из 5"
+      ],
+      "requiredImages": [
+        "medal-b.webp",
+        "medal-s.webp",
+        "medal-g.webp"
+      ],
+      "requiredActions": [
+        "Выйти из тура Esc",
+        "Ответить Enter"
+      ],
+      "forbidden": [
+        "Длина — это ширина и ещё 2 клетки."
+      ]
+    },
+    {
+      "code": "Э2К.13",
+      "sheet": "Э2К",
+      "id": "locker.wear-0",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"locker.wear-0\"] main.locker",
+      "requiredTexts": [
+        "Раздевалка · «Прогресс»",
+        "На тебе",
+        "Имя и номер ›",
+        "Альбом Двора",
+        "24/96",
+        "12 600 болельщиков",
+        "формы 8–13 — с фольгой",
+        "Части форм — в паках за первый проход урока и первую победу в раунде Кубка. Паки не продаются.",
+        "18 из 39 частей · собрано форм: 6 из 13",
+        "Форма клуба",
+        "???",
+        "Изумруд",
+        "3 из 3 ✓",
+        "0 из 3",
+        "Призовые",
+        "не из паков — за победы и звёзды",
+        "Бирюзовый шеврон",
+        "За выход из группы",
+        "Звёздная I",
+        "За 30 ★",
+        "Белая с красными полосами",
+        "За победу в 1/2",
+        "Звёздная II",
+        "За 80 ★",
+        "Белая в жёлтых звёздах",
+        "За Кубок двора",
+        "Чемпионская",
+        "За Кубок двора · одна на всех",
+        "ещё нет",
+        "БУТСЫ",
+        "кеды",
+        "надеты"
+      ],
+      "requiredImages": [
+        "locker-in.webp",
+        "hanger.webp",
+        "plate.webp",
+        "boots-basic.webp",
+        "boots-yard.webp",
+        "boots-yard.webp",
+        "boots-yard.webp"
+      ],
+      "requiredActions": [
+        "130",
+        "Назад · Esc",
+        "Имя и номер ›",
+        "Игроки",
+        "Надеть · Enter",
+        "Рассмотреть",
+        "Надеть бутсы: кеды",
+        "Надеть бутсы: «дворовые»",
+        "Рассмотреть: Форма клуба",
+        "Рассмотреть ›",
+        "Перейти в Лавку: «коробка»",
+        "«за Кубок» — награда за Кубок двора",
+        "★ 24/96",
+        "12 600 болельщиков"
+      ]
+    },
+    {
+      "code": "Э4.15",
+      "sheet": "Э4",
+      "id": "break.new",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"break.new\"]"
+    },
+    {
+      "code": "Э5.25",
+      "sheet": "Э5",
+      "id": "cup-match.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.play\"] main.match",
+      "requiredTexts": [
+        "Кубок двора · 1/8 финала · ответный матч",
+        "1-й тайм",
+        "Атака 2 из 3",
+        "1 : 0",
+        "Прогресс",
+        "Стриж",
+        "двор на Заречной",
+        "Строка 2 из 4",
+        "Идёшь на гол!",
+        "Бей пальцем: правый безымянный",
+        "ж д а л в ы л а д в о р ж а р а п а р ы в о д"
+      ],
+      "requiredImages": [
+        "hands-l.webp",
+        "hands-r.webp",
+        "keeper-ready.webp",
+        "keeper-ready-kit.webp",
+        "progress.webp",
+        "progress.webp",
+        "strizh.webp",
+        "strizh.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp"
+      ],
+      "requiredActions": [
+        "Как держать руки?",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э3.16",
+      "sheet": "Э3",
+      "id": "school-path.tour-wait",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-path.tour-wait\"] .kb-modal",
+      "requiredTexts": [
+        "Тур «Школы» ждёт",
+        "тур 10 · поля в выражении",
+        "3–5 задач, без таймера",
+        "Позже — на Доме у «Школы» метка «тур ждёт»"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Начать Enter",
+        "Позже"
+      ]
+    },
+    {
+      "code": "Э4.16",
+      "sheet": "Э4",
+      "id": "break.new",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"break.new\"]"
+    },
+    {
+      "code": "Э4.07",
+      "sheet": "Э4",
+      "id": "base.end",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"base.end\"]"
+    },
+    {
+      "code": "Э2К.40",
+      "sheet": "Э2К",
+      "id": "club-extra.museum-19-fresh",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"club-extra.museum-19-fresh\"]"
+    },
+    {
+      "code": "Э4.18",
+      "sheet": "Э4",
+      "id": "break.gold",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"break.gold\"]"
+    },
+    {
+      "code": "Э2К.21",
+      "sheet": "Э2К",
+      "id": "locker.club-red",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"locker.club-red\"]"
+    },
+    {
+      "code": "Э2К.11",
+      "sheet": "Э2К",
+      "id": "locker.17",
+      "width": 1920,
+      "type": "qa",
+      "runner": "external-qa",
+      "existing": [
+        "qa6"
+      ],
+      "area": "[data-frame=\"locker.17\"]"
+    },
+    {
+      "code": "Э2К.20",
+      "sheet": "Э2К",
+      "id": "locker.club-blue",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"locker.club-blue\"]"
+    },
+    {
+      "code": "Э1.29",
+      "sheet": "Э1",
+      "id": "match.break-2",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.break-2\"] .brk",
+      "requiredTexts": [
+        "Перерыв",
+        "Счёт 1-го тайма 2 : 1",
+        "Tab по защитникам",
+        "новое",
+        "Tab и Shift+Tab · ≈ 1 мин",
+        "ещё нет ступени",
+        "до бронзы: доделай игру",
+        "Точный пас мышью",
+        "щелчок и перетаскивание · ≈ 1 мин",
+        "серебро",
+        "до золота: без промахов и быстрее",
+        "+3",
+        "за медали",
+        "Tab — выбрать игру",
+        "Игру можно пропустить — место в очереди не потеряется",
+        "Пока команда отдыхает — сыграй. Монеты — за новые медали."
+      ],
+      "requiredImages": [
+        "icon-tab-defenders.webp",
+        "icon-pass-mouse.webp"
+      ],
+      "requiredActions": [
+        "новое Tab по защитникам Tab и Shift+Tab · ≈ 1 мин ещё нет ступени до бронзы: доделай игру до +3 за медали",
+        "Второй тайм Enter",
+        "Точный пас мышью щелчок и перетаскивание · ≈ 1 мин серебро до золота: без промахов и быстрее до +1 за медали"
+      ],
+      "forbidden": [
+        "Передохни. Когда будешь готов — второй тайм."
+      ]
+    },
+    {
+      "code": "Э4.29",
+      "sheet": "Э4",
+      "id": "game-keepy.end",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-keepy.end\"] main.keepy",
+      "requiredTexts": [
+        "САША 7",
+        "РЕКОРД · 33 УДАРА",
+        "Тренировочная база · Чеканка",
+        "3 промаха — конец!",
+        "33 удара подряд",
+        "Новый рекорд!",
+        "Раньше рекорда не было — теперь он твой. Монет за игры на интерес нет — награда рекорд."
+      ],
+      "requiredImages": [
+        "sasha-joy.webp"
+      ],
+      "requiredActions": [
+        "Ещё раз Enter",
+        "На Базу Esc"
+      ]
+    },
+    {
+      "code": "Э2К.10",
+      "sheet": "Э2К",
+      "id": "pack.foil",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"pack.foil\"] main.pack .pwrap",
+      "requiredTexts": [
+        "Пошли формы плей-офф — с фольгой!",
+        "Футболка · «Пираты»",
+        "футболка",
+        "шорты",
+        "гетры",
+        "1 из 3 — ещё шорты, гетры",
+        "Альбом: 22 из 39 частей · собрано форм: 7 из 13"
+      ],
+      "requiredImages": [
+        "pack-foil.webp"
+      ],
+      "requiredActions": [
+        "Дальше Enter"
+      ],
+      "forbidden": [
+        "В альбом"
+      ]
+    },
+    {
+      "code": "Э5.34",
+      "sheet": "Э5",
+      "id": "cup-match.series-win",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.series-win\"] main.result",
+      "requiredTexts": [
+        "Матч окончен",
+        "1/8 финала",
+        "1 : 1",
+        "Серия наша! 2 чистых из 3",
+        "«Стриж» · двор на Заречной",
+        "90 верных → 4 монеты",
+        "+90 болельщиков",
+        "+ пак — первая победа в раунде",
+        "Серия 2:1",
+        "1/4 финала — «Фрегат», двор на Фонтанной, после урока 24"
+      ],
+      "requiredImages": [
+        "keeper-sad-kit.webp",
+        "keeper-sad.webp",
+        "progress.webp",
+        "progress.webp",
+        "progress.webp",
+        "strizh.webp",
+        "strizh.webp",
+        "strizh.webp",
+        "ball.webp",
+        "logo.webp",
+        "coin.webp"
+      ],
+      "requiredActions": [
+        "Звук включён — настройки",
+        "Дальше Enter",
+        "В Дом"
+      ]
+    },
+    {
+      "code": "Э1.21",
+      "sheet": "Э1",
+      "id": "match.penalty-long-end",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"match.penalty-long-end\"] main.match",
+      "requiredTexts": [
+        "2-й тайм",
+        "Пенальти",
+        "3 : 1",
+        "Все мячи целы — пенальти!",
+        "Реши — и гол в счёт матча",
+        "ЗАДАЧА ПЕНАЛЬТИ",
+        "Какое место заняла каждая команда?",
+        "Соедини место и команду: тяни от точки слева к кольцу справа. Линию можно перетащить заново.",
+        "Tab — к строке слева"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Строка слева: 1 место, соединена",
+        "Строка слева: 2 место, соединена",
+        "Строка слева: 3 место",
+        "Строка слева: 4 место",
+        "Строка слева: 5 место",
+        "Строка слева: 6 место, соединена",
+        "Строка справа 1: Звезда",
+        "Строка справа 2: Сокол",
+        "Строка справа 3: Прогресс",
+        "Строка справа 4: Ракета",
+        "Строка справа 5: Двор на Лесной",
+        "Строка справа 6: Молния",
+        "Ответить",
+        "Не бить — без штрафа",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ],
+      "forbidden": [
+        "Впиши ответ одним словом.",
+        "↓ Листай вниз — колесо мыши или ↓"
+      ]
+    },
+    {
+      "code": "Э5.29",
+      "sheet": "Э5",
+      "id": "cup-match.extra",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.extra\"] main.match",
+      "requiredTexts": [
+        "Доп. время: одна атака",
+        "Кубок двора: гол — победа, иначе серия",
+        "Доп. время",
+        "1/8 · ответный",
+        "1 : 1",
+        "Прогресс",
+        "Стриж",
+        "двор на Заречной",
+        "Строка 1 из 1",
+        "Идёшь на гол!",
+        "Бей пальцем: правый безымянный",
+        "ж д а л в ы л а д в о р ж а р а п а р ы в о д"
+      ],
+      "requiredImages": [
+        "hands-l.webp",
+        "hands-r.webp",
+        "keeper-ready.webp",
+        "keeper-ready-kit.webp",
+        "progress.webp",
+        "progress.webp",
+        "strizh.webp",
+        "strizh.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp"
+      ],
+      "requiredActions": [
+        "Как держать руки?",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э8.14",
+      "sheet": "Э8",
+      "id": "learn-pick.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-pick.play\"] [role=\"dialog\"]",
+      "requiredTexts": [
+        "Отбор в состав",
+        "к «Школе»: галочки и картинки",
+        "Карточки форм: отметь все верные.",
+        "«Отметь все формы: зелёная с белым»",
+        "✗ Лишняя отметка: чёрная форма",
+        "3 из 3",
+        "раундов",
+        "0:34",
+        "без промахов за 0:50",
+        "Esc — назад, игра не засчитается"
+      ],
+      "requiredImages": [
+        "icon-squad-pick.webp",
+        "young-face.webp"
+      ],
+      "requiredActions": [
+        "Закрыть Esc",
+        "✓ чёрная с белым",
+        "2 розовая с белым",
+        "3 зелёная с белым",
+        "4 зелёная с белым",
+        "Enter — дальше"
+      ]
+    },
+    {
+      "code": "Э4.50",
+      "sheet": "Э4",
+      "id": "game-mini-tactic.e4-g-mini-tactic",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-mini-tactic.e4-g-mini-tactic\"] main.mini",
+      "requiredTexts": [
+        "Тренировочная база · Мини-футбол 4×4",
+        "Тактика на матч",
+        "Новые тактики даёт «Школа» — за туры 4, 8, 12 и 16.",
+        "Атака идёт через открытый край",
+        "В игре: пас через край делает удар точнее.",
+        "Задерживаем контратаку соперника",
+        "В игре: сопернику нужен лишний пас до наших ворот.",
+        "Школа · тур 12",
+        "Спокойный контроль мяча",
+        "В игре: наши дольше держат мяч без потери.",
+        "Школа · тур 16",
+        "Отобрал мяч — длинный пас к воротам",
+        "В игре: после перехвата сразу можно бить.",
+        "Тренер Макс",
+        "Фланг: пас через край — и удар нападающего точнее."
+      ],
+      "requiredImages": [
+        "field-goals.webp",
+        "field-goals.webp",
+        "field-goals.webp",
+        "field-goals.webp",
+        "ring-benches.webp",
+        "ring-benches.webp",
+        "ring-benches.webp",
+        "ring-benches.webp",
+        "ring-fence.webp",
+        "ring-fence.webp",
+        "ring-fence.webp",
+        "ring-fence.webp",
+        "young-face.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc",
+        "Фланг Атака идёт через открытый край В игре: пас через край делает удар точнее.",
+        "Прессинг Задерживаем контратаку соперника В игре: сопернику нужен лишний пас до наших ворот.",
+        "Школа · тур 12 Короткий пас Спокойный контроль мяча В игре: наши дольше держат мяч без потери.",
+        "Школа · тур 16 Контратака Отобрал мяч — длинный пас к воротам В игре: после перехвата сразу можно бить.",
+        "На матч Enter"
+      ],
+      "forbidden": []
+    },
+    {
+      "code": "Э5.33",
+      "sheet": "Э5",
+      "id": "cup-match.series-3",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.series-3\"]"
+    },
+    {
+      "code": "Э5.28",
+      "sheet": "Э5",
+      "id": "cup-match.group-loss",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "external-scoped",
+      "existing": [
+        "scoped10"
+      ],
+      "area": "[data-frame=\"cup-match.group-loss\"]"
+    },
+    {
+      "code": "Э5.27",
+      "sheet": "Э5",
+      "id": "cup-match.group-draw",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.group-draw\"] main.result",
+      "requiredTexts": [
+        "Матч окончен",
+        "Группа C · 3-й матч",
+        "1 : 1",
+        "Ничья 1:1 · +1 очко",
+        "«Искра» · двор на Полевой",
+        "840 верных → 42 монеты",
+        "+840 болельщиков",
+        "+ пак — первая победа в раунде",
+        "Группа пройдена: 2-е место!",
+        "1/8 финала — «Стриж», двор на Заречной, после урока 21",
+        "Группа C",
+        "игры",
+        "мячи",
+        "очки",
+        "Прогресс",
+        "Гранит",
+        "Маяк",
+        "Искра"
+      ],
+      "requiredImages": [
+        "keeper-ball.webp",
+        "keeper-ball-kit.webp",
+        "progress.webp",
+        "progress.webp",
+        "progress.webp",
+        "granit.webp",
+        "mayak.webp",
+        "iskra.webp",
+        "iskra.webp",
+        "iskra.webp",
+        "coin.webp",
+        "coin.webp",
+        "coin.webp"
+      ],
+      "requiredActions": [
+        "Дальше Enter",
+        "В Дом",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э5.35",
+      "sheet": "Э5",
+      "id": "cup-match.series-loss",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.series-loss\"]"
+    },
+    {
+      "code": "Э7.183",
+      "sheet": "Э7",
+      "id": "path-states.first-l1",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-states.first-l1\"]",
+      "requiredTexts": [
+        "Путь клуба · «Прогресс» · Тверь",
+        "Дом Карта Кубок Путь клуба Клуб",
+        "колёсико или — масштаб · Esc — Дом",
+        "0/96",
+        "0 болельщиков",
+        "Урок 1 · «а» и «о» — указательные",
+        "товарищеский",
+        "в гостях · едем: двор на Садовой",
+        "Ты здесь",
+        "урок 1 из 32 · ★ 0/96",
+        "строится",
+        "12 новых букв и новые игры",
+        "Кубок двора"
+      ],
+      "requiredImages": [
+        "logo.webp",
+        "base.webp",
+        "yard-empty.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-3.webp",
+        "cloud-3.webp",
+        "cloud-4.webp",
+        "cloud-4.webp",
+        "cloud-5.webp",
+        "cloud-5.webp",
+        "cloud-5.webp",
+        "cloud-6.webp",
+        "cloud-6.webp",
+        "cloud-6.webp",
+        "crest.webp",
+        "crest.webp",
+        "worldcup.webp"
+      ],
+      "requiredActions": [
+        "Меню игрока: Саша",
+        "Звук включён — настройки",
+        "0",
+        "Лист лиги",
+        "На матч Enter",
+        "Двор",
+        "Район",
+        "Город",
+        "Страна",
+        "Европа",
+        "Мир",
+        "★ 0/96",
+        "0 болельщиков"
+      ]
+    },
+    {
+      "code": "Э7.113",
+      "sheet": "Э7",
+      "id": "path-all.l1",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-all.l1\"]"
+    },
+    {
+      "code": "Э5.36",
+      "sheet": "Э5",
+      "id": "cup-match.final",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.final\"] main.match",
+      "requiredTexts": [
+        "Кубок двора · Финал",
+        "2-й тайм",
+        "Атака 3 из 3",
+        "1 : 1",
+        "Прогресс",
+        "Рассвет",
+        "двор на Яблоневой",
+        "Строка 2 из 4",
+        "Идёшь на гол!",
+        "Бей пальцем: правый безымянный",
+        "ж д а л в ы л а д в о р ж а р а п а р ы в о д"
+      ],
+      "requiredImages": [
+        "hands-l.webp",
+        "hands-r.webp",
+        "keeper-ready.webp",
+        "keeper-ready-kit.webp",
+        "progress.webp",
+        "progress.webp",
+        "rassvet.webp",
+        "rassvet.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp",
+        "ball.webp"
+      ],
+      "requiredActions": [
+        "Как держать руки?",
+        "Пауза Esc",
+        "Звук включён — настройки"
+      ]
+    },
+    {
+      "code": "Э4.51",
+      "sheet": "Э4",
+      "id": "game-mini-tactic.e4-g-mini-tactic",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-mini-tactic.e4-g-mini-tactic\"] main.mini",
+      "requiredTexts": [
+        "Тренировочная база · Мини-футбол 4×4",
+        "Тактика на матч",
+        "Новые тактики даёт «Школа» — за туры 4, 8, 12 и 16.",
+        "Атака идёт через открытый край",
+        "В игре: пас через край делает удар точнее.",
+        "Задерживаем контратаку соперника",
+        "В игре: сопернику нужен лишний пас до наших ворот.",
+        "Школа · тур 12",
+        "Спокойный контроль мяча",
+        "В игре: наши дольше держат мяч без потери.",
+        "Школа · тур 16",
+        "Отобрал мяч — длинный пас к воротам",
+        "В игре: после перехвата сразу можно бить.",
+        "Тренер Макс",
+        "Фланг: пас через край — и удар нападающего точнее."
+      ],
+      "requiredImages": [
+        "field-goals.webp",
+        "field-goals.webp",
+        "field-goals.webp",
+        "field-goals.webp",
+        "ring-benches.webp",
+        "ring-benches.webp",
+        "ring-benches.webp",
+        "ring-benches.webp",
+        "ring-fence.webp",
+        "ring-fence.webp",
+        "ring-fence.webp",
+        "ring-fence.webp",
+        "young-face.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc",
+        "Фланг Атака идёт через открытый край В игре: пас через край делает удар точнее.",
+        "Прессинг Задерживаем контратаку соперника В игре: сопернику нужен лишний пас до наших ворот.",
+        "Школа · тур 12 Короткий пас Спокойный контроль мяча В игре: наши дольше держат мяч без потери.",
+        "Школа · тур 16 Контратака Отобрал мяч — длинный пас к воротам В игре: после перехвата сразу можно бить.",
+        "На матч Enter"
+      ],
+      "forbidden": []
+    },
+    {
+      "code": "Э4.36",
+      "sheet": "Э4",
+      "id": "game-free.end",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "external-scoped",
+      "existing": [
+        "scoped10"
+      ],
+      "area": "[data-frame=\"game-free.end\"]"
+    },
+    {
+      "code": "Э8.24",
+      "sheet": "Э8",
+      "id": "learn-pairs.start",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-pairs.start\"]"
+    },
+    {
+      "code": "Э3.14",
+      "sheet": "Э3",
+      "id": "school-hub.hub-s22",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-hub.hub-s22\"] main.school",
+      "requiredTexts": [
+        "Школа · «Прогресс»",
+        "32/96",
+        "17 840 болельщиков",
+        "эмблема 6/10",
+        "Тактики мини-футбола: 3 из 4",
+        "Знаток Двора — звание получено",
+        "92 верных задач",
+        "Повтор: вспомни пройденное",
+        "без части эмблемы, медали нет",
+        "дальше — туры 19+ «вперемешку»"
+      ],
+      "requiredImages": [
+        "crest.webp",
+        "crest.webp",
+        "expert.webp",
+        "medal-b.webp",
+        "medal-b.webp",
+        "medal-b.webp",
+        "medal-b.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp"
+      ],
+      "requiredActions": [
+        "★ 32/96",
+        "17 840 болельщиков",
+        "232",
+        "Назад · Esc",
+        "Тактики мини-футбола: 3 из 4 › туры 4, 8, 12, 16",
+        "тактика ›",
+        "разобрать",
+        "тактика ›",
+        "тактика ›",
+        "разобрать",
+        "тактика ›",
+        "Тур 14 выпадающий список · Enter",
+        "Повтор П"
+      ],
+      "forbidden": [
+        "щелчок — пересдать"
+      ]
+    },
+    {
+      "code": "Э2К.30",
+      "sheet": "Э2К",
+      "id": "museum.gold",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"museum.gold\"]"
+    },
+    {
+      "code": "Э4.06",
+      "sheet": "Э4",
+      "id": "base.s22",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"base.s22\"]"
+    },
+    {
+      "code": "Э2.102",
+      "sheet": "Э2",
+      "id": "map.hover-done",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"map.hover-done\"]"
+    },
+    {
+      "code": "Э4.41",
+      "sheet": "Э4",
+      "id": "base.s27",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"base.s27\"]"
+    },
+    {
+      "code": "Э7.184",
+      "sheet": "Э7",
+      "id": "path-states.end-l1",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-states.end-l1\"]"
+    },
+    {
+      "code": "Э4.45",
+      "sheet": "Э4",
+      "id": "game-keepy.play",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-keepy.play\"] main.keepy",
+      "requiredTexts": [
+        "Тренировочная база · Чеканка",
+        "Выйдешь — игра не засчитается",
+        "зона удара",
+        "САША 7 в",
+        "Ударов подряд 9",
+        "Промахи",
+        "можно ещё 2",
+        "Рекорд ещё нет",
+        "Твои клавиши:",
+        "а о в л ы д"
+      ],
+      "requiredImages": [
+        "sasha-knee.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc"
+      ]
+    },
+    {
+      "code": "Э2К.28",
+      "sheet": "Э2К",
+      "id": "museum.31",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"museum.31\"] main.museum",
+      "requiredTexts": [
+        "Газеты · 7 из 8",
+        "Новый клуб",
+        "В группе C",
+        "Первый матч",
+        "Все на местах",
+        "Выход из группы",
+        "Весь ряд — наш",
+        "В финале Кубка",
+        "свежий выпуск — на Стенгазете Дома",
+        "Стадион «Коробка»",
+        "куплено 11 из 11",
+        "Кубок ждёт",
+        "полуфинал пройден",
+        "Кубки лиг",
+        "Видео · 3 из 5",
+        "Все газеты ›"
+      ],
+      "requiredImages": [
+        "museum-in.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "tv-white.webp"
+      ],
+      "requiredActions": [
+        "★ 45/96",
+        "23 760 болельщиков",
+        "28",
+        "Назад · Esc",
+        "Все газеты ›",
+        "Новый клуб",
+        "В группе C",
+        "Первый матч",
+        "Все на местах",
+        "Выход из группы",
+        "Весь ряд — наш",
+        "В финале Кубка",
+        "Завязка",
+        "Выход из группы",
+        "Видео · 3 из 5",
+        "Видео · 3 из 5",
+        "Стадион «Коробка» · Как строили «Коробку»"
+      ],
+      "forbidden": [
+        "сезон 1 · Двор пройден",
+        "Видео · 5 из 5"
+      ]
+    },
+    {
+      "code": "Э2К.29",
+      "sheet": "Э2К",
+      "id": "museum.gold",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"museum.gold\"] main.museum",
+      "requiredTexts": [
+        "Газеты · 8 из 8",
+        "Новый клуб",
+        "В группе C",
+        "Первый матч",
+        "Все на местах",
+        "Выход из группы",
+        "Весь ряд — наш",
+        "В финале Кубка",
+        "Чемпион двора",
+        "свежий выпуск — на Стенгазете Дома",
+        "Стадион «Коробка»",
+        "куплено 11 из 11",
+        "Кубок двора",
+        "сезон 1 · Двор пройден",
+        "Кубки лиг",
+        "Видео · 5 из 5",
+        "Все газеты ›"
+      ],
+      "requiredImages": [
+        "museum-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "tv-white.webp",
+        "museum-gold.webp",
+        "museum-gold.webp"
+      ],
+      "requiredActions": [
+        "★ 46/96",
+        "26 000 болельщиков",
+        "140",
+        "Назад · Esc",
+        "Все газеты ›",
+        "Новый клуб",
+        "В группе C",
+        "Первый матч",
+        "Все на местах",
+        "Выход из группы",
+        "Весь ряд — наш",
+        "В финале Кубка",
+        "Чемпион двора",
+        "Завязка",
+        "Выход из группы",
+        "Финал Кубка",
+        "Видео · 5 из 5",
+        "Видео · 5 из 5",
+        "Стадион «Коробка» · Как строили «Коробку»"
+      ],
+      "forbidden": [
+        "Кубок ждёт"
+      ]
+    },
+    {
+      "code": "Э2К.39",
+      "sheet": "Э2К",
+      "id": "club-extra.museum-19-fresh",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"club-extra.museum-19-fresh\"]"
+    },
+    {
+      "code": "Э2К.44",
+      "sheet": "Э2К",
+      "id": "club-extra.players-ranks",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"club-extra.players-ranks\"]"
+    },
+    {
+      "code": "Э4.35",
+      "sheet": "Э4",
+      "id": "game-free.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-free.play\"] main.free",
+      "requiredTexts": [
+        "Тренировочная база · Штрафной через стенку",
+        "Выйдешь — игра не засчитается",
+        "вал",
+        "воды",
+        "два",
+        "САША",
+        "Набери слово — мяч перелетит стенку",
+        "Удар 3 из 5",
+        "Голов 1",
+        "Время 0:21",
+        "Рекорд: ещё нет",
+        "Твои клавиши:",
+        "ф ы в а о л д ж"
+      ],
+      "requiredImages": [
+        "bg-b.webp",
+        "rival-wall-cover.webp",
+        "rival-wall-cover-kit.webp",
+        "rival-wall-cross-2.webp",
+        "rival-wall-cross-2-kit.webp",
+        "rival-wall-cross.webp",
+        "rival-wall-cross-kit.webp",
+        "rival-wall-stand.webp",
+        "rival-wall-stand-kit.webp",
+        "sasha-knee-2.webp",
+        "sasha-kick.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc"
+      ]
+    },
+    {
+      "code": "Э5.32",
+      "sheet": "Э5",
+      "id": "cup-match.series-2",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.series-2\"]"
+    },
+    {
+      "code": "Э2К.43",
+      "sheet": "Э2К",
+      "id": "club-extra.pack-new-s",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"club-extra.pack-new-s\"]"
+    },
+    {
+      "code": "Э7.168",
+      "sheet": "Э7",
+      "id": "path-all.l1",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-all.l1\"]"
+    },
+    {
+      "code": "Э8.28",
+      "sheet": "Э8",
+      "id": "learn-arrows.start-base",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-arrows.start-base\"]"
+    },
+    {
+      "code": "Э8.11",
+      "sheet": "Э8",
+      "id": "learn-puzzle.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-puzzle.play\"] [role=\"dialog\"]",
+      "requiredTexts": [
+        "Собери клавиатуру",
+        "В лотке: а л ы в. Верни каждую букву на её клавишу.",
+        "✗ Не сюда: эта буква живёт на другой клавише.",
+        "3 из 6",
+        "букв",
+        "0:26",
+        "без промахов за 0:45",
+        "перенос буквы на клавишу",
+        "Esc — назад, игра не засчитается"
+      ],
+      "requiredImages": [
+        "icon-keyboard-build.webp"
+      ],
+      "requiredActions": [
+        "Закрыть Esc"
+      ]
+    },
+    {
+      "code": "Э3.20",
+      "sheet": "Э3",
+      "id": "school-path.result",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-path.result\"] .kb-modal",
+      "requiredTexts": [
+        "Тур 9 сдан",
+        "поля в выражении",
+        "Серебро — 4 из 5 с первой попытки",
+        "бронза — 3 верных · серебро — 4 · золото — 5",
+        "+4 к «Знатоку»",
+        "+ доля эмблемы: поля в выражении",
+        "эмблема 5/10",
+        "Задание 3 — не с первой попытки",
+        "Реванш: решить ещё раз · медаль та же"
+      ],
+      "requiredImages": [
+        "medal-s.webp",
+        "crest.webp",
+        "crest.webp"
+      ],
+      "requiredActions": [
+        "Реванш",
+        "Дальше Enter",
+        "Пересдать тур весь тур заново · медаль может вырасти"
+      ],
+      "forbidden": [
+        "монет"
+      ]
+    },
+    {
+      "code": "Э7.186",
+      "sheet": "Э7",
+      "id": "path-states.focnext-l1",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-states.focnext-l1\"]"
+    },
+    {
+      "code": "Э8.02",
+      "sheet": "Э8",
+      "id": "learn-arrows.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-arrows.play\"] [role=\"dialog\"]",
+      "requiredTexts": [
+        "Пас стрелками",
+        "7 защитников на поле. Веди мяч стрелками.",
+        "✗ Шаг не к воротам — так путь длиннее.",
+        "2 из 3",
+        "полей",
+        "0:21",
+        "без промахов за 0:35",
+        "шаг мяча",
+        "Esc — назад, игра не засчитается"
+      ],
+      "requiredImages": [
+        "icon-pass-arrows.webp"
+      ],
+      "requiredActions": [
+        "Закрыть Esc"
+      ]
+    },
+    {
+      "code": "Э5.22",
+      "sheet": "Э5",
+      "id": "cup-bracket.hover",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-bracket.hover\"]"
+    },
+    {
+      "code": "Э7.196",
+      "sheet": "Э7",
+      "id": "path-enter.t01-1",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-enter.t01-1\"]",
+      "requiredTexts": [
+        "Путь клуба · «Прогресс» · Тверь",
+        "Дом Карта Кубок Путь клуба Клуб",
+        "колёсико или — масштаб · Esc — Дом",
+        "23/96",
+        "11 780 болельщиков",
+        "Урок 17 · Слова длиннее",
+        "в гостях · едем: двор на Полевой",
+        "рекорд 24 знака в минуту",
+        "Ты здесь",
+        "урок 17 из 32 · ★ 23/96",
+        "строится",
+        "12 новых букв и новые игры",
+        "Кубок двора"
+      ],
+      "requiredImages": [
+        "logo.webp",
+        "base.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-3.webp",
+        "cloud-4.webp",
+        "cloud-5.webp",
+        "cloud-6.webp",
+        "crest.webp",
+        "crest.webp",
+        "worldcup.webp"
+      ],
+      "requiredActions": [
+        "Меню игрока: Саша",
+        "Звук включён — настройки",
+        "89",
+        "Лист лиги",
+        "На матч Enter",
+        "Двор",
+        "Район",
+        "Город",
+        "Страна",
+        "Европа",
+        "Мир",
+        "★ 23/96",
+        "11 780 болельщиков"
+      ]
+    },
+    {
+      "code": "Э7.174",
+      "sheet": "Э7",
+      "id": "path-states.day-l1",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-states.day-l1\"]"
+    },
+    {
+      "code": "Э5.30",
+      "sheet": "Э5",
+      "id": "cup-match.series-1",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.series-1\"]"
+    },
+    {
+      "code": "Э8.18",
+      "sheet": "Э8",
+      "id": "learn-board.play",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-board.play\"]"
+    },
+    {
+      "code": "Э2К.06",
+      "sheet": "Э2К",
+      "id": "pack.new",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"pack.new\"] main.pack .pwrap",
+      "requiredTexts": [
+        "Новая форма в альбоме!",
+        "Футболка · «Сороки»",
+        "футболка",
+        "шорты",
+        "гетры",
+        "1 из 3 — ещё шорты, гетры",
+        "Альбом: 13 из 39 частей · собрано форм: 4 из 13"
+      ],
+      "requiredImages": [
+        "pack-open.webp"
+      ],
+      "requiredActions": [
+        "Дальше Enter"
+      ],
+      "forbidden": [
+        "В альбом"
+      ]
+    },
+    {
+      "code": "Э2К.27",
+      "sheet": "Э2К",
+      "id": "museum.17",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"museum.17\"]"
+    },
+    {
+      "code": "Э2К.34",
+      "sheet": "Э2К",
+      "id": "club.coach-pick",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "external-scoped",
+      "existing": [
+        "scoped10"
+      ],
+      "area": "[data-frame=\"club.coach-pick\"]"
+    },
+    {
+      "code": "Э2К.07",
+      "sheet": "Э2К",
+      "id": "pack.part",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"pack.part\"] main.pack .pwrap",
+      "requiredTexts": [
+        "Новая часть",
+        "Шорты · «Изумруд»",
+        "футболка",
+        "шорты",
+        "гетры",
+        "2 из 3 — ещё гетры",
+        "Ещё 1 урок — и наденешь «Изумруд»",
+        "Альбом: 5 из 39 частей · собрано форм: 1 из 13"
+      ],
+      "requiredImages": [
+        "pack-open.webp"
+      ],
+      "requiredActions": [
+        "Дальше Enter"
+      ],
+      "forbidden": [
+        "В альбом"
+      ]
+    },
+    {
+      "code": "Э4.28",
+      "sheet": "Э4",
+      "id": "game-keepy.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-keepy.play\"] main.keepy",
+      "requiredTexts": [
+        "Тренировочная база · Чеканка",
+        "Выйдешь — игра не засчитается",
+        "зона удара",
+        "САША 7 в",
+        "Ударов подряд 9",
+        "Промахи",
+        "можно ещё 2",
+        "Рекорд ещё нет",
+        "Твои клавиши:",
+        "а о в л ы д"
+      ],
+      "requiredImages": [
+        "sasha-knee.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc"
+      ]
+    },
+    {
+      "code": "Э8.13",
+      "sheet": "Э8",
+      "id": "learn-pick.start",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-pick.start\"]"
+    },
+    {
+      "code": "Э8.17",
+      "sheet": "Э8",
+      "id": "learn-board.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-board.play\"] [role=\"dialog\"]",
+      "requiredTexts": [
+        "Табло",
+        "к «Школе»: поля с подписями",
+        "Табло: минута и счёт в одной строке.",
+        "«Гол на 8-й минуте, счёт стал 2:3. Заполни табло»",
+        "✗ Цифра не та: окошко 1",
+        "2 из 4",
+        "табло матча",
+        "0:22",
+        "без промахов за 0:50",
+        "Esc — назад, игра не засчитается"
+      ],
+      "requiredImages": [
+        "icon-scoreboard.webp",
+        "arena-scoreboard.webp",
+        "referee-head.webp"
+      ],
+      "requiredActions": [
+        "Закрыть Esc",
+        "Enter — дальше"
+      ]
+    },
+    {
+      "code": "Э3.42",
+      "sheet": "Э3",
+      "id": "school-task.tour-b2-many",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-task.tour-b2-many\"] main.tour",
+      "requiredTexts": [
+        "Школа · тур 10 · поля в выражении",
+        "ЗАДАНИЕ 17",
+        "Впиши числа в окошки выражения.",
+        "Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?",
+        "Пример: тест на 30 вопросов",
+        "Верных: 12 из 30",
+        "20 25 30",
+        "14 ✗ 15 ✗ 16 ✗ 17 18 19"
+      ],
+      "requiredImages": [
+        "medal-b.webp",
+        "medal-s.webp",
+        "medal-g.webp"
+      ],
+      "requiredActions": [
+        "Выйти из тура Esc",
+        "Ответить Enter"
+      ],
+      "forbidden": [
+        "Длина — это ширина и ещё 2 клетки."
+      ]
+    },
+    {
+      "code": "Э2К.08",
+      "sheet": "Э2К",
+      "id": "pack.full",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"pack.full\"] main.pack .pwrap",
+      "requiredTexts": [
+        "Форма собрана!",
+        "«Изумруд» — 3 из 3",
+        "Имя и номер переедут на новую форму. Надеть можно и потом — в Раздевалке."
+      ],
+      "requiredImages": [
+        "pack-open.webp"
+      ],
+      "requiredActions": [
+        "Надеть Enter",
+        "Позже Esc"
+      ],
+      "forbidden": [
+        "В альбом"
+      ]
+    },
+    {
+      "code": "Э2К.26",
+      "sheet": "Э2К",
+      "id": "museum.17",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"museum.17\"] main.museum",
+      "requiredTexts": [
+        "Газеты · 4 из 8",
+        "Новый клуб",
+        "В группе C",
+        "Первый матч",
+        "Все на местах",
+        "Стадион «Коробка»",
+        "куплено 6 из 11",
+        "Кубок ждёт",
+        "Кубки лиг",
+        "Видео · 2 из 5",
+        "Все газеты ›"
+      ],
+      "requiredImages": [
+        "museum-in.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "cup-yard-gold.webp",
+        "tv-white.webp"
+      ],
+      "requiredActions": [
+        "★ 23/96",
+        "11 780 болельщиков",
+        "89",
+        "Назад · Esc",
+        "Все газеты ›",
+        "Новый клуб",
+        "В группе C",
+        "Первый матч",
+        "Все на местах",
+        "Завязка",
+        "Видео · 2 из 5",
+        "Видео · 2 из 5",
+        "Стадион «Коробка» · Как строили «Коробку»"
+      ],
+      "forbidden": [
+        "свежий выпуск — на Стенгазете Дома",
+        "сезон 1 · Двор пройден"
+      ]
+    },
+    {
+      "code": "Э3.40",
+      "sheet": "Э3",
+      "id": "school-task.tour-b2",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-task.tour-b2\"] main.tour",
+      "requiredTexts": [
+        "Школа · тур 10 · поля в выражении",
+        "ЗАДАНИЕ 2",
+        "Впиши числа в окошки выражения.",
+        "Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?",
+        "Тур 10 · задания",
+        "Длина — это ширина и ещё 2 клетки.",
+        "Верных: 1 из 5"
+      ],
+      "requiredImages": [
+        "young-face.webp",
+        "medal-b.webp",
+        "medal-s.webp",
+        "medal-g.webp"
+      ],
+      "requiredActions": [
+        "Выйти из тура Esc",
+        "Ответить Enter"
+      ]
+    },
+    {
+      "code": "Э3.12",
+      "sheet": "Э3",
+      "id": "school-hub.hub-end",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-hub.hub-end\"] main.school",
+      "requiredTexts": [
+        "Школа · «Прогресс»",
+        "84/96",
+        "25 360 болельщиков",
+        "Эмблема собрана",
+        "10/10",
+        "герб — на вывеске над стадионом",
+        "Тактики мини-футбола: 4 из 4",
+        "Знаток Двора — звание получено",
+        "175 верных задач",
+        "30 вперемешку серебро ✓ разобрано"
+      ],
+      "requiredImages": [
+        "crest.webp",
+        "crest.webp",
+        "expert.webp",
+        "medal-b.webp",
+        "medal-b.webp",
+        "medal-b.webp",
+        "medal-b.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-g.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp",
+        "medal-s.webp"
+      ],
+      "requiredActions": [
+        "★ 84/96",
+        "25 360 болельщиков",
+        "358",
+        "Назад · Esc",
+        "Тактики мини-футбола: 4 из 4 › туры 4, 8, 12, 16",
+        "тактика: Фланг ›",
+        "тактика: Прессинг ›",
+        "тактика: Короткий пас ›",
+        "тактика: Контратака ›",
+        "Ещё тур · вперемешку Enter"
+      ],
+      "forbidden": [
+        "Повтор: вспомни пройденное"
+      ]
+    },
+    {
+      "code": "Э5.41",
+      "sheet": "Э5",
+      "id": "cup-awards.r-silver",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-awards.r-silver\"] .kb-modal",
+      "requiredTexts": [
+        "Финал: серебро",
+        "за золотом — сыграть снова",
+        "«Рассвет» · двор на Яблоневой победил 2:1",
+        "в Музее клуба — серебро Кубка двора"
+      ],
+      "requiredImages": [
+        "medal.webp"
+      ],
+      "requiredActions": [
+        "Сыграть финал снова Enter",
+        "В Дом"
+      ],
+      "forbidden": [
+        "Кубок наш!"
+      ]
+    },
+    {
+      "code": "Э2К.35",
+      "sheet": "Э2К",
+      "id": "club.coach-pick",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"club.coach-pick\"]"
+    },
+    {
+      "code": "Э2.49",
+      "sheet": "Э2",
+      "id": "home-all.k-home-sharp",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"home-all.k-home-sharp\"]"
+    },
+    {
+      "code": "Э7.195",
+      "sheet": "Э7",
+      "id": "path-enter.t01-075",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-enter.t01-075\"]",
+      "requiredTexts": [
+        "Путь клуба · «Прогресс» · Тверь",
+        "Дом Карта Кубок Путь клуба Клуб",
+        "колёсико или — масштаб · Esc — Дом",
+        "23/96",
+        "11 780 болельщиков",
+        "Урок 17 · Слова длиннее",
+        "в гостях · едем: двор на Полевой",
+        "рекорд 24 знака в минуту"
+      ],
+      "requiredImages": [
+        "logo.webp",
+        "base.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-1.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-2.webp",
+        "cloud-3.webp",
+        "cloud-4.webp",
+        "cloud-5.webp",
+        "cloud-6.webp",
+        "crest.webp",
+        "crest.webp",
+        "worldcup.webp"
+      ],
+      "requiredActions": [
+        "Меню игрока: Саша",
+        "Звук включён — настройки",
+        "89",
+        "Лист лиги",
+        "На матч Enter",
+        "Двор",
+        "Район",
+        "Город",
+        "Страна",
+        "Европа",
+        "Мир",
+        "★ 23/96",
+        "11 780 болельщиков"
+      ]
+    },
+    {
+      "code": "Э8.21",
+      "sheet": "Э8",
+      "id": "learn-sheet.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-sheet.play\"] [role=\"dialog\"]",
+      "requiredTexts": [
+        "Заявка на матч",
+        "к «Школе»: выпадающий список",
+        "Заявка: Игрок «ж» — позиция и номер.",
+        "«Игрок «ж» — нападающий, номер 10. Впиши в заявку»",
+        "✗ Игрок «ж» — нападающий, не вратарь",
+        "3 из 5",
+        "строк",
+        "0:26",
+        "без промахов за 0:45",
+        "Esc — назад, игра не засчитается"
+      ],
+      "requiredImages": [
+        "icon-match-sheet.webp",
+        "arena-sheet-board.webp",
+        "referee-head.webp"
+      ],
+      "requiredActions": [
+        "Закрыть Esc",
+        "Enter — дальше"
+      ]
+    },
+    {
+      "code": "Э3.22",
+      "sheet": "Э3",
+      "id": "school-path.result-gold",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-path.result-gold\"] .kb-modal",
+      "requiredTexts": [
+        "Тур 3 сдан",
+        "выбор",
+        "Золото — 5 из 5 с первой попытки",
+        "бронза — 3 верных · серебро — 4 · золото — 5",
+        "+5 к «Знатоку»",
+        "+ доля эмблемы: выбор",
+        "эмблема 2/10"
+      ],
+      "requiredImages": [
+        "medal-g.webp",
+        "crest.webp",
+        "crest.webp"
+      ],
+      "requiredActions": [
+        "Дальше Enter",
+        "Пересдать тур весь тур заново · золото уже есть"
+      ],
+      "forbidden": [
+        "Реванш",
+        "монет"
+      ]
+    },
+    {
+      "code": "Э8.22",
+      "sheet": "Э8",
+      "id": "learn-sheet.play",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"learn-sheet.play\"]"
+    },
+    {
+      "code": "Э4.37",
+      "sheet": "Э4",
+      "id": "game-keeper.start",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-keeper.start\"] main.keeper",
+      "requiredTexts": [
+        "Тренировочная база · Вратарь «фыва олдж»",
+        "Лови удары",
+        "Ворота разбиты на 8 секторов — это клавиши ф ы в а и о л д ж.",
+        "Мяч летит в сектор — нажми его клавишу. 20 ударов, штрафа нет.",
+        "Твой рекорд",
+        "Рекорда ещё нет",
+        "Монет за игру нет: награда — рекорд.",
+        "Клавиша ещё не выучена — сектор закрыт",
+        "мяч туда не летит",
+        "бьёт двор на Фонтанной",
+        "левая рука",
+        "правая рука"
+      ],
+      "requiredImages": [
+        "keeper-ready.webp",
+        "keeper-ready-kit.webp",
+        "rival-run.webp",
+        "rival-run-kit.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc",
+        "Играть Enter"
+      ],
+      "forbidden": [
+        "Отбей как можно больше мячей из 20."
+      ]
+    },
+    {
+      "code": "Э3.19",
+      "sheet": "Э3",
+      "id": "school-path.etalon",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-path.etalon\"] .sheet.mid",
+      "requiredTexts": [
+        "ЗАДАНИЕ 3",
+        "Впиши числа в окошки выражения.",
+        "Поле для мини-футбола разметили на клетки.",
+        "ТВОЙ ОТВЕТ",
+        "ЭТАЛОННЫЙ ОТВЕТ",
+        "✗ Не с первой попытки: верно одно поле из трёх"
+      ],
+      "requiredImages": [
+        "medal-b.webp",
+        "medal-s.webp",
+        "medal-g.webp"
+      ],
+      "requiredActions": [
+        "Дальше Enter"
+      ],
+      "forbidden": [
+        "✗ Не с первой попытки — вот как верно"
+      ]
+    },
+    {
+      "code": "Э4.32",
+      "sheet": "Э4",
+      "id": "game-memo.play",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"game-memo.play\"] main.memo",
+      "requiredTexts": [
+        "Тренировочная база · Мемори формы",
+        "Выйдешь — игра не засчитается",
+        "САША 7",
+        "Найдено пар: 1",
+        "Алые",
+        "пара!",
+        "Барханы",
+        "Мандарины",
+        "Ходов: 3",
+        "Пар: 1 из 6",
+        "Не пара — карты закроются. Запомни, где что!",
+        "Рекорд: ещё нет"
+      ],
+      "requiredImages": [],
+      "requiredActions": [
+        "Назад · Esc"
+      ]
+    },
+    {
+      "code": "Э7.189",
+      "sheet": "Э7",
+      "id": "path-states.day-l1",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"path-states.day-l1\"]"
+    },
+    {
+      "code": "Э2К.38",
+      "sheet": "Э2К",
+      "id": "club-extra.club-coach",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"club-extra.club-coach\"]"
+    },
+    {
+      "code": "Э5.38",
+      "sheet": "Э5",
+      "id": "cup-awards.r-form-semi",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-awards.r-form-semi\"]"
+    },
+    {
+      "code": "Э3.39",
+      "sheet": "Э3",
+      "id": "school-task.tour-b2",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"school-task.tour-b2\"] main.tour",
+      "requiredTexts": [
+        "Школа · тур 10 · поля в выражении",
+        "ЗАДАНИЕ 2",
+        "Впиши числа в окошки выражения.",
+        "Поле для мини-футбола разметили на клетки. Ширина поля — 4 клетки, а длина — на 2 клетки больше. Сколько клеток во всём поле?",
+        "Тур 10 · задания",
+        "Длина — это ширина и ещё 2 клетки.",
+        "Верных: 1 из 5"
+      ],
+      "requiredImages": [
+        "young-face.webp",
+        "medal-b.webp",
+        "medal-s.webp",
+        "medal-g.webp"
+      ],
+      "requiredActions": [
+        "Выйти из тура Esc",
+        "Ответить Enter"
+      ]
+    },
+    {
+      "code": "Э2К.02",
+      "sheet": "Э2К",
+      "id": "shop.17",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"shop.17\"]"
+    },
+    {
+      "code": "Э5.31",
+      "sheet": "Э5",
+      "id": "cup-match.series-1",
+      "width": 1024,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"cup-match.series-1\"]"
+    },
+    {
+      "code": "Э2К.09",
+      "sheet": "Э2К",
+      "id": "pack.full",
+      "width": 1024,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"pack.full\"] main.pack .pwrap",
+      "requiredTexts": [
+        "Форма собрана!",
+        "«Изумруд» — 3 из 3",
+        "Имя и номер переедут на новую форму. Надеть можно и потом — в Раздевалке."
+      ],
+      "requiredImages": [
+        "pack-open.webp"
+      ],
+      "requiredActions": [
+        "Надеть Enter",
+        "Позже Esc"
+      ],
+      "forbidden": [
+        "В альбом"
+      ]
+    },
+    {
+      "code": "Э2.22",
+      "sheet": "Э2",
+      "id": "map.open",
+      "width": 1920,
+      "type": "contract",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"map.open\"]"
+    },
+    {
+      "code": "Э2К.25",
+      "sheet": "Э2К",
+      "id": "kitview.players-ranks",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"kitview.players-ranks\"] main.locker",
+      "requiredTexts": [
+        "Карточки игроков · «Прогресс»",
+        "23/96",
+        "9 240 болельщиков",
+        "ЮНИОР",
+        "ЗАПАС",
+        "ОСНОВА",
+        "СБОРНАЯ",
+        "ЗВЕЗДА",
+        "Левый мизинец",
+        "сейчас 94,7 %",
+        "Левый средний",
+        "сейчас 96,3 %",
+        "Правый мизинец",
+        "сейчас 93,3 %",
+        "Большие пальцы · Пробел",
+        "сейчас 96,4 %",
+        "→ сборная с 97 %"
+      ],
+      "requiredImages": [
+        "locker-in.webp",
+        "coin.webp",
+        "player-01.webp",
+        "player-02.webp",
+        "player-03.webp",
+        "player-04.webp",
+        "player-05.webp",
+        "player-06.webp",
+        "player-07.webp",
+        "player-08.webp"
+      ],
+      "requiredActions": [
+        "182",
+        "Назад · Esc",
+        "★ 23/96",
+        "9 240 болельщиков"
+      ]
+    },
+    {
+      "code": "Э2К.01",
+      "sheet": "Э2К",
+      "id": "shop.17",
+      "width": 1920,
+      "type": "scoped",
+      "runner": "smoke",
+      "existing": [],
+      "area": "[data-frame=\"shop.17\"] main.shop",
+      "requiredTexts": [
+        "Лавка двора · «Прогресс»",
+        "23/96",
+        "11 780 болельщиков",
+        "МЕЧТА",
+        "растяжка клуба",
+        "89 из 250",
+        "с урока 25",
+        "Широкая клубная растяжка над гаражами — с названием твоей команды и города.",
+        "наклейка на ворота",
+        "куплено · на Доме",
+        "центральный круг",
+        "сиденья в цвет клуба",
+        "бутсы «дворовые»",
+        "флажки на сетке",
+        "граффити",
+        "барабан",
+        "с урока 19",
+        "анимация гола на табло",
+        "гирлянда",
+        "бутсы «коробка»"
+      ],
+      "requiredImages": [
+        "base-4.webp",
+        "locker-bare.webp",
+        "seats-mid.webp",
+        "museum-closed.webp",
+        "gate-sticker.webp",
+        "center-circle.webp",
+        "seats-club.webp",
+        "boots-yard.webp",
+        "net-flags.webp",
+        "graffiti.webp",
+        "drum.webp",
+        "goal-anim.webp",
+        "banner-sq.webp",
+        "banner.webp",
+        "garland.webp",
+        "boots-box.webp"
+      ],
+      "requiredActions": [
+        "Назад · Esc",
+        "★ 23/96",
+        "11 780 болельщиков"
+      ]
+    }
   ]
 }

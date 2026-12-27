@@ -242,65 +242,206 @@
   "cpm": 16,
   "permille": 890,
   "presses": [
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-   { "ch": "в", "ok": true },
-
-   { "ch": "в", "ok": false },
-   { "ch": "в", "ok": false },
-   { "ch": "в", "ok": false },
-   { "ch": "в", "ok": false },
-   { "ch": "в", "ok": false }
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": true
+   },
+   {
+    "ch": "в",
+    "ok": false
+   },
+   {
+    "ch": "в",
+    "ok": false
+   },
+   {
+    "ch": "в",
+    "ok": false
+   },
+   {
+    "ch": "в",
+    "ok": false
+   },
+   {
+    "ch": "в",
+    "ok": false
+   }
   ]
  }
 }

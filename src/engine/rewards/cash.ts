@@ -39,7 +39,11 @@ export function credit(purse: Purse & { album?: Album }, id: RewardId, n: number
   if (id === 'tour-knower') return { purse: { ...purse, school: { ...purse.school, knower: purse.school.knower + count } }, gain: count };
   if (id === 'lesson-pack' || id === 'cup-pack') {
     if (purse.album === undefined) throw new Error(`${id} needs album`);
-    return { purse: { ...purse, album: { ...purse.album, packs: purse.album.packs + count } }, gain: count };
+    const nextPacks = purse.album.packs + count;
+    const sources = ref !== '' && count > 0
+      ? [...(purse.album.sources ?? Array<string>(purse.album.packs).fill('')), ...Array<string>(count).fill(id === 'cup-pack' ? `cup:${ref}` : `lesson:${ref}`)]
+      : purse.album.sources;
+    return { purse: { ...purse, album: { ...purse.album, packs: nextPacks, ...(sources !== undefined ? { sources } : {}) } }, gain: count };
   }
   if (id === 'learn-coins') return { purse: { ...purse, wallet: { ...purse.wallet, coins: purse.wallet.coins + count, paid: remember(purse.wallet, ref) } }, gain: count };
   const total = purse.wallet.rest + count;

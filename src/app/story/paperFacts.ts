@@ -8,7 +8,7 @@ import { ourPlace, rivalOf, TEAMS } from '../../engine/cup';
 import { groupTeams, OUR_GROUP } from '../../engine/cup/group';
 import type { Cup, Team } from '../../engine/cup';
 import { isHomeRound, ROUNDS } from '../../engine/home/yard';
-import { EXPERT_AT, medalTours } from '../../engine/school/medal';
+import { EXPERT_AT, expertProgress } from '../../engine/school/medal';
 import type { School } from '../../engine/school/section';
 import type { PaperFixed, Story } from '../../engine/story';
 
@@ -71,11 +71,21 @@ const LAMP = yard.steps.find((s) => s.id === 'floodlight')?.after ?? 0;
 
 /** Числа клуба сейчас — то, что записывается в выпуск при выходе (068-Р30) и что читают выпуски без снимка. */
 export function numbersOf(i: PaperIn): PaperFixed {
-  const tours = medalTours(i.school);
+  const exp = expertProgress(i.school);
   const silver = i.cup.title === null ? {} : { silver: i.cup.title === 'silver' }; // исход финала фиксируется с титулом (068-Р44): выпуск 8 — как вышел
   const fin = i.cup.ko.f;
   const final = i.cup.title === null || fin.me === null || fin.opp === null ? {} : { final: { me: fin.me, opp: fin.opp } }; // счёт финала — туда же (068-Р56)
-  return { played: i.played, goals: i.goals, fans: i.fans, speed: i.bestSpeed, tasks: i.school.solved.length, tours, title: tours >= EXPERT_AT, ...silver, ...final };
+  return {
+    played: i.played,
+    goals: i.goals,
+    fans: i.fans,
+    speed: i.bestSpeed,
+    tasks: Math.max(i.school.knower, i.school.solved.length),
+    tours: exp.medals,
+    title: exp.done,
+    ...silver,
+    ...final,
+  };
 }
 
 export function paperFacts(n: number, i: PaperIn): PaperFacts {

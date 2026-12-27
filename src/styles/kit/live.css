@@ -49,6 +49,10 @@ button.key-btn:disabled {
   right: -8px;
   transform: translateY(-50%);
 }
+/* Нажатая клавиша уходит на 4 px вниз (buttons.css): компенсируем ::before, чтобы цель не уезжала из-под курсора на mouseup. */
+button.key-btn:active:not(:disabled)::before {
+  translate: 0 -4px;
+}
 /* «выбрана» (мышь или Tab) — это и есть видимый фокус кнопки: белое кольцо вместо золотого контура */
 button.key-btn:focus-visible {
   outline: none;

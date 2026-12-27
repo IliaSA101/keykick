@@ -50,9 +50,15 @@ test('Ловит: Э2.102 — наведение на золотой двор п
   await expect(card).toContainText('щелчок — уроки двора')
   await expectAssets(card, ['e2b-gold-1.webp'])
 
-  // Тот же общий компонент без DEV-постановки: настоящий mouseenter/mouseleave на первом дворе.
+  // До 70 ★ (Э2.13, map.view) наведение на «на Садовой» не показывает золотую карточку (металл).
   await page.goto('#/f/Э2.13')
-  const first = page.locator('[data-frame="map.view"]').getByRole('button', { name: /на Садовой/ })
+  await page.locator('[data-frame="map.view"]').getByRole('button', { name: /на Садовой/ }).hover()
+  await expect(page.locator('.board .goldcard')).toHaveCount(0)
+
+  // Тот же общий компонент без DEV-постановки на >= 70 ★ (96 ★ из Э2.83 → «На карту»): настоящий mouseenter/mouseleave.
+  await page.goto('#/f/Э2.83')
+  await page.getByRole('button', { name: 'На карту' }).click()
+  const first = page.locator('.mapscreen .board').getByRole('button', { name: /на Садовой/ })
   await first.hover()
   await expect(page.locator('.board .goldcard')).toContainText('Золотая ступень «ворота»')
   await page.mouse.move(0, 0)
@@ -156,9 +162,9 @@ test('К4.2 Э5.28: поражение в группе сохраняет мет
 })
 
 const CUP_PLAYING = [
-  { code: 'Э5.25', id: 'cup-match.play', phase: '1-й тайм', detail: 'Атака 2 из 4', score: '1 : 0', row: 'Строка 2 из 4' },
+  { code: 'Э5.25', id: 'cup-match.play', phase: '1-й тайм', detail: 'Атака 2 из 3', score: '1 : 0', row: 'Строка 2 из 4' },
   { code: 'Э5.29', id: 'cup-match.extra', phase: 'Доп. время', detail: '1/8 · ответный', score: '1 : 1', row: 'Строка 1 из 1' },
-  { code: 'Э5.36', id: 'cup-match.final', phase: '2-й тайм', detail: 'Атака 3 из 4', score: '1 : 1', row: 'Строка 2 из 4' },
+  { code: 'Э5.36', id: 'cup-match.final', phase: '2-й тайм', detail: 'Атака 3 из 3', score: '1 : 1', row: 'Строка 2 из 4' },
 ] as const
 
 for (const item of CUP_PLAYING) {
@@ -168,13 +174,13 @@ for (const item of CUP_PLAYING) {
     await expect(frame.locator('.board .cap.l')).toHaveText(item.phase)
     await expect(frame.locator('.board .cap.r')).toHaveText(item.detail)
     await expect(frame.locator('.board .score')).toHaveText(item.score)
-    await expect(frame.locator('.plate .row.cur')).toHaveText('ЖДАЛВЫЛАДВОРЖАРАПАРЫВОД')
-    await expect(frame.locator('.plate .row.cur .c.cur')).toHaveText('Д')
-    await expect(frame.locator('.plate .row.next').nth(0)).toHaveText('ЛАДОВЖАЛААРФЫДРОВВОДЫ')
-    await expect(frame.locator('.plate .row.next').nth(1)).toHaveText('ДАРЫОВОДРАДЫПОЛЫПЛОД')
+    await expect(frame.locator('.plate .row.cur')).toHaveText('ждалвыладворжарапарывод')
+    await expect(frame.locator('.plate .row.cur .c.cur')).toHaveText('д')
+    await expect(frame.locator('.plate .row.next').nth(0)).toHaveText('ладовжалаарфыдровводы')
+    await expect(frame.locator('.plate .row.next').nth(1)).toHaveText('дарыоводрадыполыплод')
     await expect(frame.locator('.status .lines')).toContainText(item.row)
-    await expect(frame.locator('.kbh .key.target')).toHaveText('Д')
-    await expectAssets(frame.locator('.scene > .sp'), ['keeper-ready.webp', 'keeper-ready-kit.webp'])
+    await expect(frame.locator('.kbh .key.target')).toHaveText('д')
+    await expectAssets(frame.locator('.scene > .kb-keeper'), ['keeper-ready.webp', 'keeper-ready-kit.webp'])
     await expect(frame.getByRole('button', { name: ru.sound.openOn, exact: true })).toBeVisible()
   })
 }
@@ -225,7 +231,7 @@ test('К4.2 Э6.36: итог дня сохраняет вырезку, була�
     '+1 ★ сегодня, всего 24',
     'Пройден: урок 17 «Слова длиннее»',
   ])
-  await expect(strip.locator('.tom')).toHaveText('Завтра — урок 18 «Весь ряд без Э»')
+  await expect(strip.locator('.tom')).toHaveText('Завтра — урок 18 · Весь ряд без «э»')
   expect(await assetNames(strip, 'img.pin')).toEqual(['stationery-1.webp', 'stationery-12.webp'])
   await expect(strip).toHaveCSS('background-image', /strip-paper\.webp/u)
   expect(await actions(strip)).toEqual(['Ещё матч', 'В ДомEnter'])
@@ -255,7 +261,7 @@ test('К4.2 Э4.36: итог Штрафного сохраняет 2 из 5, п�
   await expect(frame.getByText('РЕКОРД · 2 ГОЛА', { exact: true })).toHaveCount(1)
   await expect(side.locator('.new')).toHaveText('Новый рекорд!')
   await expect(side.locator(':scope > small')).toHaveText('Раньше рекорда не было — теперь он твой: 2 из 5 · 0:48. Монет за игры на интерес нет — награда рекорд.')
-  expect(await actions(side)).toEqual(['Ещё раз осталось сегодня: 1 · Enter', 'На БазуEsc'])
+  expect(await actions(side)).toEqual(['Ещё разEnter', 'На БазуEsc'])
 })
 
 test('К4.2 Э4.24: итог Мини-футбола сохраняет 4:2 и знак 2 ПОБЕДЫ ПОДРЯД', async ({ page }) => {
@@ -268,7 +274,7 @@ test('К4.2 Э4.24: итог Мини-футбола сохраняет 4:2 и �
   await expect(over.locator('.rr svg text')).toHaveText('РЕКОРД · 2 ПОБЕДЫ ПОДРЯД')
   await expect(over.locator('.new')).toHaveText('Новый рекорд!')
   await expect(over.locator(':scope > small')).toHaveText('Раньше рекорда не было — теперь он твой. Монет за игры на интерес нет — награда рекорд.')
-  expect(await actions(over)).toEqual(['Ещё раз осталось сегодня: 1 · Enter', 'На БазуEsc'])
+  expect(await actions(over)).toEqual(['Ещё разEnter', 'На БазуEsc'])
 })
 
 for (const viewport of [{ width: 1920, height: 1080, code: 'Э4.38' }, { width: 1024, height: 640, code: 'Э4.39' }]) {
@@ -293,32 +299,69 @@ for (const viewport of [{ width: 1920, height: 1080, code: 'Э4.50' }, { width: 
     await page.setViewportSize(viewport)
     const frame = await openFrame(page, viewport.code, 'game-mini-tactic.e4-g-mini-tactic', '.mini .pick')
     await expect(frame.locator('.card-t.sel .play')).toHaveText(ru.base.mini.tactic.items.wing.play)
+    await page.waitForTimeout(350)
     await page.keyboard.press('Enter')
     const field = frame.locator('.mini .row.play .field')
     await expect(field).toBeVisible()
     const players = field.locator('svg > g.pc')
     const size = (await players.count()) / 2
     const letters = (await players.allTextContents()).slice(-size).map((letter) => letter.toLowerCase())
-    const before = await players.evaluateAll((items) => items.map((item) => (item as SVGGElement).style.transform))
+    const ourPos = async () => (await players.evaluateAll((items) => items.map((item) => (item as SVGGElement).style.transform))).slice(-size)
+    const before = await ourPos()
     await page.keyboard.press(physical(letters[1]!)) // пас крайнему, не нападающему
     await expect(field.locator('.tactic-flash')).toHaveText(ru.base.mini.tactic.flash.wing)
-    const moved = await players.evaluateAll((items) => items.map((item) => (item as SVGGElement).style.transform))
+    const moved = await ourPos()
     expect(moved).not.toEqual(before)
     await field.screenshot({ path: testInfo.outputPath(`mini-wing-${viewport.width}.png`) })
     await page.keyboard.press(physical(letters.at(-1)!))
-    expect(await players.evaluateAll((items) => items.map((item) => (item as SVGGElement).style.transform))).toEqual(moved)
+    expect(await ourPos()).toEqual(moved)
     await page.keyboard.press('Space')
-    await expect.poll(async () => players.evaluateAll((items) => items.map((item) => (item as SVGGElement).style.transform))).toEqual(before)
+    await expect.poll(ourPos).toEqual(before)
   })
 }
 
-test('К4.2 Э6.107: битый Миша виден после прокрутки, а во вкладках только Саша', async ({ page }) => {
-  const frame = await openFrame(page, 'Э6.107', 'parent.broken', '#pa-players')
-  const players = frame.locator('#pa-players')
-  await expect(players).toBeInViewport()
-  await expect(players.locator('h2')).toHaveText('Игроки')
-  await expect(players.getByRole('status')).toHaveText('Миша — не открывается')
-  expect(await actions(players, 'button')).toEqual(['Загрузить файл', 'Начать заново', 'Удалить игрока'])
+test('Момент 19 двусторонний футзал: обход блока, удар со сменой букв и живой перехват в обороне', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  const frame = await openFrame(page, 'Э4.50', 'game-mini-tactic.e4-g-mini-tactic', '.mini .pick')
+  await page.waitForTimeout(350)
+  await page.keyboard.press('Enter')
+  const field = frame.locator('.mini .row.play .field')
+  await expect(field.locator('.pass-line').first()).toBeVisible()
+  await expect(field.locator('.blocked-lane').first()).toBeVisible()
+  const players = field.locator('svg > g.pc')
+  const team = async () => (await players.allTextContents()).slice(-((await players.count()) / 2)).map((c) => c.toLowerCase())
+  const letters = await team()
+  await page.keyboard.press(physical(letters[1]!))
+  await page.keyboard.press(physical(letters.at(-1)!))
+  await expect(field.locator('.shoot-badge')).toBeVisible()
+  await expect(field.locator('.shot-arrow')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await team()).at(-1)).not.toBe(letters.at(-1))
+  await page.waitForTimeout(1050)
+  await page.keyboard.press('KeyZ')
+  await expect(field.locator('.defense-banner')).toBeVisible()
+  await expect(field.locator('.guard-cap')).toContainText('⚡')
+  const guardLetter = ((await field.locator('.guard-cap').textContent()) ?? '').replace(/⚡|\s+/g, '').toLowerCase()
+  await page.keyboard.press(physical(guardLetter))
+  await expect(field.locator('.defense-banner')).toHaveCount(0)
+})
+
+test('К4.2 Э6.107: битый Миша виден в шапке страницы, а во вкладках и «Опасной зоне» только Саша', async ({ page }) => {
+  const frame = await openFrame(page, 'Э6.107', 'parent.broken', '#pa-danger')
+  const stuck = frame.locator('.pa-page > .pa-stuck')
+  await expect(stuck).toBeInViewport()
+  await expect(stuck.getByRole('status')).toHaveText('Миша — не открывается')
+  expect(await actions(stuck, 'button')).toEqual([
+    'Загрузить файл',
+    'Начать заново',
+  ])
+  const danger = frame.locator('#pa-danger')
+  await expect(danger).toBeInViewport()
+  await expect(danger.locator('h2')).toHaveText('Опасная зона')
+  expect(await actions(danger, 'button')).toEqual([
+    'Начать заново: Саша',
+    'Удалить игрока в корзину',
+  ])
   const tabs = frame.locator('.pa-tabs [role="tab"]')
   await expect(tabs).toHaveCount(1)
   await expect(tabs.first()).toContainText('Саша')
@@ -373,12 +416,12 @@ for (const viewport of [{ width: 1920, height: 1080, code: 'Э8.25' }, { width: 
       'Строка слева: правый мизинец',
     ])
     expect(await win.locator('.match .right').evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')))).toEqual([
-      'Строка справа 1: А',
-      'Строка справа 2: Ж',
-      'Строка справа 3: О',
-      'Строка справа 4: Ф',
+      'Строка справа 1: а',
+      'Строка справа 2: ж',
+      'Строка справа 3: о',
+      'Строка справа 4: ф',
     ])
-    await expect(win.locator('.band.miss .say')).toHaveText('✗ Неверная линия: правый указательный — на О, не на Ж')
+    await expect(win.locator('.band.miss .say')).toHaveText('✗ Неверная линия: правый указательный — на о, не на ж')
     await expect(win.getByRole('button', { name: 'Enter — дальше', exact: true })).toBeVisible()
     await expect(win.getByRole('button', { name: /Ответить/u })).toHaveCount(0)
     await expect(win.locator('.prog')).toHaveText('1 из 2раундов')
@@ -409,7 +452,7 @@ test('К13 Э8.28: старт повтора на Базе сохраняет с
   const win = frame.locator('[role="dialog"]')
   await expect(win.locator('.best')).toHaveText('лучшая: серебро · 0:41')
   await expect(win.locator('.new')).toHaveCount(0)
-  await expect(win.locator('.stake')).toContainText('За игру — +3 монеты')
+  await expect(win.locator('.stake')).toHaveText(/За новые медали — до \+1/u)
   expect(await actions(win, '.foot button')).toEqual(['ИгратьEnter', 'На БазуEsc'])
   await expect(win.getByText(/Игру можно пропустить/u)).toHaveCount(0)
   await expectAssets(win, ['icon-pass-arrows.webp'])

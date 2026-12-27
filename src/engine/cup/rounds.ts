@@ -1,6 +1,6 @@
 /**
- * Раунды Кубка Двора на пути ребёнка (ТЗ-8.1, 8.3, 048-Р36, 038-Р16, 068 design §4): семь флажков-якорей, состояние каждого,
- * следующий матч и раунд для главной кнопки Дома. Раунд открыт ⇔ якорь пройден ∧ прошлый раунд выигран ∧ игровой день ≥ 3.
+ * Раунды Кубка Двора на пути ребёнка (ТЗ-8.1, 8.3, 038-Р16, 068 design §4, Момент 24): семь флажков-якорей, состояние каждого,
+ * следующий матч и раунд для главной кнопки Дома. Раунд открыт ⇔ якорь пройден ∧ прошлый раунд выигран (в любой игровой день).
  * Чистые функции: день и номер урока приходят снаружи.
  */
 import { ROUNDS, isHomeRound } from '../home/yard';
@@ -21,7 +21,7 @@ export function wonRounds(cup: Cup): boolean[] {
 
 const triesOf = (cup: Cup, i: number): number => (i < 3 ? cup.tours[i]!.tries : cup.ko[ROUND_KEYS[i] as KoRound].tries);
 
-/** Состояния семи раундов по порядку: `won` позади, первый невыигранный — `before | day3 | later | open | replay`, дальше `wait` (якорь пройден) или `before`. */
+/** Состояния семи раундов по порядку: `won` позади, первый невыигранный — `before | open | replay`, дальше `wait` (якорь пройден) или `before`. */
 export function roundStates(cup: Cup, ctx: Pick<CupCtx, 'cur' | 'dayN'>): RoundState[] {
   const won = wonRounds(cup);
   const cur = won.indexOf(false);
@@ -30,7 +30,6 @@ export function roundStates(cup: Cup, ctx: Pick<CupCtx, 'cur' | 'dayN'>): RoundS
     const passed = ctx.cur > ROUNDS[i]!;
     if (i !== cur) return passed ? 'wait' : 'before';
     if (!passed) return 'before';
-    if (ctx.dayN < 3) return ctx.dayN === 2 ? 'later' : 'day3';
     return triesOf(cup, i) > 0 ? 'replay' : 'open';
   });
 }

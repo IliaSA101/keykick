@@ -1,6 +1,7 @@
 /**
  * Школа, экран журнала и сеанс тура (спека 067 Т14, критерий К2): чистые функции `app/school/` — журнал, сеанс тура, «Реванш».
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { emptyStadium } from '../../src/engine/home/section';
 import type { Purse } from '../../src/engine/rewards/cash';
@@ -11,6 +12,10 @@ import { setGrade } from '../../src/engine/school/level';
 import { kindOf } from '../../src/engine/school/order';
 import { emptySchool, schoolDef, type School } from '../../src/engine/school/section';
 import { emptyDay } from '../../src/engine/day/section';
+import { factsOfLog } from '../../src/engine/day/log';
+import { expertProgress } from '../../src/engine/school/medal';
+import { fill } from '../../src/app/home/texts';
+import { ru } from '../../src/i18n/ru';
 import type { Task } from '../../src/engine/school/tasks';
 import { step, tourPlan as planOrNull, type Tour } from '../../src/engine/school/tour';
 import { routes } from '../../src/app/router/routes';
@@ -22,7 +27,7 @@ import { trainerGame, trainersDone, waitingKind } from '../../src/engine/school/
 import { trainerPath } from '../../src/app/school/tour';
 import { blockText, matchPlayed, saveFail, tourGate } from '../../src/app/school/gate';
 import { tasks as bankTasks } from '../../src/app/school/tasks';
-import { journalView, needsGrade, schoolExtras, tourWaits } from '../../src/app/school/journal';
+import { journalScrollOf, journalView, needsGrade, schoolExtras, tacticModalView, tourWaits } from '../../src/app/school/journal';
 import { canRetake, coachHint, finishRun, journalFixRun, nextRun, openRun, startFix, submitFix, submitRun, typeInto } from '../../src/app/school/tour';
 
 const num = (i: number): Task => ({ id: `t-n-${i}`, no: i, text: `Сколько будет ${i}?`, answer: { kind: 'integer', value: i }, solution: `Это ${i}.`, verified: true, level: 1 });
@@ -65,11 +70,12 @@ describe('К2 Школа: экран журнала и сеанс тура (067 
     expect(schoolExtras({ ...s, emblem: 0b111 }, day, today, [])).toEqual({ emblemN: 3, tourWaits: true });
   });
 
-  it('К2 Э3.13, Э3.09: журнал пуст — «сейчас» тур 1, дальше строки до 12; тактики и «Знаток» считаются по записям', () => {
+  it('К2 Э3.13, Э3.09: журнал пуст — «сейчас» тур 1, дальше строки до 18 со всеми 4 тактиками; тактики и «Знаток» считаются по записям', () => {
     const v = journalView(emptySchool());
-    expect(v.rows.map((r) => r.type)).toEqual(['now', ...Array<string>(11).fill('next')]);
+    expect(v.rows.map((r) => r.type)).toEqual(['now', ...Array<string>(17).fill('next')]);
     expect(v.rows[0]).toMatchObject({ n: 1, kind: 'number' });
-    expect(v).toMatchObject({ emblem: 0, tactics: { n: 0, of: 4 }, expert: { left: 15, pct: 0, done: false }, ahead: 4 });
+    expect(v.rows.filter((r) => r.tacticId !== null).map((r) => [r.n, r.tacticId])).toEqual([[4, 'wing'], [8, 'press'], [12, 'short'], [16, 'counter']]);
+    expect(v).toMatchObject({ emblem: 0, tactics: { n: 0, of: 4 }, expert: { left: 15, pct: 0, done: false }, ahead: 1 });
     const tours = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ ...entry(n, kindOf(n).id, n === 5 ? 0 : n === 4 || n === 8 ? 3 : 1), ...(n === 5 ? { miss: ['t-a'] } : {}) }));
     const mid = journalView({ ...emptySchool(), tours, emblem: 0b1111 });
     expect(mid.tactics.n).toBe(2);
@@ -177,6 +183,17 @@ describe('К2 Школа: экран журнала и сеанс тура (067 
     expect(openRun(a).tour.i).toBe(0);
     expect(school.tours).toHaveLength(0);
     expect(planOrNull(school, [], 4, 7)).toBeNull();
+  });
+
+  it('К2: openRun с tour.i > 0 готовит пустой ввод для текущей задачи tasks[tour.i], а не tasks[0]', () => {
+    const a = tourPlan(emptySchool(), bank(8), 4, 7);
+    const exprTask: Task = {
+      ...(a.tasks[1] as Task),
+      id: 't-openrun-expr3',
+      answer: { kind: 'expr', parts: [null, '×', '(', null, '+ 2', ')', '=', null], values: [4, 4, 24] },
+    };
+    const mid = { ...a, i: 1, firsts: [true], tasks: [a.tasks[0] as Task, exprTask, ...a.tasks.slice(2)] };
+    expect(openRun(mid).input).toEqual({ kind: 'expr', value: ['', '', ''] });
   });
 });
 describe('К2 Школа: «Реванш» и запись промахов (067-Р88)', () => {
@@ -298,15 +315,66 @@ describe('К2 Школа: показ реплики тренера по флаг
   });
 });
 
-describe('К2 Школа: журнал — готовая эмблема и десять строк пустого журнала (067-Р176–Р178)', () => {
-  // Ловит: «собрана», число показанных строк и «ещё N» считает Vue, а не journalView
-  it('К2: пустой журнал — 10 из 12 строк и «ещё 2»; сыгранный — все строки, «ещё» нет; done — по полной маске', () => {
+describe('К2 Школа: журнал — готовая эмблема, все 18 туров пустого журнала и прокрутка к активному туру (075-Р2)', () => {
+  // Ловит: обрезка пустого журнала до 10/12 строк или прыжок скролла вниз мимо активного тура на Э3.09–10
+  it('К2 (075 Т2): пустой журнал — все 18 строк без обрезки (below = 0, ahead = 1); с тура 17 ahead = 0; done — по полной маске', () => {
     const v = journalView(emptySchool());
-    expect([v.shown, v.below, v.done]).toEqual([10, 2, false]);
+    expect([v.rows.length, v.shown, v.below, v.ahead, v.done]).toEqual([18, 18, 0, 1, false]);
     const some = journalView({ ...emptySchool(), tours: [entry(1, 'number')] });
-    expect([some.shown, some.below]).toEqual([some.rows.length, 0]);
+    expect([some.rows.length, some.shown, some.below, some.ahead]).toEqual([18, 18, 0, 1]);
+    const at17 = journalView({ ...emptySchool(), tours: Array.from({ length: 16 }, (_, i) => entry(i + 1, kindOf(i + 1).id)) });
+    expect([at17.nowN, at17.ahead]).toEqual([17, 0]);
     expect(journalView({ ...emptySchool(), emblem: (1 << v.parts.length) - 1 }).done).toBe(true);
     expect(journalView({ ...emptySchool(), emblem: (1 << v.parts.length) - 2 }).done).toBe(false);
+  });
+
+  it('К2 (075 Т2): journalScrollOf держит .tr.now и 2 строки за ним в окне на Э3.13, Э3.09–10, Э3.11/14 и Э3.12', () => {
+    expect(journalScrollOf(0, 424, 326, 40)).toEqual({ target: 0, tail: 0 });
+    expect(journalScrollOf(1, 492, 298, 40)).toEqual({ target: 0, tail: 0 });
+    expect(journalScrollOf(10, 492, 298, 40)).toEqual({ target: 40, tail: 0 }); // Э3.09–10: сверху тур 2, тур 10 в кадре
+    expect(journalScrollOf(15, 424, 406, 40)).toEqual({ target: 320, tail: 0 }); // Э3.11/14: сверху тур 8, тур 14 в кадре
+    expect(journalScrollOf(35, 492, 1028, 40)).toEqual({ target: 1040, tail: 12 }); // Э3.12: докрутка до целой строки с хвостом 12 px
+  });
+
+  it('К2 (075 Т2): окно тактик Э4.50 — 4 карточки в ряд с турами 4/8/12/16, схемами TacticScheme из components/mini и цветами/ступенью клуба', () => {
+    const empty = tacticModalView(['wing', 'short'], undefined, null);
+    expect(empty.cards).toEqual([
+      { id: 'wing', tour: 4, open: true },
+      { id: 'press', tour: 8, open: false },
+      { id: 'short', tour: 12, open: true },
+      { id: 'counter', tour: 16, open: false },
+    ]);
+    expect(empty.built).toBe(0);
+    expect(empty.gold).toBe(false);
+    expect(empty.ours).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(empty.rival).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(empty.rival).not.toBe(empty.ours);
+    const customClub = { club: { data: { name: 'Молния', kit: { pattern: 'plain', body: '#1e5fd8', sleeves: '#1e5fd8', trim: '#ffffff' } } } } as never;
+    const withHome = tacticModalView(['wing'], customClub, {
+      cur: 12,
+      day: 4,
+      matchesToday: 1,
+      played: 11,
+      stars: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i + 1, 3])),
+      best: 80,
+      coins: 500,
+      fans: 40,
+      bought: ['gate', 'bench', 'fence', 'stands'],
+      friendly: false,
+      round: null,
+      end: false,
+      region: false,
+      pause5: false,
+      extras: { emblemN: 4 },
+    });
+    expect(withHome.built).toBeGreaterThanOrEqual(3);
+    expect(withHome.gold).toBe(true);
+    expect(withHome.ours).toBe('#1e5fd8');
+    expect(withHome.trim).toBe('#ffffff');
+    const modalSrc = readFileSync('src/screens/school/TacticsModal.vue', 'utf8');
+    expect(modalSrc).toContain('../../components/mini/TacticScheme.vue');
+    expect(modalSrc).not.toContain('../mini/');
+    expect(modalSrc).toContain('useHomeInput');
   });
 });
 
@@ -492,5 +560,39 @@ describe('К2 Школа: вход в тур и «Пересдать» (067-Р97
     expect(meta('/school/waits')).toMatchObject({ bare: true });
     expect(meta('/school/tour')).toMatchObject({ menu: 'home' });
     expect(meta('/school/tour')?.bare).toBeUndefined();
+  });
+});
+
+describe('К1 076-Р1 · expertProgress с капом 5, DayStrip и чип пенальти', () => {
+  const mk = (medals: number, knower: number, first = 3): School => ({
+    ...emptySchool(),
+    knower,
+    tours: Array.from({ length: medals }, (_, i) => ({ ...entry(i + 1, kindOf(i + 1).id, 1), first })),
+  });
+  const medalLeft = (s: School): number | undefined => factsOfLog(null, '2026-11-19', 10, 0, s).events.find((e) => e.key === 'medal')?.params?.left as number | undefined;
+
+  it('К1: кап bonusSteps<=5, пороги 9+50 / 10+24 / 10+25, без двойного учёта, DayStrip и чип пенальти', () => {
+    const nine = mk(9, 27 + 50);
+    expect(expertProgress(nine)).toMatchObject({ medals: 9, medalTasks: 27, extraTasks: 50, bonusSteps: 5, steps: 14, done: false, left: 1 });
+    expect(journalView(nine).expert).toMatchObject({ left: 1, pct: 93, done: false, bonusSteps: 5 });
+    expect(medalLeft(nine)).toBe(1);
+    const near = mk(10, 30 + 24);
+    expect(expertProgress(near)).toMatchObject({ medals: 10, extraTasks: 24, bonusSteps: 4, steps: 14, done: false, left: 1 });
+    expect(journalView(near).expert).toMatchObject({ left: 1, pct: 93, done: false, bonusSteps: 4 });
+    expect(medalLeft(near)).toBe(1);
+    const done = mk(10, 30 + 25);
+    expect(expertProgress(done)).toMatchObject({ medals: 10, extraTasks: 25, bonusSteps: 5, steps: 15, done: true, left: 0 });
+    expect(journalView(done).expert).toMatchObject({ left: 0, pct: 100, done: true, bonusSteps: 5 });
+    expect(medalLeft(done)).toBe(0);
+    // Без двойного учёта (40 - 40 = 0), тур без медали с first > 0 идёт в бонус extraTasks (35 - 30 = 5)
+    expect(expertProgress(mk(10, 40, 4))).toMatchObject({ medalTasks: 40, extraTasks: 0, bonusSteps: 0, steps: 10, done: false, left: 5 });
+    const unmedaled: School = { ...mk(10, 35, 3), tours: [...mk(10, 35, 3).tours, { ...entry(11, kindOf(11).id, 0), first: 4 }] };
+    expect(expertProgress(unmedaled)).toMatchObject({ medals: 10, medalTasks: 30, extraTasks: 5, bonusSteps: 1, steps: 11, done: false, left: 4 });
+    // Чип пенальти параметризован по лиге и получает реальный проп league из MatchScreen.vue
+    expect(fill(ru.paper.penalty.knower, { league: ru.league.after.yard })).toBe('+1 к «Знатоку Двора»');
+    expect(fill(ru.paper.penalty.knower, { league: ru.league.after.district })).toBe('+1 к «Знатоку Района»');
+    expect(readFileSync('src/screens/match/PenaltyWindow.vue', 'utf8')).toContain('ru.league.after');
+    expect(readFileSync('src/screens/match/MatchScreen.vue', 'utf8')).toContain(':league="league"');
+    expect(readFileSync('src/screens/match/MatchScreen.vue', 'utf8')).toContain('start.lesson.league');
   });
 });

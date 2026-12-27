@@ -15,11 +15,14 @@ import { beginLearn, commitLearn, inputLearn, isFormsPlay, openLearn, type Learn
 import { progressOf, formAsk, keyAction, missOf, type KeyPress } from '../../src/app/learn/view';
 import { FORMS_GAMES, startForms, type FormsState } from '../../src/engine/learn/forms';
 import { walletDef } from '../../src/engine/rewards/section';
-import { fingerName, formsMissText } from '../../src/app/learn/formsMiss';
+import { fingerName, formsMissText, playerCard } from '../../src/app/learn/formsMiss';
+import { inputTab, startTab } from '../../src/engine/learn/games/tab';
+import { finishLearn, type LearnSave } from '../../src/engine/learn/finish';
+import { startLearn, stepLearn } from '../../src/engine/learn/steps';
+import formsJson from '../../src/content/learn-forms.json';
 import { ru } from '../../src/i18n/ru';
 import { schoolDef } from '../../src/engine/school/section';
 import { stadiumDef } from '../../src/engine/home/section';
-import type { LearnSave } from '../../src/engine/learn/finish';
 
 const entryOf = (matchId: string, at: number, cpm: number) => ({ matchId, seed: 1, events: [], at, cpm });
 const facts = (o: Partial<EntryFacts> = {}): EntryFacts => ({ lesson: 3, keys: 'фываолдж', entries: [], now: 1000, day: '2026-11-19', ...o });
@@ -369,5 +372,88 @@ describe('К8 (067 Т18, шаг 2а): карточки перерыва и «П�
     expect(again.rights).toEqual({ card, fresh: 'mouse' });
     const newer = rightsStep(again, { do: 'played', game: 'tab', rights: card }).state;
     expect(newer.rights!.fresh).toBe('tab');
+  });
+});
+
+describe('К13 (072 Т57, Ц4.6b): Моменты 18 и 23 — Tab, монеты по медали, keyAction и Отбор/Пары', () => {
+  it('К13 (Момент 18): tab.ts в каждой партии из 5 пасов гарантирует ≥ 2 коротких прямых (+1/+2) и ≥ 2 коротких обратных (-1/-2) хода', () => {
+    // Ловит: партия состоит только из прямых ходов (Shift+Tab не тренируется) или только из обратных.
+    for (let seed = 1; seed <= 50; seed++) {
+      let s = startTab(seed);
+      let fwd = 0;
+      let back = 0;
+      for (let pass = 0; pass < 5; pass++) {
+        const n = s.numbers.length;
+        const ahead = (s.target - s.focus + n) % n;
+        const rev = (s.focus - s.target + n) % n;
+        expect(ahead === 1 || ahead === 2 || rev === 1 || rev === 2, `seed=${seed} pass=${pass}`).toBe(true);
+        if (ahead <= 2) fwd++;
+        else back++;
+        const step = ahead <= rev ? 'tab' : 'shiftTab';
+        for (let k = 0; k < Math.min(ahead, rev); k++) s = inputTab(s, step);
+        s = inputTab(s, 'enter');
+      }
+      expect(s.done, `seed=${seed}`).toBe(true);
+      expect(s.misses, `seed=${seed}`).toBe(0);
+      expect(fwd, `seed=${seed} fwd`).toBeGreaterThanOrEqual(2);
+      expect(back, `seed=${seed} back`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('К13 (Момент 8): finishLearn платит строго за новые ступени медали (20 / 50 / 100 %, мин. 1 ●) и платит 0 за повтор', () => {
+    // Ловит: одинаковая выплата за Бронзу/Серебро/Золото, фарм повторов или 0 монет за Бронзу при малой ставке.
+    const makeRun = (misses: number, ms: number, seed: number) => {
+      let r = startLearn('squad', { now: 1000 }, seed);
+      for (let i = 0; i < misses; i++) r = stepLearn(r, { type: 'miss' });
+      return stepLearn(r, { type: 'finish', at: 1000 + ms });
+    };
+    const save0 = (): LearnSave => ({ learn: learnDef.empty(), wallet: walletDef.empty(), school: schoolDef.empty(), stadium: stadiumDef.empty() });
+    // Ставка 6,00 (squad norm=1.25 при 125 зн/мин) → с нуля Бронза 1 ● (120 сотых), Серебро 3 ● (300), Золото 6 ● (600)
+    const hiCtx = { now: 1000, day: '2026-12-13', lesson: 30, tour: 20, speeds: [125, 125, 125], learned: ['ф', 'ы', 'в', 'а', 'о', 'л', 'д', 'ж'] };
+    const bronze = finishLearn(save0(), makeRun(3, 90_000, 1), hiCtx);
+    const silver = finishLearn(save0(), makeRun(1, 90_000, 2), hiCtx);
+    const gold = finishLearn(save0(), makeRun(0, 20_000, 3), hiCtx);
+    expect(bronze.view!.step).toBe(1);
+    expect(silver.view!.step).toBe(2);
+    expect(gold.view!.step).toBe(3);
+    expect(bronze.view!.coins).toBe(1);
+    expect(silver.view!.coins).toBe(3);
+    expect(gold.view!.coins).toBe(6);
+    // Малая ставка (2,00) на Бронзе (0,40 < 1) — минимум 1 ●, повтор Бронзы — 0 ●
+    const loCtx = { ...hiCtx, speeds: [] };
+    const bronzeMin = finishLearn(save0(), makeRun(3, 90_000, 4), loCtx);
+    expect(bronzeMin.view!.coins).toBe(1);
+    expect(bronzeMin.save.learn.rest).toBe(0);
+    expect(finishLearn(bronzeMin.save, makeRun(3, 85_000, 6), loCtx).view!.coins).toBe(0);
+    // Уже на золоте — 0 монет
+    const afterGold = finishLearn(gold.save, makeRun(0, 18_000, 5), hiCtx);
+    expect(afterGold.view!.coins).toBe(0);
+  });
+
+  it('К13 (Момент 18): keyAction в игре tab принимает пас по Enter, NumpadEnter и физическому Space (без repeat)', () => {
+    // Ловит: NumpadEnter или Пробел не отдают пас в «Tab по защитникам»; удержание клавиши шлёт серию пасов.
+    const base = { repeat: false, shift: false, plainButton: false };
+    expect(keyAction('play', 'tab', { key: 'Enter', ...base }, false)).toEqual({ do: 'feed', input: { game: 'tab', input: 'enter' } });
+    expect(keyAction('play', 'tab', { key: 'Enter', code: 'NumpadEnter', ...base }, false)).toEqual({ do: 'feed', input: { game: 'tab', input: 'enter' } });
+    expect(keyAction('play', 'tab', { key: ' ', code: 'Space', ...base }, false)).toEqual({ do: 'feed', input: { game: 'tab', input: 'enter' } });
+    expect(keyAction('play', 'tab', { key: ' ', code: 'Space', ...base, repeat: true }, false)).toBeNull();
+  });
+
+  it('К13 (Момент 23): learn-forms.json — строчные буквы в кавычках, playerCard отдаёт амплуа, pairsPos содержит все 4 амплуа', () => {
+    // Ловит: заглавная буква у игрока вместо строчной в кавычках; потеря амплуа в playerCard или в 2-м раунде «Пар».
+    for (const p of formsJson.players) {
+      expect(p.name).toMatch(/^Игрок «[а-яё]»$/);
+      const c = playerCard(p.name);
+      expect(c).not.toBeNull();
+      expect(['вратарь', 'защитник', 'полузащитник', 'нападающий']).toContain(c!.pos);
+    }
+    const pairs = startForms('pairs', ['ф', 'ы', 'в', 'а', 'о', 'л', 'д', 'ж'], 5)!;
+    const round2 = pairs.tasks[1]!;
+    expect(round2.text).toBe('pairsPos');
+    expect(round2.answer.kind).toBe('match');
+    if (round2.answer.kind === 'match') {
+      const posIds = new Set(round2.answer.left.map((name) => playerCard(name)?.posId));
+      expect([...posIds].sort()).toEqual(['def', 'fwd', 'gk', 'mid']);
+    }
   });
 });

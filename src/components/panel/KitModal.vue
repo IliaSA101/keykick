@@ -69,6 +69,7 @@ function onLayerKey(e: KeyboardEvent): void {
   }
   if (e.key === 'Escape' && props.escClose) {
     e.preventDefault();
+    e.stopPropagation();
     emit('close');
     return;
   }

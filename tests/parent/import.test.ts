@@ -189,11 +189,11 @@ describe('К12: совпадение игроков и лимит', () => {
     expect(mine.mem.snapshot()).toEqual(snap);
   });
 
-  it('К12 overLimit: в игре было бы больше 4 игроков — весь отказ, ни одного записанного байта', async () => {
+  it('К12 overLimit: в игре было бы больше 16 игроков (072-Р5) — весь отказ, ни одного записанного байта', async () => {
     // Ловит: частичный импорт (063-Р11): первых игроков записали, остальных нет, ребёнок видит «половину клуба».
-    const file = world([kid('p-1', 1), kid('p-2', 2), kid('p-3', 3)]);
+    const file = world(Array.from({ length: 10 }, (_, i) => kid(`p-${i + 1}`, i + 1)));
     const text = exported(file.transfer);
-    const mine = world([kid('p-4', 4), kid('p-5', 5)]);
+    const mine = world(Array.from({ length: 7 }, (_, i) => kid(`m-${i + 1}`, i + 20)));
     const snap = mine.mem.snapshot();
     const plan = mine.transfer.plan(text);
     expect(plan.kind === 'ok' && plan.overLimit).toBe(true);

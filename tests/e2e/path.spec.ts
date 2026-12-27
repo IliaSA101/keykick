@@ -31,7 +31,7 @@ const homeMapChip = (page: Page) => page.locator('.homerow').getByRole('button',
 async function reloadHomeFixture(page: Page, id: string, viewport: { width: number; height: number }): Promise<void> {
   await page.setViewportSize(viewport)
   await firstRun(page)
-  await page.goto('./#/parent')
+  await page.goto('./#/parent?tab=probe')
   await expect(page.getByRole('heading', { name: probe.title })).toBeVisible()
   await expect(page.locator('[data-probe=lesson] option')).not.toHaveCount(0)
   await page.locator('[data-probe=code]').fill(id)
@@ -79,10 +79,11 @@ async function passChain(page: Page): Promise<void> {
 }
 
 /** С итога матча дальше: «Итог дня» (если предложен) и кнопка выхода с карточки; цепочку ведёт `passChain`. */
-async function passResult(page: Page, exit: 'home' | 'next' = 'home'): Promise<void> {
+async function passResult(page: Page, exit: 'home' | 'next' | 'pack' = 'home'): Promise<void> {
   const summary = page.getByRole('button', { name: ru.day.act.summary })
   if (await summary.isVisible()) await summary.click()
-  await page.getByRole('button', { name: ru.result[exit] }).click()
+  const label = exit === 'pack' ? ru.album.pack.openBtn : ru.result[exit]
+  await page.getByRole('button', { name: label }).click()
 }
 
 test('4.7: справка сама один раз, пять шагов стрелками, стенд и F5 без автопоказа', async ({ page }) => {
@@ -260,7 +261,7 @@ test('4.12: повтор пройденного текущего 13-го — и�
   // Ловит исходную находку Д1.6: current застрял на уже пройденном 13-м — итог обещал 13-й, пак называл 12-й.
   await page.setViewportSize({ width: 1024, height: 640 })
   await firstRun(page)
-  await page.goto('./#/parent')
+  await page.goto('./#/parent?tab=probe')
   await expect(page.getByRole('heading', { name: probe.title })).toBeVisible()
   const lessons = page.locator('[data-probe=lesson]')
   await expect(lessons.locator('option')).not.toHaveCount(0)
@@ -268,7 +269,7 @@ test('4.12: повтор пройденного текущего 13-го — и�
   if (label14 === undefined) throw new Error('нет урока 14 в списке')
   await lessons.selectOption({ label: label14 })
   await page.getByLabel(probe.todayN).fill('1')
-  await page.getByRole('button', { name: probe.set }).click()
+  await page.getByRole('button', { name: probe.set, exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: probe.done })).toBeVisible()
   await page.getByRole('link', { name: probe.go }).click()
   await expect(page).toHaveURL(/#\/home$/)
@@ -356,7 +357,7 @@ test('К13 4.17: Esc на закрытом → F5 на Доме → повтор
       return true
     },
   })
-  await passResult(page, 'next')
+  await passResult(page, 'pack')
   await expect(page).toHaveURL(/#\/pack\?source=cup$/)
   await expect(label).toHaveText('За первую победу в раунде Кубка')
   await page.reload()
@@ -406,7 +407,7 @@ test('4.4: латинская f на ожидаемой русской А — п
 
   // В разминке длинная фраза не должна вытеснять предупреждение за viewport (живой смотр 065 Т12).
   await expect(phase).toHaveText(ru.match.phase.warmup)
-  await expect(current).toHaveText('А')
+  await expect(current).toHaveText('а')
   const warmBefore = await cursorPos(page)
   await pressPhysical(cdp, 'f', 'KeyF')
   const hint = page.locator('.status .layout-hint')
@@ -428,23 +429,32 @@ test('4.4: латинская f на ожидаемой русской А — п
   await expect.poll(() => cursorPos(page)).toBe(warmBefore + 1)
 
   for (let i = 0; i < 200; i++) {
-    const last = await current.evaluate((el) => el.nextElementSibling === null)
-    const pos = await cursorPos(page)
-    if ((await phase.innerText()) === ru.match.phase.half1 && (await current.innerText()) === 'А' && pos > 0 && !last) break
-    const row = page.locator('.plate .row.cur')
-    const rowHandle = await row.elementHandle()
-    const shown = await current.evaluate((el) => el.classList.contains('sp') ? ' ' : (el.textContent ?? ''))
-    await pressChar(cdp, shown)
+    const snap = await page.evaluate(() => {
+      const cur = document.querySelector('.plate .row.cur .c.cur')
+      const ph = document.querySelector('.board .cap.l')?.textContent?.trim() ?? ''
+      if (!cur) return null
+      const children = [...(cur.parentElement?.children ?? [])]
+      return {
+        phase: ph,
+        pos: children.indexOf(cur),
+        last: cur.nextElementSibling === null,
+        shown: cur.classList.contains('sp') ? ' ' : (cur.textContent ?? ''),
+      }
+    })
+    if (snap === null) break
+    if (snap.phase === ru.match.phase.half1 && snap.shown === 'а' && snap.pos > 0 && !snap.last) break
+    const rowHandle = await page.locator('.plate .row.cur').elementHandle()
+    await pressChar(cdp, snap.shown)
     await page.waitForFunction(({ row: oldRow, pos: oldPos }) => {
       const cur = document.querySelector('.plate .row.cur .c.cur')
       if (!cur) return true
       return cur.closest('.row') !== oldRow || [...(cur.parentElement?.children ?? [])].indexOf(cur) !== oldPos
-    }, { row: rowHandle, pos })
+    }, { row: rowHandle, pos: snap.pos })
   }
-  await expect(current).toHaveText('А')
+  await expect(current).toHaveText('а')
 
   const before = await cursorPos(page)
-  await expect(page.locator('.status .reserve .b')).toHaveCount(3)
+  await expect(page.locator('.status .reserve .b, .status .reserve .save-dot')).toHaveCount(3)
   await pressPhysical(cdp, 'f', 'KeyF')
   await expect(hint).toHaveText(ru.match.status.layout)
   await expect(hint).toBeVisible()
@@ -519,7 +529,7 @@ test('второй матч строит ступень → итог → Дом 
   expect(await grew()).toBe(0)
   // матч 2: после 2-го урока строятся «ворота» — праздник «ступень» ведёт в Дом, там играет М4
   await playOne(page)
-  await passResult(page, 'next') // «Дальше» ведёт на Карту; праздник «ступень» перебивает её и ведёт на Дом (071-Р61)
+  await passResult(page, 'pack') // «Открыть пак» при ожидающем паке ведёт в цепочку; праздник «ступень» перебивает её и ведёт на Дом (071-Р61)
   await passChain(page)
   await expect.poll(grew).toBeGreaterThan(0)
   const seen = await grew()

@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ENTER_DELAY, cycleIndex, enterAllowed } from '../../src/components/panel/focusCycle';
 import { createLayerStack } from '../../src/components/panel/layerStack';
 import { clipName, oldVersionUrl } from '../../src/components/shell/footer';
+import { logoCanGoSplash } from '../../src/components/shell/logo';
 import { STAGE_WIDE_MAX, isNarrowStage, stageInsetOf, stageScale } from '../../src/components/shell/stageScale';
 import { offOf, sceneLeftOf } from '../../src/components/home/geometry';
 import { headerInsetOf } from '../../src/components/home/useStageWidth';
@@ -15,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import { breakAddress, breakClockText, breakPathFree, guardBreak, safeBreakFrom } from '../../src/app/break/guard';
 import { guardRoute, type EntrySource } from '../../src/app/router/guard';
 import { houseLockedOf } from '../../src/app/router/houseLock';
+import { safeShopFrom, shopAddress } from '../../src/app/shop/input';
 import { emptyDay } from '../../src/engine/day/section';
 import type { Status } from '../../src/app/save/session';
 import type { EntryInput } from '../../src/engine/players/entry';
@@ -87,10 +89,15 @@ describe('сцена-масштаб (К7)', () => {
 
     const header = src('src/components/shell/ShellHeader.vue');
     expect(header).toContain('props.inset === undefined ? stageInsetOf(stageWidth.value) : props.inset');
+    expect(header).toContain('paddingLeft: `${10 + effectiveInset}px`');
+    expect(header).toContain('paddingRight: `${8 + effectiveInset}px`');
+    expect(header).not.toContain('left: `${effectiveInset}px`');
 
     const headCss = src('src/styles/kit/head.css');
     expect(headCss).toContain('left: calc(var(--stage-inset, 0px) + 16px);');
     expect(headCss).toContain('right: calc(var(--stage-inset, 0px) + 16px);');
+    expect(headCss).toContain('.kb-stats .kb-chip');
+    expect(headCss).toContain('min-width: 112px;');
 
     expect(src('src/components/home/HomeScene.vue')).toContain('stageInsetOf(props.width)');
     expect(src('src/components/home/HomeScene.vue')).toContain('sceneLeftOf(props.width)');
@@ -133,6 +140,8 @@ describe('строка низа', () => {
     expect(oldVersionUrl('/keykick/')).toBe('/keykick/v1/');
     expect(oldVersionUrl('/keykick/next/')).toBe('/keykick/v1/');
     expect(oldVersionUrl('/')).toBe('/v1/');
+    expect(oldVersionUrl('/keykick/', 'Саша')).toBe('/keykick/v1/?player=%D0%A1%D0%B0%D1%88%D0%B0');
+    expect(oldVersionUrl('/keykick/next/', '   ')).toBe('/keykick/v1/');
   });
 });
 
@@ -369,5 +378,152 @@ describe('шапка первого запуска (067 Т22, Р288)', () => {
     const card = source('src/components/club/CoachCard.vue');
     expect(card).toContain('.ccard.sel');
     expect(card).toContain('border-color: #fff');
+  });
+});
+
+describe('072 Т35 (Ц3.2): единые шапки, честный возврат Лавки и «Закрыть · Esc» в модалках', () => {
+  const source = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+  it('К13 072 Т35: честный возврат Лавки помнит экран-источник, не допускает /shop→/shop и внешних адресов', () => {
+    // Ловит: возврат из Лавки всегда на /home, петлю /shop?from=/shop и открытый редирект.
+    expect(shopAddress('/school')).toBe('/shop?from=%2Fschool');
+    expect(shopAddress('/locker?view=players')).toBe('/shop?from=%2Flocker%3Fview%3Dplayers');
+    expect(shopAddress('/base')).toBe('/shop?from=%2Fbase');
+    expect(shopAddress('/home')).toBe('/shop');
+    expect(shopAddress('/shop')).toBe('/shop');
+    expect(shopAddress('/shop?from=/school')).toBe('/shop');
+
+    expect(safeShopFrom('/school')).toBe('/school');
+    expect(safeShopFrom('/locker?view=players')).toBe('/locker?view=players');
+    expect(safeShopFrom(undefined)).toBe('/home');
+    for (const bad of ['', '/shop', '/shop?x=1', 'https://evil.example', '//evil.example', '/\\evil', ['/school']]) {
+      expect(safeShopFrom(bad), String(bad)).toBe('/home');
+    }
+    expect(source('src/components/league/ScreenHead.vue')).toContain('shopAddress(originFrom.value)');
+    expect(source('src/components/league/ScreenHead.vue')).toContain('router.replace');
+    expect(source('src/screens/shop/ShopScreen.vue')).toContain('safeShopFrom(route.query.from)');
+  });
+
+  it('К13 072 Т35: единая правая кнопка «Назад · Esc» во всех зданиях и играх Базы, исключение — TourScreen; Школа без «Дом › »', () => {
+    // Ловит: возврат разнобоя «Дом · Esc» / «На Базу · Esc», потерю «Выйти из тура» и лишний префикс «Дом › » в Школе.
+    const screens = [
+      'src/screens/shop/ShopScreen.vue',
+      'src/screens/awards/AwardsScreen.vue',
+      'src/screens/album/LockerScreen.vue',
+      'src/screens/school/SchoolScreen.vue',
+      'src/screens/museum/MuseumScreen.vue',
+      'src/screens/base/BaseScreen.vue',
+      'src/screens/coach/CoachScreen.vue',
+    ];
+    for (const file of screens) {
+      const code = source(file);
+      expect(code, file).toContain('`${ru.kit.back} · ${ru.kit.esc}`');
+      expect(code, file).not.toContain('`${ru.frame.menu.home} · ${ru.kit.esc}`');
+      expect(code, file).not.toContain('`${ru.learn.end.base} · ${ru.kit.esc}`');
+    }
+    expect(source('src/screens/fun/FunHead.vue')).toContain('{{ ru.kit.back }} · {{ ru.kit.esc }}');
+    expect(source('src/screens/school/TourScreen.vue')).toContain('{{ t.exit }} <kbd>{{ ru.kit.esc }}</kbd>');
+    expect(source('src/screens/school/SchoolScreen.vue')).toContain(':title="ru.home.houses.school"');
+    expect(source('src/screens/school/SchoolScreen.vue')).not.toContain('ru.frame.menu.home} ›');
+  });
+
+  it('К13 072 Т35: системная кнопка «Закрыть · Esc» в шапке HandsHelpModal (+ .seg 44px) и в активном раунде LearnWindow', () => {
+    // Ловит: пропажу кнопки закрытия мышью в #head справки, узкую 8px зону клика .seg и слепую зону в play-шаге LearnWindow.
+    const help = source('src/components/keyboard/HandsHelpModal.vue');
+    expect(help).toContain('<template #head>');
+    expect(help).toContain('{{ ru.kit.close }}');
+    expect(help).toContain('.seg::before');
+    expect(help).toContain('height: 44px;');
+
+    const learn = source('src/components/learn/LearnWindow.vue');
+    expect(learn).toContain("v-if=\"f.step === 'play'\"");
+    expect(learn).toContain('{{ ru.kit.close }}');
+  });
+
+  it('К13 072 Т36: кликабельный логотип в ShellHeader ведёт на #/ вне матча/тура/раунда и заблокирован в игре; PlayerMenu открывает общее окно «Что нового»', () => {
+    // Ловит: логотип не кликается с Дома/Карты, выкидывает ребёнка посреди матча/тура/мини-игры или пункт «Что нового» в PlayerMenu снова стал неактивной строкой.
+    for (const r of ['home', 'map', 'cup', 'path', 'club', 'locker', 'shop', 'museum', 'school', 'base', 'coach']) {
+      expect(logoCanGoSplash({ match: false, firstRun: false, routeName: r }), r).toBe(true);
+    }
+    expect(logoCanGoSplash({ match: true, firstRun: false, routeName: 'match' })).toBe(false);
+    expect(logoCanGoSplash({ match: false, firstRun: true, routeName: 'start' })).toBe(false);
+    for (const active of ['match', 'school-tour', 'school-kicks', 'base-game']) {
+      expect(logoCanGoSplash({ match: false, firstRun: false, routeName: active }), active).toBe(false);
+    }
+
+    const header = source('src/components/shell/ShellHeader.vue');
+    expect(header).toContain('href="#/"');
+    expect(header).toContain('logoCanGoSplash');
+    expect(header).toContain('ru.frame.logoHome');
+
+    const menu = source('src/components/shell/PlayerMenu.vue');
+    expect(menu).toContain('openWhatsNew');
+    expect(menu).not.toContain('class="ver"');
+
+    const modal = source('src/components/versions/WhatsNewModal.vue');
+    expect(modal).toContain('<template #head>');
+    expect(modal).toContain('{{ ru.kit.close }}');
+    expect(modal).toContain('{{ ru.home.buildingClose }}');
+  });
+});
+
+describe('073 Т6 (Ц5.5): золотая кайма, 3 роли кнопок с :hover и двухрежимный SoundMenu', () => {
+  const source = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+  it('К13 073 Т6 (Момент 8 ч. 1): все главные зелёные кнопки .key-btn.primary держат золотую кайму #f4c24a без до-В1 правила белой каймы', () => {
+    // Ловит: возврат костыля 11.11 с белой каймой `.key-btn.primary` внутри `.panel`/`.pop`/`.on-blue`/`.sc-main`.
+    const css = source('src/styles/kit/buttons.css');
+    expect(css).toContain('0 0 0 3px #f4c24a');
+    expect(css).not.toContain(':is(.panel, .kb-event, .kb-bub, .pop, .on-blue, .sc-main) .key-btn.primary');
+  });
+
+  it('К13 073 Т6 (Момент 7): единый живой :hover под @media (hover: hover) в ките и шапке, закрытые .lock без подсветки', () => {
+    // Ловит: пропажу @media (hover: hover) (залипание тача / сдвиг покоя) или подсветку закрытых .lock объектов.
+    const files = [
+      'src/styles/kit/buttons.css',
+      'src/styles/kit/header.css',
+      'src/styles/kit/head.css',
+      'src/styles/kit/places.css',
+      'src/styles/kit/cupcard.css',
+      'src/styles/kit/coach.css',
+      'src/screens/start/SplashPanel.vue',
+      'src/screens/start/SplashScreen.vue',
+      'src/components/shell/PlayerMenu.vue',
+    ];
+    for (const file of files) {
+      expect(source(file), file).toContain('@media (hover: hover)');
+    }
+    expect(source('src/styles/kit/places.css')).toContain('button.kb-place:not(.lock):not(:disabled):hover');
+    expect(source('src/styles/kit/head.css')).toContain('.kb-stats .st.link:hover');
+    expect(source('src/styles/kit/head.css')).toContain('.kb-stats .co.shop.link:hover');
+    expect(source('src/styles/kit/head.css')).toContain('.kb-stats .fa.link:hover');
+    expect(source('src/styles/kit/cupcard.css')).toContain('button.kb-cupcard:not(:disabled):hover');
+    expect(source('src/styles/kit/coach.css')).toContain('.kb-bub .x:hover');
+  });
+
+  it('К13 073 Т6 (Момент 9): двухрежимный SoundMenu (~300px) — быстрый ↔ Уровни, Esc закрывает всё меню, повторное открытие в быстром режиме', () => {
+    // Ловит: сломанное переключение quick ↔ levels, потерю размонтирования поповера при закрытии (повторное открытие в «Уровнях») или ломку одиночного KitToggle.
+    const menu = source('src/components/shell/SoundMenu.vue');
+    expect(menu).toContain("ref<'quick' | 'levels'>('quick')");
+    expect(menu).toContain('width: 300px;');
+    expect(menu).toContain("switchMode('levels')");
+    expect(menu).toContain("switchMode('quick')");
+    expect(menu).toContain('<SoundLevels');
+    expect(menu).toContain('full');
+
+    const levels = source('src/components/sound/SoundLevels.vue');
+    expect(levels).toContain('ru.kit.back');
+    expect(levels).toContain('ru.sound.levels');
+    expect(levels).toContain('type="range"');
+
+    const btn = source('src/components/shell/SoundButton.vue');
+    expect(btn).toContain('<SoundMenu v-if="open && !show" />');
+    expect(btn).toContain('usePopover(root, button)');
+
+    const toggle = source('src/components/kit/KitToggle.vue');
+    expect(toggle).toContain('full?: boolean');
+    const toggleCss = source('src/styles/kit/toggle.css');
+    expect(toggleCss).toContain('.toggle.full');
+    expect(toggleCss).toContain('justify-content: space-between;');
   });
 });

@@ -4,7 +4,7 @@
  * Чистые функции: день и итог матча приходят снаружи.
  */
 import { isControl, stepAfter } from '../home/yard';
-import { EXPERT_AT, medalTourOn, medalTours } from '../school/medal';
+import { expertProgress, medalTourOn } from '../school/medal';
 import type { School } from '../school/section';
 import type { DayFact, DayFacts } from './summary';
 
@@ -76,7 +76,7 @@ export function factsOfLog(log: DayLog | null, day: string, next: number | null,
   if (cur !== null && cur.stage !== null) events.push({ key: 'stage', params: { id: cur.stage } });
   const medal = school === null ? null : medalTourOn(school, day);
   if (medal !== null && school !== null) {
-    const left = Math.max(0, EXPERT_AT - medalTours(school));
+    const { left } = expertProgress(school);
     events.push({ key: 'medal', params: { n: medal, left } });
   }
   if (cur !== null && cur.cup !== null) events.push({ key: 'cup', params: { a: cur.cup.a, b: cur.cup.b, street: cur.cup.street } });

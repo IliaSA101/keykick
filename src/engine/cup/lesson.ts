@@ -6,6 +6,7 @@ import cfg from '../../content/match.json';
 import { rank, type FormState } from '../form/rank';
 import type { CourseLesson } from '../plan/lesson';
 import { lettersOf, unique } from '../plan/lessonModel';
+import { cupRecipe } from '../plan/recipes';
 import { KO_ROUNDS } from './rounds';
 import type { RoundKey } from './types';
 
@@ -40,8 +41,12 @@ export function cupLesson(anchor: number, course: readonly CourseLesson[], form:
   const keys = unique(course.filter((l) => l.n <= anchor).map((l) => l.keys).join('')).join('');
   const weak = weakFingerKeys(form, lettersOf({ keys }));
   const attacks = base.attacks.map((a) => Math.round(a * CUP_BOOST));
-  const rows = Math.max(base.rows, Math.ceil(Math.max(...attacks) / base.rowWidth));
-  return {
+  const recipe = cupRecipe(base);
+  const rows = recipe ? recipe.rows : Math.max(base.rows, Math.ceil(Math.max(...attacks) / base.rowWidth));
+  // Пороги Кубка v2.5 (Момент 24 ч. 1): 5 строк (9, 14, 18, 21, 24, 32) → 2/6; 4 строки (28) → 2/5.
+  const g = recipe ? 2 : base.g;
+  const c = recipe ? (rows >= 5 ? 6 : 5) : base.c;
+  const out: CourseLesson = {
     ...base,
     id: `${base.id.replace(/\.[^.]+$/, '')}.cup-${anchor}`,
     friendly: false,
@@ -52,6 +57,13 @@ export function cupLesson(anchor: number, course: readonly CourseLesson[], form:
     focusWeak: Math.max(base.focusWeak, 2),
     attacks,
     rows,
+    g,
+    c,
     tips: [],
   };
+  if (weak !== '') out.cupWeak = weak;
+  else delete out.cupWeak;
+  if (recipe !== undefined) out.recipe = recipe;
+  else delete out.recipe;
+  return out;
 }

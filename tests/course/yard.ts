@@ -9,6 +9,7 @@ import ruFrames from '../../src/content/courses/ru/leagues.json';
 import yardManifest from '../../src/content/packs/ru.yard/pack.json';
 import yardLessons from '../../src/content/packs/ru.yard/lessons.json';
 import yardText from '../../src/content/packs/ru.yard/text.ru.json';
+import yardRecipes from '../../src/content/packs/ru.yard/recipes.json';
 import type { Pack } from '../../src/content/schema/pack';
 import { checkDictionaryFits, parseDictionary } from '../../src/engine/plan/dictionary';
 import type { CourseLesson, Dictionary } from '../../src/engine/plan/lesson';
@@ -20,7 +21,7 @@ export { keymap };
 /** Раскладка курса `ru` — из его `course.json`. */
 export const LAYOUT = ruCourse.layout;
 
-export const yardPack = { manifest: yardManifest, lessons: yardLessons, text: { ru: yardText } } as unknown as Pack;
+export const yardPack = { manifest: yardManifest, lessons: yardLessons, text: { ru: yardText }, recipes: yardRecipes } as unknown as Pack;
 
 export const yardContext: LessonsContext = { lang: 'ru', layout: LAYOUT, keymap, league: 'yard', lessons: ruFrames.find((f) => f.id === 'yard')!.lessons };
 

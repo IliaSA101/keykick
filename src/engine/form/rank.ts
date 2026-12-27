@@ -6,8 +6,12 @@
  */
 import cfg from '../../content/match.json';
 import type { Press } from '../match/types';
+import { findChar, type Finger, type Layout } from '../typing/keymap';
+import { keymap } from '../typing/layouts';
 
 export type FormCfg = typeof cfg.form;
+
+const DEFAULT_LAYOUT: Layout = 'jcuken-win';
 
 /** Окно пальца: биты строкой `'1'`/`'0'` (старые слева), ранг (не падает), кандидат на высокий ранг и его серия. */
 export interface FingerForm {
@@ -16,7 +20,7 @@ export interface FingerForm {
   cand: { rank: number; n: number };
 }
 
-/** Форма игрока по пальцам (`lp`, `lr`, … из `squad`); пальца нет — всё с нуля. */
+/** Форма игрока по пальцам (`lp`…`rp` и `th` для пробела); пальца нет — всё с нуля. */
 export interface FormState {
   fingers: Record<string, FingerForm>;
 }
@@ -25,10 +29,14 @@ export const emptyForm = (): FormState => ({ fingers: {} });
 
 const emptyFinger = (): FingerForm => ({ w: '', max: 0, cand: { rank: 0, n: 0 } });
 
-/** Палец основной клавиши: строчный знак из `squad[].keys`; не основная клавиша — `null`. */
-export function fingerOf(ch: string): string | null {
-  const c = ch.toLowerCase();
-  return cfg.squad.find((p) => Array.from(p.keys).includes(c))?.finger ?? null;
+/** Палец клавиши в раскладке (`jcuken-win` по умолчанию): символ (включая пробел `' '`) или код клавиши (`ShiftLeft`, `ShiftRight`, `Space`); чужая — `null`. */
+export function fingerOf(ch: string, layout: Layout = DEFAULT_LAYOUT): Finger | null {
+  if (ch === '' || !(layout in keymap.byChar)) return null;
+  if (ch.length === 1) {
+    const hit = findChar(keymap, layout, ch) ?? findChar(keymap, layout, ch.toLowerCase());
+    return hit?.key.finger ?? null;
+  }
+  return keymap.byCode.get(ch)?.finger ?? null;
 }
 
 /** Ранг пальца 0…4; неизвестный палец и пустая форма — 0, не падает. */
@@ -67,10 +75,15 @@ export interface FormGrowth {
  * Итог матча (или минуты тренера): нажатия попадают в окна, затем ранги пересматриваются один раз.
  * Ранги растут и в проигранном матче; падать не могут. Возвращает новую форму и рост (для строки итога).
  */
-export function applyPresses(form: FormState, presses: readonly Press[], rules: FormCfg = cfg.form): { form: FormState; grew: FormGrowth[] } {
+export function applyPresses(
+  form: FormState,
+  presses: readonly Press[],
+  rules: FormCfg = cfg.form,
+  layout: Layout = DEFAULT_LAYOUT,
+): { form: FormState; grew: FormGrowth[] } {
   const bits: Record<string, string> = {};
   for (const p of presses) {
-    const f = fingerOf(p.ch);
+    const f = fingerOf(p.ch, layout);
     if (f !== null) bits[f] = (bits[f] ?? '') + (p.ok ? '1' : '0');
   }
   const fingers: Record<string, FingerForm> = { ...form.fingers };

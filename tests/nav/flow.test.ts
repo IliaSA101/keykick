@@ -3,8 +3,10 @@
  * пройденную лигу, адрес и двое игроков — сценарии 054 §«Сценарии» и «Состояния и края».
  * У каждого теста строка «Ловит:» — какую поломку он видит.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { clubWindowTo } from '../../src/app/head/windows';
+import { routeTransitionName } from '../../src/app/nav/transition';
 import { NAV, advance, navigate, openAt, parseAddress, start, formatAddress } from '../../src/engine/nav';
 import { CITY, DISTRICT, ctxOf, menu, play } from './helpers';
 
@@ -257,5 +259,43 @@ describe('К5 «Клуб» — окно поверх экрана (071 Т3, 071-
     expect(clubWindowTo('map', { path: '/map', query: { league: 'district', win: 'sheet' } })).toEqual({ path: '/map', query: { league: 'district', win: 'club' } });
     expect(clubWindowTo('club', { path: '/club', query: {} })).toBeNull();
     expect(clubWindowTo('school', { path: '/school', query: {} })).toBeNull();
+  });
+});
+
+describe('К12 переход маршрутов Дом ↔ Карта М9 — routeTransitionName (072 Т27б)', () => {
+  it('К12 строго для пары home ↔ map: hm-out и hm-in; остальные маршруты, стенд и reduced: true — пустая строка', () => {
+    // Ловит: задержку перехода на match/cup/path/frame; отсутствие анимации на Дом ↔ Карта; движение при reduced-motion.
+    expect(routeTransitionName('home', 'map', false)).toBe('hm-out');
+    expect(routeTransitionName('map', 'home', false)).toBe('hm-in');
+    expect(routeTransitionName('home', 'map', true)).toBe('');
+    expect(routeTransitionName('map', 'home', true)).toBe('');
+    for (const [from, to] of [
+      ['home', 'path'],
+      ['path', 'home'],
+      ['map', 'path'],
+      ['home', 'cup'],
+      ['home', 'match'],
+      ['home', 'school'],
+      ['home', 'frame'],
+      ['dev-frame', 'home'],
+      ['home', 'home'],
+      [undefined, 'home'],
+      [null, 'map'],
+    ] as const) {
+      expect(routeTransitionName(from, to, false), `${String(from)} -> ${String(to)}`).toBe('');
+    }
+  });
+
+  it('К12 контракт App.vue: RouterView использует Transition mode="out-in" с routeTransitionName и снимает guard в onUnmounted', () => {
+    const app = readFileSync(new URL('../../src/App.vue', import.meta.url), 'utf8');
+    expect(app).toContain('routeTransitionName');
+    expect(app).toContain('<Transition');
+    expect(app).toContain('mode="out-in"');
+    expect(app).toContain('160ms');
+    expect(app).toContain('220ms');
+    expect(app).toContain('hm-out-leave-to');
+    expect(app).toContain('hm-in-enter-from');
+    expect(app).toContain('prefers-reduced-motion: reduce');
+    expect(app).toContain('stopTransitionGuard');
   });
 });

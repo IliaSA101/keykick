@@ -24,17 +24,17 @@ test('родитель ставит урок 30 и Кубок «финал» →
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(String(e)))
 
-  // игрок: первый запуск до Дома (как в сквозном пути), комикс «Новый клуб» пропускаем
+  // игрок: первый запуск до Дома (с заставки #/ → #/start?step=club), комикс «Новый клуб» пропускаем
   await page.goto('./')
-  await expect(page).toHaveURL(/#\/start/)
   await page.getByRole('button', { name: ru.start.fresh.go }).click()
+  await expect(page).toHaveURL(/#\/start/)
   await page.getByRole('button', { name: ru.start.club.save }).click()
   await page.getByRole('button', { name: ru.start.coach.pick }).click()
   await page.getByRole('button', { name: ru.start.coach.next }).click()
   await expect(page).toHaveURL(/#\/home/)
 
   // страница родителя — по набранному адресу; блок «Проверка» ждёт порядок уроков (сеть)
-  await page.goto('./#/parent')
+  await page.goto('./#/parent?tab=probe')
   await expect(page.getByRole('heading', { name: probe.title })).toBeVisible()
   const lessons = page.locator('[data-probe=lesson]')
   await expect(lessons.locator('option')).not.toHaveCount(0)
@@ -45,7 +45,7 @@ test('родитель ставит урок 30 и Кубок «финал» →
 
   // двойной клик: запись одна
   const before = await playerRev(page)
-  await page.getByRole('button', { name: probe.set }).dblclick()
+  await page.getByRole('button', { name: probe.set, exact: true }).dblclick()
   await expect(page.getByRole('status').filter({ hasText: `${probe.done} 30, ${probe.doneCup} ${probe.cupOpt.sf}` })).toBeVisible()
   expect(await playerRev(page)).toBe(before + 2) // постановка + выдача задним числом (071-Р72)
   expect(await prizesOnDisk(page)).toEqual(expect.arrayContaining(['p-star1', 'p-star2']))
@@ -86,7 +86,7 @@ test('К7 «Как на кадре»: код Э5.43 → «В игру» → Ку
   const club = await clubOnDisk(page)
   expect(club).not.toBeNull()
 
-  await page.goto('./#/parent')
+  await page.goto('./#/parent?tab=probe')
   await expect(page.getByRole('heading', { name: probe.title })).toBeVisible()
   await expect(page.locator('[data-probe=lesson] option')).not.toHaveCount(0)
 
@@ -118,11 +118,11 @@ test('Ловит: Э4.27 — «Три промаха» и В А О Л; игро�
   await page.goto('#/dev/frame/game-keepy.start')
   const start = page.locator('[data-frame="game-keepy.start"] .side')
   await expect(start).toContainText('Три промаха — игра закончилась.')
-  await expect(start.locator('.caps kbd')).toHaveText(['В', 'А', 'О', 'Л'])
+  await expect(start.locator('.caps kbd')).toHaveText(['в', 'а', 'о', 'л'])
 
   await page.goto('#/dev/frame/game-keepy.play')
   const play = page.locator('[data-frame="game-keepy.play"] .side')
-  await expect(play.locator('.caps kbd')).toHaveText(['А', 'О', 'В', 'Л', 'Ы', 'Д'])
+  await expect(play.locator('.caps kbd')).toHaveText(['а', 'о', 'в', 'л', 'ы', 'д'])
 })
 
 test('К5 Т26 · Ловит: base.s27 — пять повторных стартов, первый Мини и настоящие Enter/Space у правил', async ({ page }) => {
@@ -133,7 +133,7 @@ test('К5 Т26 · Ловит: base.s27 — пять повторных стар�
   const club = await clubOnDisk(page) as { name: string }
 
   // Первый Мини: чистая штатная постановка без рекордов, матч дня уже сыгран.
-  await page.goto('./#/parent')
+  await page.goto('./#/parent?tab=probe')
   await expect(page.getByRole('heading', { name: probe.title })).toBeVisible()
   const lessons = page.locator('[data-probe=lesson]')
   await expect(lessons.locator('option')).not.toHaveCount(0)
@@ -141,7 +141,7 @@ test('К5 Т26 · Ловит: base.s27 — пять повторных стар�
   if (label === undefined) throw new Error('нет урока 27 в списке')
   await lessons.selectOption({ label })
   await page.getByLabel(probe.todayN).fill('1')
-  await page.getByRole('button', { name: probe.set }).click()
+  await page.getByRole('button', { name: probe.set, exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: `${probe.done} 27` })).toBeVisible()
   await page.getByRole('link', { name: probe.go }).click()
   await expect(page).toHaveURL(/#\/home/)
@@ -149,7 +149,7 @@ test('К5 Т26 · Ловит: base.s27 — пять повторных стар�
   await page.reload()
   const fresh = page.locator('.side')
   await expect(fresh).toContainText(ru.base.mini.lead.replace('{club}', club.name))
-  await expect(fresh).not.toContainText(ru.base.mini.goal.replace('{time}', '1:30'))
+  await expect(fresh).not.toContainText(ru.base.mini.goal.replace('{time}', '1:00'))
   await expect(fresh).not.toContainText(ru.base.fun.howTo)
   const freshText = (await fresh.innerText()).replace(/\s+/gu, ' ')
   const foe = freshText.indexOf('Соперник: двор на Сосновой')
@@ -157,10 +157,10 @@ test('К5 Т26 · Ловит: base.s27 — пять повторных стар�
   expect(foe).toBeLessThan(freshText.indexOf(ru.base.keepy.best))
 
   // Штрафной открываем штатным Кубком; отдельная DEV-кнопка сохраняет его при постановке разделов base.s27.
-  await page.goto('./#/parent')
+  await page.goto('./#/parent?tab=probe')
   await expect(page.locator('[data-probe=lesson] option')).not.toHaveCount(0)
   await page.locator('[data-probe=cup]').selectOption({ label: probe.cupOpt.sf })
-  await page.getByRole('button', { name: probe.set }).click()
+  await page.getByRole('button', { name: probe.set, exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: probe.doneCup })).toBeVisible()
   await page.reload()
   await expect(page.locator('[data-probe=lesson] option')).not.toHaveCount(0)
@@ -172,7 +172,7 @@ test('К5 Т26 · Ловит: base.s27 — пять повторных стар�
 
   const starts = [
     { id: 'keepy', score: '35 ударов подряд', when: 'в четверг', goal: ru.base.keepy.goal },
-    { id: 'mini', score: '2 победы подряд', when: '12 дн. назад', goal: ru.base.mini.goal.replace('{time}', '1:30') },
+    { id: 'mini', score: '2 победы подряд', when: '12 дн. назад', goal: ru.base.mini.goal.replace('{time}', '1:00') },
     { id: 'free', score: '2 из 5 · 0:47', when: 'во вторник', goal: ru.base.free.goal },
     { id: 'memo', score: '22 хода', when: '7 дн. назад', goal: ru.base.memo.goal },
     { id: 'keeper', score: '7 сейвов', when: 'в пятницу', goal: ru.base.keeper.goal },
@@ -185,7 +185,8 @@ test('К5 Т26 · Ловит: base.s27 — пять повторных стар�
     await expect(record).toBeVisible()
     await expect(side).toContainText(item.goal)
     await expect(record).toContainText(item.score)
-    await expect(record).toContainText(`${item.when} · Сегодня: игра 1 из 2`)
+    await expect(record).toContainText(item.when)
+    await expect(record).not.toContainText('Сегодня: игра')
     await expect(record).not.toContainText('рекорд ·')
     if (item.id === 'keeper') await expect(record).not.toContainText('7 сейвов из 20')
   }

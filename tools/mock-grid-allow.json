@@ -8,6 +8,7 @@
   { "frame": "*", "selector": "div.card > div.cl-vids > div.cl-vid", "metric": "last", "reason": "подпись по центру заглушки ролика, перенос строки не сдвигает остальное" },
   { "frame": "players-ranks-1920", "selector": "div.cl-body > div.cl-pad > div.cl-pcard", "metric": "last", "reason": "длинная подпись звена переносится вниз; полоса, ранг и всё выше выровнены" },
   { "frame": "e-players-ranks-1920", "selector": "div.stage > div.ce-pad > div.ce-pc", "metric": "last", "reason": "строка «ранг не падает» только у звёздных — задуманный довесок под полосой" },
+  { "frame": "e-players-ranks-1024", "selector": "div.stage > div.ce-pad > div.ce-pc", "metric": "last", "reason": "строка «ранг не падает» только у звёздных — задуманный довесок под полосой" },
   { "frame": "*", "selector": "div.gm-base-top > div.gm-base-funs > div.gm-base-fun", "metric": "last", "reason": "Игры Базы: у выбранной — главная кнопка с подписью Enter, у замка кнопки нет; кнопки прижаты к низу (смотр 11.11)" },
   { "frame": "f-bg-1920", "selector": "div.stage > div.gm-field-bg2 > div.gm-field-bgcard", "metric": "last", "reason": "слой сборки, не экран: контур-заглушка карточки; под переносом названия только пометка «кодом · карточка» (смотр 11.11)" },
   { "frame": "*", "selector": "div.stage > div.gm-e4-bd > div.gm-e4-card", "metric": "last", "reason": "слой сборки, не экран: пустой контур с ярлыком-названием; перенос ярлыка ничего не сдвигает (смотр 11.11)" },

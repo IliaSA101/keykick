@@ -245,7 +245,11 @@
     }
    },
    "adviceDay": 0,
-   "tiredDay": 0
+   "tiredDay": 0,
+   "videos": {
+    "1": 9,
+    "2": 9
+   }
   },
   "cup": {
    "tours": [

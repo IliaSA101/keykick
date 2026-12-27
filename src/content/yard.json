@@ -7,17 +7,17 @@
   "homeRounds": [9, 18, 24, 32],
   "control": [14, 21],
   "catalog": [
-    { "id": "gate-sticker", "name": "наклейка на ворота", "short": "наклейка", "price": 30, "from": 2 },
-    { "id": "center-circle", "name": "центральный круг", "short": "круг", "price": 40, "from": 5 },
-    { "id": "seats-club", "name": "сиденья в цвет клуба", "short": "сиденья", "price": 40, "from": 9 },
-    { "id": "boots-yard", "name": "бутсы «дворовые»", "short": "бутсы «дворовые»", "price": 120, "from": 9 },
-    { "id": "net-flags", "name": "флажки на сетке", "short": "флажки", "price": 50, "from": 14 },
-    { "id": "graffiti", "name": "граффити", "short": "граффити", "price": 220, "from": 14 },
-    { "id": "drum", "name": "барабан", "short": "барабан", "price": 60, "from": 18 },
-    { "id": "goal-anim", "name": "анимация гола на табло", "short": "гол на табло", "price": 100, "from": 21 },
-    { "id": "banner", "name": "растяжка клуба", "short": "растяжка", "price": 250, "from": 24 },
-    { "id": "garland", "name": "гирлянда", "short": "гирлянда", "price": 50, "from": 26 },
-    { "id": "boots-box", "name": "бутсы «коробка»", "short": "бутсы «коробка»", "price": 200, "from": 26 }
+    { "id": "gate-sticker", "name": "наклейка на ворота", "short": "наклейка", "price": 30, "from": 3 },
+    { "id": "center-circle", "name": "центральный круг", "short": "круг", "price": 40, "from": 6 },
+    { "id": "seats-club", "name": "сиденья в цвет клуба", "short": "сиденья", "price": 40, "from": 10 },
+    { "id": "boots-yard", "name": "бутсы «дворовые»", "short": "бутсы «дворовые»", "price": 120, "from": 10 },
+    { "id": "net-flags", "name": "флажки на сетке", "short": "флажки", "price": 50, "from": 15 },
+    { "id": "graffiti", "name": "граффити", "short": "граффити", "price": 220, "from": 15 },
+    { "id": "drum", "name": "барабан", "short": "барабан", "price": 60, "from": 19 },
+    { "id": "goal-anim", "name": "анимация гола на табло", "short": "гол на табло", "price": 100, "from": 22 },
+    { "id": "banner", "name": "растяжка клуба", "short": "растяжка", "price": 250, "from": 25 },
+    { "id": "garland", "name": "гирлянда", "short": "гирлянда", "price": 50, "from": 27 },
+    { "id": "boots-box", "name": "бутсы «коробка»", "short": "бутсы «коробка»", "price": 200, "from": 27 }
   ],
   "dream": { "above": 100 },
   "steps": [
@@ -32,7 +32,7 @@
     { "after": 30, "id": "paper-stand" }
   ],
   "stepsTotal": 10,
-  "gold": { "fromStars": 15, "maxStars": 96 },
+  "gold": { "fromStars": 70, "maxStars": 96 },
   "seats": { "stand": 40, "sector": 15, "figure": 400, "sectorFromStars": 45, "sectorAfterLesson": 18, "tabloFrom": 22 },
   "locks": { "school": { "day": 2, "matches": 4 }, "base": { "day": 3, "matches": 8 }, "newMarkDay": { "school": 2, "base": 3 } },
   "papers": { "firstCur": 6 },

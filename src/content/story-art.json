@@ -42,6 +42,8 @@
   "cupKeeperDiveKit": "art/cup/keeper-dive-kit.webp",
   "cupKeeperJoy": "art/cup/keeper-joy.webp",
   "cupKeeperJoyKit": "art/cup/keeper-joy-kit.webp",
+  "cupKeeperJump": "art/cup/keeper-jump.webp",
+  "cupKeeperJumpKit": "art/cup/keeper-jump-kit.webp",
   "cupKeeperReady": "art/cup/keeper-ready.webp",
   "cupKeeperReadyKit": "art/cup/keeper-ready-kit.webp",
   "cupKeeperSad": "art/cup/keeper-sad.webp",
@@ -57,6 +59,7 @@
   "storyIntro3": "art/story/intro-3.webp",
   "storyPaperBoard1024": "art/story/paper/board-1024.webp",
   "storyPaperBoard1920": "art/story/paper/board-1920.webp",
+  "storyPaperMuseum1920": "art/story/paper/museum-board-1920.webp",
   "storyPaperInk11": "art/story/paper/ink-11.webp",
   "storyPaperInk2": "art/story/paper/ink-2.webp",
   "storyPaperInk3": "art/story/paper/ink-3.webp",
@@ -77,6 +80,7 @@
   "storyPaperNewsprintTr": "art/story/paper/newsprint-tr.webp",
   "storyPaperNp3Frame": "art/story/paper/np3-frame.webp",
   "storyPaperNp3Mid": "art/story/paper/np3-mid.webp",
+  "storyPaperSheet1920": "art/story/paper/paper-sheet-1920.webp",
   "storyPaperStandV21920": "art/story/paper/stand-v2-1920.webp",
   "storyPaperStandV31920": "art/story/paper/stand-v3-1920.webp",
   "storyPaperStationery1": "art/story/paper/stationery-1.webp",
@@ -121,6 +125,10 @@
   "storyWarmFar": "art/story/warm-far.webp"
  },
  "video": {
+  "yard1": "video/yard-1.mp4",
+  "yard2": "video/yard-2.mp4",
+  "yard3": "video/yard-3.mp4",
+  "yard4": "video/yard-4.mp4",
   "yardTitle": "video/yard-title.mp4"
  }
 }

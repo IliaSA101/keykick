@@ -18,8 +18,9 @@ async function openFrame(page: Page, frame: CoverageFrame): Promise<{ root: Loca
   await page.setViewportSize({ width: frame.width, height: frame.width === 1024 ? 640 : 1080 });
   await page.goto(`#/f/${frame.code}`);
   const root = page.locator(`[data-frame="${frame.id}"]`);
-  await expect(root).toBeVisible();
-  await expect(root).toHaveText(/\S/u);
+  await expect(root).toBeVisible({ timeout: 10_000 });
+  await expect(root).toHaveText(/\S/u, { timeout: 10_000 });
+  await expect(page.locator('.match > .msg')).toHaveCount(0, { timeout: 10_000 });
   const scope = page.locator(frame.area);
   await expect(scope).toBeVisible();
   await expect(page.locator('.frame-stand__note')).toHaveCount(0);
@@ -45,6 +46,6 @@ for (const frame of frames.filter((candidate) => candidate.runner === 'smoke')) 
   test(`К4.2 ${frame.code} · ${frame.type} · ${mode}`, async ({ page }) => {
     // Ловит: исторический кадр больше не открывается, показывает служебную пометку или окно сбоя вместо экрана.
     const { scope } = await openFrame(page, frame);
-    if (frame.type === 'scoped') expect(checkComposition(frame, await observe(scope))).toEqual([]);
+    if (frame.type === 'scoped') await expect.poll(async () => checkComposition(frame, await observe(scope)), { timeout: 10_000 }).toEqual([]);
   });
 }

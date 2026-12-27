@@ -7,6 +7,7 @@ import yard from '../../content/yard.json';
 import { dreamOf, type HomeInput } from '../../engine/home';
 import type { Wallet } from '../../engine/rewards/section';
 import { ru } from '../../i18n/ru';
+import { safeFromPath } from '../head/rewards';
 import { buy, type BuyResult } from '../../engine/shop/buy';
 import type { Shop } from '../../engine/shop/section';
 
@@ -19,6 +20,8 @@ export interface ShopItem {
   price: number;
   from: number;
   state: ItemState;
+  /** Куплена ранее, но при ручном откате урока назад её ступень ещё не открыта (`cur < from`, Момент 22). */
+  waiting: boolean;
   /** Сколько монет не хватает (0, если хватает). */
   left: number;
 }
@@ -33,8 +36,9 @@ export interface ShopView {
 
 export function shopView(i: HomeInput): ShopView {
   const items = yard.catalog.map((c): ShopItem => {
-    const state: ItemState = i.bought.includes(c.id) ? 'bought' : i.cur < c.from ? 'later' : i.coins >= c.price ? 'can' : 'save';
-    return { id: c.id, name: c.name, price: c.price, from: c.from, state, left: Math.max(0, c.price - i.coins) };
+    const owned = i.bought.includes(c.id);
+    const state: ItemState = owned ? 'bought' : i.cur < c.from ? 'later' : i.coins >= c.price ? 'can' : 'save';
+    return { id: c.id, name: c.name, price: c.price, from: c.from, state, waiting: owned && i.cur < c.from, left: Math.max(0, c.price - i.coins) };
   });
   const d = dreamOf(i);
   const dream = d.kind === 'done' ? null : (items.find((x) => x.id === d.item) ?? null);
@@ -52,3 +56,60 @@ export const coin = (n: number): string => `${n}${String.fromCharCode(160)}${ru.
 
 /** Разбивает строку с символом монеты `ru.shop.coin` на части для вставки `CoinIcon` (24.11 п. 5). */
 export const coinParts = (text: string): string[] => text.split(ru.shop.coin);
+
+/** Безопасный адрес возврата из Лавки (072 Т35, Момент 10; 073): только внутренний путь, не `/shop` и не `/awards`; иначе `/home`. */
+export const safeShopFrom = (value: unknown): string => safeFromPath(value, ['/shop', '/awards']);
+
+/** 10 дворовых превью Лавки, перекрашиваемых в цвета клуба (Момент 20); 2 пары бутс (`boots-yard`, `boots-box`) сохраняют свои цвета. */
+export const SHOP_DECOR_IDS: ReadonlySet<string> = new Set([
+  'gate-sticker',
+  'center-circle',
+  'seats-club',
+  'net-flags',
+  'graffiti',
+  'drum',
+  'banner',
+  'garland',
+  'goal-anim',
+  'yard-whole',
+]);
+export const isShopDecorId = (id: string): boolean => SHOP_DECOR_IDS.has(id);
+
+/** Адрес Лавки с источником перехода из `ScreenHead`; для `/home` и самой Лавки лишний query не вешаем. */
+export function shopAddress(from: string): string {
+  const safe = safeShopFrom(from);
+  return safe === '/home' ? '/shop' : `/shop?from=${encodeURIComponent(safe)}`;
+}
+
+export interface ShopSelection {
+  /** Выбранная вещь для инспектора слева; `null` — сводный вид «Всё для двора куплено». */
+  item: ShopItem | null;
+  /** Индекс выбранной карточки в `view.items` или `-1` для сводного вида. */
+  index: number;
+}
+
+/**
+ * Выбор вещи для левого инспектора Лавки (073 Т4):
+ * явно кликнутая/выбранная стрелками карточка → иначе текущая «Мечта» → иначе `-1` (сводный вид `yard-whole`).
+ */
+export function resolveShopSelection(view: ShopView, pickedId: string | null): ShopSelection {
+  if (pickedId !== null) {
+    const idx = view.items.findIndex((x) => x.id === pickedId);
+    if (idx >= 0) return { item: view.items[idx]!, index: idx };
+  }
+  if (view.dream !== null) {
+    const idx = view.items.findIndex((x) => x.id === view.dream!.id);
+    if (idx >= 0) return { item: view.items[idx]!, index: idx };
+  }
+  return { item: null, index: -1 };
+}
+
+export type ShopBadgeKind = 'dream' | 'bought' | 'later' | 'can';
+
+/** Статус-бейдж выбранной вещи для `#lab` инспектора слева (073 Т4). */
+export function shopBadgeKind(item: ShopItem, dreamId: string | null): ShopBadgeKind {
+  if (item.id === dreamId) return 'dream';
+  if (item.state === 'bought') return 'bought';
+  if (item.state === 'later') return 'later';
+  return 'can';
+}

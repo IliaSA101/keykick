@@ -49,3 +49,17 @@ export const routeTo = (W: number, stage: number): Pt[] => joinRoute(W, 0, stage
 
 /** Точки отрезка пути к двору `stage` (1…10), px сцены `W`. */
 export const legOf = (W: number, stage: number): Pt[] => cfg.route[stage - 1]!.map((p) => pointOf(W, p));
+
+/** Ширина карточки уроков двора (Момент 4, 074 Т8): все 32 названия помещаются в 1 строку на 1920 и 1024. */
+export const PICK_CARD_W = 396;
+const PICK_EDGE = 12;
+const PICK_TAIL_EDGE = 24;
+
+/** Зажатая в границы сцены позиция карточки уроков двора и смещение стрелки `--tail-x` к точке двора. */
+export function pickCardBox(W: number, sceneInset: number, at: Pt): { left: number; bottom: number; width: number; tailX: number } {
+  const minLeft = PICK_EDGE + sceneInset;
+  const maxLeft = Math.max(minLeft, W - sceneInset - PICK_CARD_W - PICK_EDGE);
+  const left = Math.min(maxLeft, Math.max(minLeft, Math.round(at[0] - PICK_CARD_W / 2)));
+  const tailX = Math.min(PICK_CARD_W - PICK_TAIL_EDGE, Math.max(PICK_TAIL_EDGE, Math.round(at[0] - left)));
+  return { left, bottom: Math.round(640 - at[1] + 34), width: PICK_CARD_W, tailX };
+}

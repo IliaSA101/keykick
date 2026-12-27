@@ -34,7 +34,7 @@ export interface KeyPress {
 /**
  * Подсказка вместо ошибки или в дополнение к ней:
  * layout — переключи раскладку; caps — выключи Caps Lock; numpad — цифры с верхнего ряда;
- * finger — три ошибки подряд на одной клавише, показать, каким пальцем её бить.
+ * finger — 1-я ошибка на новой клавише урока или 2-я подряд на знакомой, показать, каким пальцем её бить.
  */
 export type Hint = 'layout' | 'caps' | 'numpad' | 'finger';
 
@@ -60,7 +60,7 @@ export interface TypingState {
   text: string;
   layout: Layout;
   pos: number;
-  /** Ошибок в этой строке — для счёта атаки. */
+  /** Ошибок в этой строке — для счёта атаки (1 позиция = макс. 1 шарик атаки, 073 Т1). */
   lineErrors: number;
   /** След: позиции строки с засчитанной ошибкой, по возрастанию, без повторов (видно, где споткнулся). */
   missed: readonly number[];
@@ -73,10 +73,18 @@ export interface TypingState {
   forgive: boolean;
   /** Строка идёт сразу за прошлой, без паузы: промежуток от прошлого нажатия — в темп. */
   joined: boolean;
+  /** Новые клавиши урока: на них подсказка пальца и пульс включаются с 1-й ошибки (073 Т1). */
+  newKeys: string;
+  /** Включён ли пульс подсказки пальца (1-я ошибка на новой клавише или 2-я подряд на знакомой). */
+  fingerPulse: boolean;
+  /** Последний засчитанный промах — для анти-дребезга 90 мс той же клавиши на той же позиции. */
+  lastMiss: { pos: number; code: string; time: number } | null;
 }
 
-/** Сколько ошибок подряд на одной клавише до подсказки тренера. */
-export const FINGER_HINT_AFTER = 3;
+/** Сколько ошибок подряд на знакомой клавише до подсказки пальца (на новой клавише урока — с 1-й, 073 Т1). */
+export const FINGER_HINT_AFTER = 2;
+/** Окно анти-дребезга, мс: повторный промах той же клавишей на той же позиции не идёт в статистику %. */
+export const DEBOUNCE_MISS_MS = 90;
 
 export const emptyStats: TypingStats = {
   correct: 0,
@@ -100,9 +108,25 @@ export function startLine(
   stats: TypingStats = emptyStats,
   joined = false,
   forgive = stats.correct + stats.errors === 0,
+  newKeys = '',
 ): TypingState {
   if (text === '') throw new Error('empty line');
-  return { text, layout, pos: 0, lineErrors: 0, missed: [], streak: 0, hint: null, last: null, stats, forgive, joined };
+  return {
+    text,
+    layout,
+    pos: 0,
+    lineErrors: 0,
+    missed: [],
+    streak: 0,
+    hint: null,
+    last: null,
+    stats,
+    forgive,
+    joined,
+    newKeys,
+    fingerPulse: false,
+    lastMiss: null,
+  };
 }
 
 export function isDone(state: TypingState): boolean {
@@ -189,6 +213,8 @@ export function step(map: Keymap, state: TypingState, press: KeyPress): TypingSt
       hint: null,
       last: 'ok',
       forgive: false,
+      fingerPulse: false,
+      lastMiss: null,
       stats: { ...state.stats, correct: state.stats.correct + 1, ...stamp(state, press.time) },
     };
   }
@@ -213,16 +239,31 @@ export function step(map: Keymap, state: TypingState, press: KeyPress): TypingSt
       : { ...state, forgive: false, last: 'ignored' };
   }
 
+  // Анти-дребезг 90 мс: повторный промах той же клавишей на той же позиции не портит точность %.
+  if (
+    state.lastMiss !== null &&
+    state.lastMiss.pos === state.pos &&
+    state.lastMiss.code === press.code &&
+    press.time - state.lastMiss.time < DEBOUNCE_MISS_MS
+  ) {
+    return { ...state, last: 'ignored' };
+  }
+
   const streak = state.streak + 1;
   const code = target?.key.code ?? press.code;
   const finger = target?.key.finger;
+  // Курсор при ошибке стоит: 1 позиция = макс. 1 шарик атаки (`missed.length`, 073 Т1).
+  const missed = state.missed.at(-1) === state.pos ? state.missed : [...state.missed, state.pos];
+  const isNewKey = state.newKeys !== '' && state.newKeys.toLowerCase().includes(expected.toLowerCase());
+  const fingerPulse = isNewKey ? streak >= 1 : streak >= FINGER_HINT_AFTER;
   return {
     ...state,
-    lineErrors: state.lineErrors + 1,
-    // Курсор при ошибке стоит: повтор на той же позиции — та же отметка.
-    missed: state.missed.at(-1) === state.pos ? state.missed : [...state.missed, state.pos],
+    lineErrors: missed.length,
+    missed,
     streak,
-    hint: streak >= FINGER_HINT_AFTER ? 'finger' : mimic ? 'layout' : null,
+    fingerPulse,
+    lastMiss: { pos: state.pos, code: press.code, time: press.time },
+    hint: fingerPulse ? 'finger' : mimic ? 'layout' : null,
     last: 'error',
     stats: {
       ...state.stats,
@@ -303,7 +344,8 @@ export function typeLine(map: Keymap, state: TypingState, errors: number, time: 
   let t = time;
   let left = errors;
   while (!isDone(s)) {
-    const miss = left > 0 && s.pos > 0;
+    // Разносим промахи по разным позициям (1 позиция = макс. 1 шарик атаки, 073 Т1).
+    const miss = left > 0 && s.pos > 0 && s.missed.at(-1) !== s.pos;
     s = step(map, s, {
       code: miss ? '' : (expectedHit(map, s)?.key.code ?? ''),
       key: miss ? MISS_KEY : (s.text[s.pos] ?? ''),

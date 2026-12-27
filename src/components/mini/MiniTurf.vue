@@ -3,15 +3,15 @@
  * Газон поля Мини-футбола внутри `<svg>` (кадры Э4.21–25, 42, 43, 50, 51): растр по ступени «Коробки», вещи кольца и золотые ворота (Р184).
  * Общий слой поля игры (`MiniField`) и схем тактик (`TacticScheme`); фишки, мяч и стрелки рисует хозяин поверх.
  */
-import { artUrl } from '../../art/assets';
+import { artUrl, type ArtKey } from '../../art/assets';
 import { IH, IW, KERBS, RING, turfOf } from './miniGeo';
 
-defineProps<{ built: number; gold: boolean }>();
+defineProps<{ built: number; gold: boolean; /** Явный ключ основы газона (например, чистый тактический газон `baseFieldGoals` в `TacticScheme`). */ turf?: ArtKey }>();
 </script>
 
 <template>
   <image
-    :href="artUrl(turfOf(built))"
+    :href="artUrl(turf ?? turfOf(built))"
     :width="IW"
     :height="IH"
   />

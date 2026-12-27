@@ -4,7 +4,7 @@ import { finishFun, markSeen } from '../../src/engine/base/finish';
 import { judge } from '../../src/engine/base/records';
 import { baseDef, type Base } from '../../src/engine/base/section';
 import { walletDef } from '../../src/engine/rewards/section';
-import { finishKeepy, keepyChar, keepyEndNote, keepyInZone, keepyIsRecord, keepyKeys, keepyLeft, keepyLives, keepyOver, keepyProgress, keepyRules, keepyDay, seenPatch } from '../../src/app/base/keepy';
+import { finishKeepy, keepyChar, keepyEndNote, keepyInZone, keepyIsRecord, keepyKeys, keepyLeft, keepyLives, keepyOver, keepyProgress, keepyRules, seenPatch } from '../../src/app/base/keepy';
 import { scoreKeepy, startKeepy, stepKeepy } from '../../src/engine/base/games/keepy';
 import { startMemo, stepMemo, type MemoState } from '../../src/engine/base/games/memo';
 import { startKeeper, stepKeeper } from '../../src/engine/base/games/keeper';
@@ -136,7 +136,7 @@ const lctx = (p: Partial<LearnCtx> = {}): LearnCtx => ({ now: 0, day: '2026-11-1
 const view = (b: Base, p: Partial<BaseCtx> = {}) => baseScreen(secs(b), bctx(p), lctx());
 
 describe('К5 · Б-З1…Б-З3: запись итога через сеанс (app/base/run)', () => {
-  it('К5 Б-З1: третья игра на интерес за день не пишется, патча сеанса нет; Б-З2: патч — один раздел base, кошелька нет', () => {
+  it('К4 Момент 21: 3-я и 4-я партии за день записываются без нарушения TODAY_MAX; патч — один раздел base, кошелька нет', () => {
     // Ловит: связка пишет третью игру дня или трогает кошелёк (монеты за игру на интерес)
     const patches: Record<string, unknown>[] = [];
     let b = empty();
@@ -147,10 +147,13 @@ describe('К5 · Б-З1…Б-З3: запись итога через сеанс 
     };
     expect(recordFun(secs(b), save, { id: 'keepy', score: 5, run: 'r1' }, day.day)).toMatchObject({ record: 'first', coins: 0 });
     expect(recordFun(secs(b), save, { id: 'mini', score: 1, run: 'r2' }, day.day)).toMatchObject({ record: 'first' });
-    expect(recordFun(secs(b), save, { id: 'keepy', score: 9, run: 'r3' }, day.day)).toBe('closed');
-    expect(patches).toHaveLength(2);
+    expect(recordFun(secs(b), save, { id: 'keepy', score: 9, run: 'r3' }, day.day)).toMatchObject({ record: 'beaten', coins: 0 });
+    expect(recordFun(secs(b), save, { id: 'keepy', score: 12, run: 'r4' }, day.day)).toMatchObject({ record: 'beaten', coins: 0 });
+    expect(patches).toHaveLength(4);
     expect(patches.every((p) => Object.keys(p).join() === 'base')).toBe(true);
     expect(b.today).toBe(2);
+    expect(b.records.keepy?.n).toBe(12);
+    expect(baseDef.check(b)).toEqual([]);
   });
 
   it('К5: отказ сеанса — «unsaved», повтор того же run — null (ничего не записано)', () => {
@@ -162,16 +165,16 @@ describe('К5 · Б-З1…Б-З3: запись итога через сеанс 
     expect(recordFun(secs(done), () => ({ ok: true }), { id: 'keepy', score: 3, run: 'x' }, day.day)).toBeNull();
   });
 
-  it('К5 Б-З3: лимит дня закрывает только игры на интерес — учебные остаются открытыми', () => {
-    // Ловит: лимит игр на интерес закрывает учебные игры Базы (они «сколько хочешь»)
-    const spent: Base = { ...empty(), day: day.day, today: 2, played: ['keepy', 'mini'] };
-    const v = view(spent);
-    expect(v.left).toBe(0);
-    expect(v.fun.filter((f) => f.open)).toHaveLength(0);
-    expect(v.fun.find((f) => f.id === 'keepy')?.wait).toBe('tomorrow');
+  it('К4 / К1 Момент 1 и 21: после 2+ партий за день и утром без матча (mt=0) игры на интерес и учебные открыты', () => {
+    const playedMany: Base = { ...empty(), day: day.day, today: 5, played: ['keepy', 'mini'] };
+    const v = view(playedMany);
+    expect(v.fun.filter((f) => f.open).map((f) => f.id)).toContain('keepy');
     expect(v.learn.filter((r) => r.open).length).toBeGreaterThan(0);
-    expect(firstOpen(v)).toBeNull();
-    expect(firstOpen(view(empty()))).toBe('keepy');
+    expect(firstOpen(v)).toBe('keepy');
+    const beforeMatch = view(playedMany, { matchesToday: 0 });
+    expect(beforeMatch.fun.filter((f) => f.open).map((f) => f.id)).toContain('keepy');
+    expect(beforeMatch.fun.find((f) => f.id === 'keepy')?.wait).toBeNull();
+    expect(firstOpen(beforeMatch)).toBe('keepy');
   });
 
   it('К5 Э4.06: «Играть, Enter» — на новой игре («Новое»), а не на первой по порядку', () => {
@@ -191,9 +194,9 @@ describe('К5 · охрана /base/:game (Б-З4)', () => {
     expect(gameGate('keepy', v, lctx())).toEqual({ kind: 'fun', id: 'keepy' });
     expect(gameGate('free', view(empty(), { cur: 20 }), lctx())).toEqual({ kind: 'base' });
     expect(gameGate('nope', v, lctx())).toEqual({ kind: 'base' });
-    const spent = view({ ...empty(), day: day.day, today: 2, played: ['keepy', 'mini'] }, { cur: 20 });
-    expect(gameGate('keepy', spent, lctx())).toEqual({ kind: 'base' });
-    expect(gameGate('keepy', view(empty(), { matchesToday: 0 }), lctx())).toEqual({ kind: 'base' });
+    const playedMany = view({ ...empty(), day: day.day, today: 2, played: ['keepy', 'mini'] }, { cur: 20 });
+    expect(gameGate('keepy', playedMany, lctx())).toEqual({ kind: 'fun', id: 'keepy' });
+    expect(gameGate('keepy', view(empty(), { matchesToday: 0 }), lctx())).toEqual({ kind: 'fun', id: 'keepy' });
   });
 
   it('К21 Р18: у входа Дома по умолчанию Кубок не сыгран — Штрафной на уроке 15 закрыт и охрана уводит на Базу', () => {
@@ -283,43 +286,43 @@ describe('К5 · Чеканка на экране', () => {
     expect(scoreKeepy(g)).toBe(1);
   });
 
-  it('К5 рекорд: первая игра — рекорд, запись раздела (день, счётчик 1, «видел»), «осталось сегодня 1»', () => {
+  it('К5 рекорд: первая игра — рекорд, запись раздела (день, счётчик 1, «видел»)', () => {
     const s = saver();
     const end = finishKeepy(sec(empty()), s.save, 33, 'k1', day.day);
-    expect(end).toMatchObject({ score: 33, record: 'first', best: 33, left: 1, unsaved: false });
+    expect(end).toMatchObject({ score: 33, record: 'first', best: 33, unsaved: false });
     expect(s.saved[0]).toMatchObject({ day: day.day, today: 1, records: { keepy: { n: 33 } }, seen: ['keepy'], played: ['keepy'] });
   });
 
-  it('К5 рекорд: побит — новый, не побит — прежний рекорд и «до рекорда»; вторая игра дня — осталось 0', () => {
+  it('К5 рекорд: побит — новый, не побит — прежний рекорд и «до рекорда»', () => {
     const base: Base = { ...play(1), records: { keepy: { n: 20, day: '2026-11-10' } } };
     const s = saver();
-    expect(finishKeepy(sec(base), s.save, 25, 'k2', day.day)).toMatchObject({ record: 'beaten', best: 25, left: 0 });
+    expect(finishKeepy(sec(base), s.save, 25, 'k2', day.day)).toMatchObject({ record: 'beaten', best: 25 });
     expect(s.saved[0]?.records.keepy?.n).toBe(25);
     const t = saver();
-    expect(finishKeepy(sec(base), t.save, 12, 'k3', day.day)).toMatchObject({ record: 'same', best: 20, left: 0 });
+    expect(finishKeepy(sec(base), t.save, 12, 'k3', day.day)).toMatchObject({ record: 'same', best: 20 });
     expect(t.saved[0]?.records.keepy?.n).toBe(20);
   });
 
-  it('К5 лимит дня: третья игра не пишется (лимит 2), счёт показан без рекорда; повтор того же прогона — один раз', () => {
+  it('К4 без лимита дня: третья игра записывается; повтор того же прогона — один раз', () => {
     const s = saver();
     const end = finishKeepy(sec(play(2)), s.save, 40, 'k4', day.day);
-    expect(end).toMatchObject({ record: 'same', left: 0, unsaved: false });
-    expect(s.saved).toHaveLength(0);
+    expect(end).toMatchObject({ record: 'first', best: 40, unsaved: false });
+    expect(s.saved).toHaveLength(1);
     const once: Base = { ...play(1), last: { run: 'k5', id: 'keepy' }, records: { keepy: { n: 30, day: day.day } } };
     const r = saver();
-    expect(finishKeepy(sec(once), r.save, 30, 'k5', day.day).left).toBe(1);
+    expect(finishKeepy(sec(once), r.save, 30, 'k5', day.day)).toMatchObject({ record: 'same', unsaved: false });
     expect(r.saved).toHaveLength(0);
   });
 
-  it('К5 отказ записи: итог показан, лимит дня не потрачен', () => {
+  it('К5 отказ записи: итог показан, запись не прошла', () => {
     const s = saver(false);
-    expect(finishKeepy(sec(play(1)), s.save, 8, 'k6', day.day)).toMatchObject({ record: 'first', left: 1, unsaved: true });
+    expect(finishKeepy(sec(play(1)), s.save, 8, 'k6', day.day)).toMatchObject({ record: 'first', unsaved: true });
   });
 
   it('К5 итог без записи: «Итог игры не записан.» и причина сеанса, без «побил рекорд» и «до рекорда»; значка рекорда нет', () => {
     const prev: Base = { ...play(0), records: { keepy: { n: 20, day: day.day } } };
     const end = finishKeepy(sec(prev), saver(false).save, 25, 'k7', day.day);
-    expect(end).toMatchObject({ unsaved: true, left: 2 });
+    expect(end).toMatchObject({ unsaved: true });
     const note = keepyEndNote(end, failWhy('busy'));
     expect(note).toBe(`${ru.learn.end.saveFail} ${ru.frame.notice.busyAnon}`);
     expect(note).not.toMatch(/побил|До рекорда|Раньше/);
@@ -344,13 +347,11 @@ describe('К5 · Чеканка на экране', () => {
     expect(keepyOver(1)).toBe('1 промах — конец!');
   });
 
-  it('К5 метка «видел»: экран игры снимает «новое» один раз; игра дня — N из 2', () => {
+  it('К5 метка «видел»: экран игры снимает «новое» один раз', () => {
     const patch = seenPatch(undefined, 'keepy');
     expect(patch?.base.seen).toEqual(['keepy']);
     expect(seenPatch(sec(patch?.base ?? empty()), 'keepy')).toBeNull();
     expect(seenPatch(undefined, 'неизвестная')).toBeNull();
-    expect(keepyDay(undefined, day.day)).toEqual({ n: 1, of: 2 });
-    expect(keepyDay(sec(play(1)), day.day)).toEqual({ n: 2, of: 2 });
   });
 });
 
@@ -424,7 +425,7 @@ describe('К5 · Мемори формы на экране (067 Т20)', () => {
   it('К5 рекорд Мемори: первая игра — рекорд, запись (день, счётчик 1, «видел»); меньше ходов — рекорд побит; больше — прежний и «до рекорда»', () => {
     const s = saver();
     const first = finishMemo(sec(empty()), s.save, 16, 'm1', day.day);
-    expect(first).toMatchObject({ score: 16, record: 'first', best: 16, left: 1, unsaved: false });
+    expect(first).toMatchObject({ score: 16, record: 'first', best: 16, unsaved: false });
     expect(s.saved[0]).toMatchObject({ day: day.day, today: 1, records: { memo: { n: 16 } }, seen: ['memo'], played: ['memo'] });
     const base: Base = { ...play(1), records: { memo: { n: 20, day: '2026-11-10' } } };
     const better = saver();
@@ -472,19 +473,19 @@ describe('К5 · Мемори формы на экране (067 Т20)', () => {
     expect(note).toBe(ru.base.keepy.noCoins);
   });
 
-  it('К5 лимит дня Мемори: третья игра не пишется, счёт показан без рекорда; повтор того же прогона — один раз', () => {
+  it('К4 без лимита дня Мемори: третья игра записывается; повтор того же прогона — один раз', () => {
     const s = saver();
-    expect(finishMemo(sec(play(2)), s.save, 14, 'm4', day.day)).toMatchObject({ record: 'same', left: 0, unsaved: false });
-    expect(s.saved).toHaveLength(0);
+    expect(finishMemo(sec(play(2)), s.save, 14, 'm4', day.day)).toMatchObject({ record: 'first', best: 14, unsaved: false });
+    expect(s.saved).toHaveLength(1);
     const once: Base = { ...play(1), last: { run: 'm5', id: 'memo' }, records: { memo: { n: 14, day: day.day } } };
     const r = saver();
-    expect(finishMemo(sec(once), r.save, 14, 'm5', day.day).left).toBe(1);
+    expect(finishMemo(sec(once), r.save, 14, 'm5', day.day)).toMatchObject({ record: 'same', unsaved: false });
     expect(r.saved).toHaveLength(0);
   });
 
-  it('К5 отказ записи Мемори: итог показан, лимит дня не потрачен, рекорда не показываем', () => {
+  it('К5 отказ записи Мемори: итог показан, рекорда не показываем', () => {
     const end = finishMemo(sec(play(1)), saver(false).save, 12, 'm6', day.day);
-    expect(end).toMatchObject({ record: 'first', left: 1, unsaved: true });
+    expect(end).toMatchObject({ record: 'first', unsaved: true });
     expect(keepyIsRecord(end)).toBe(false);
     expect(keepyEndNote(end, failWhy('busy'))).toBe(`${ru.learn.end.saveFail} ${ru.frame.notice.busyAnon}`);
   });
@@ -535,7 +536,7 @@ describe('К5 · Мемори формы на экране (067 Т20)', () => {
 
   it('К5 рекорд Вратаря: первая серия — рекорд (запись: день, счётчик 1, «видел»); больше сейвов — побит; не больше — прежний и «до рекорда»', () => {
     const s = saver();
-    expect(finishKeeper(sec(empty()), s.save, 12, 'v1', day.day)).toMatchObject({ score: 12, record: 'first', best: 12, left: 1, unsaved: false });
+    expect(finishKeeper(sec(empty()), s.save, 12, 'v1', day.day)).toMatchObject({ score: 12, record: 'first', best: 12, unsaved: false });
     expect(s.saved[0]).toMatchObject({ day: day.day, today: 1, records: { keeper: { n: 12 } }, seen: ['keeper'], played: ['keeper'] });
     const base: Base = { ...play(1), records: { keeper: { n: 12, day: '2026-11-10' } } };
     const better = saver();
@@ -549,30 +550,29 @@ describe('К5 · Мемори формы на экране (067 Т20)', () => {
     expect(finishKeeper(sec(base), saver().save, 12, 'v4', day.day).record).toBe('same');
   });
 
-  it('К5 лимит дня Вратаря: третья серия не пишется, счёт показан без рекорда; повтор того же прогона — один раз', () => {
+  it('К4 без лимита дня Вратаря: третья серия записывается; повтор того же прогона — один раз', () => {
     const s = saver();
-    expect(finishKeeper(sec(play(2)), s.save, 14, 'v5', day.day)).toMatchObject({ record: 'same', left: 0, unsaved: false });
-    expect(s.saved).toHaveLength(0);
+    expect(finishKeeper(sec(play(2)), s.save, 14, 'v5', day.day)).toMatchObject({ record: 'first', best: 14, unsaved: false });
+    expect(s.saved).toHaveLength(1);
     const once: Base = { ...play(1), last: { run: 'v6', id: 'keeper' }, records: { keeper: { n: 14, day: day.day } } };
     const r = saver();
-    expect(finishKeeper(sec(once), r.save, 14, 'v6', day.day).left).toBe(1);
+    expect(finishKeeper(sec(once), r.save, 14, 'v6', day.day)).toMatchObject({ record: 'same', unsaved: false });
     expect(r.saved).toHaveLength(0);
   });
 
-  it('К5 отказ записи Вратаря: итог показан, лимит дня не потрачен, рекорда не показываем', () => {
+  it('К5 отказ записи Вратаря: итог показан, рекорда не показываем', () => {
     const end = finishKeeper(sec(play(1)), saver(false).save, 12, 'v7', day.day);
-    expect(end).toMatchObject({ record: 'first', left: 1, unsaved: true });
+    expect(end).toMatchObject({ record: 'first', unsaved: true });
     expect(keepyIsRecord(end)).toBe(false);
     expect(keepyEndNote(end, failWhy('busy'))).toBe(`${ru.learn.end.saveFail} ${ru.frame.notice.busyAnon}`);
   });
 });
 
-// Enter на старте и итоге игры на интерес (067 Т20): условие вынесено из Vue в чистую `canBegin`.
-describe('К5 Б-З1 · Enter начинает партию (canBegin)', () => {
-  const base = { phase: 'end' as const, left: 1, repeat: false, onButton: false, openedAt: 1000, now: 2000, delay: 400 };
-  it('К5 Б-З1: на итоге с оставшимися играми дня и после паузы — начинает; игры дня кончились (left 0) — нет (партия не запишется)', () => {
+// Enter на старте и итоге игры на интерес (067 Т20; 074 Момент 21): условие вынесено из Vue в чистую `canBegin`.
+describe('К4 · Enter начинает партию без лимита дня (canBegin)', () => {
+  const base = { phase: 'end' as const, repeat: false, onButton: false, openedAt: 1000, now: 2000, delay: 400 };
+  it('К4: на итоге после паузы — всегда начинает новую партию', () => {
     expect(canBegin(base)).toBe(true);
-    expect(canBegin({ ...base, left: 0 })).toBe(false);
   });
   it('К5: пауза после показа итога, повтор клавиши и фокус на кнопке — не начинают', () => {
     expect(canBegin({ ...base, now: 1200 })).toBe(false);
@@ -580,8 +580,8 @@ describe('К5 Б-З1 · Enter начинает партию (canBegin)', () => {
     expect(canBegin({ ...base, repeat: true })).toBe(false);
     expect(canBegin({ ...base, onButton: true })).toBe(false);
   });
-  it('К5: на старте — всегда (игр дня и пауза не важны, итога нет), кроме повтора и кнопки; во время игры — нет', () => {
-    expect(canBegin({ ...base, phase: 'start', left: 0, now: 0 })).toBe(true);
+  it('К5: на старте — всегда (пауза не важна, итога нет), кроме повтора и кнопки; во время игры — нет', () => {
+    expect(canBegin({ ...base, phase: 'start', now: 0 })).toBe(true);
     expect(canBegin({ ...base, phase: 'start', repeat: true })).toBe(false);
     expect(canBegin({ ...base, phase: 'start', onButton: true })).toBe(false);
     expect(canBegin({ ...base, phase: 'play' })).toBe(false);

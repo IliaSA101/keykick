@@ -10,7 +10,10 @@ import { awardRound, claimPack, emptyCup, recordKo, recordTour, roundStates, typ
 import { emptyStadium } from '../../src/engine/home/section';
 import type { AlbumPurse } from '../../src/engine/rewards/cash';
 import { emptySchool } from '../../src/engine/school/section';
-import { CUP_STATES, cupAt, cupSectionsAt, defaultDay, presetPatch, type CupState, type ProbeInput } from '../../src/engine/probe/preset';
+import { CUP_STATES, STORY_MODES, cupAt, cupSectionsAt, defaultCounters, defaultDay, presetPatch, storyAt, totalStars, type CupState, type ProbeInput } from '../../src/engine/probe/preset';
+import { cupMilestones } from '../../src/engine/cup';
+import { enterHome } from '../../src/app/story/entry';
+import type { Story } from '../../src/engine/story';
 import { gameDay } from '../../src/app/home/input';
 import { createPlayer, envelopeProblems, writePlayer } from '../../src/engine/save/envelope';
 
@@ -154,5 +157,86 @@ describe('069-Т2-К4: presetPatch', () => {
     expect(album('none')).toEqual({ packs: 0, shown: 0, worn: null, prize: [], boots: null });
     // и конверт с таким альбомом принят проверкой
     for (const st of CUP_STATES) expect(envelopeProblems(envOf(presetPatch(input({ cup: st }), CTX)), SECTIONS), st).toEqual([]);
+  });
+
+  it('К61: класс игрока в presetPatch сохраняется в school.grade и проходит проверку конверта', () => {
+    // Ловит: потерю выбранного класса 1–8 при постановке прогресса в пульте «Проверка».
+    for (const g of [1, 4, 8] as const) {
+      const patch = presetPatch(input({ lesson: 5, grade: g }), CTX);
+      expect((patch.school as { grade: number | null }).grade).toBe(g);
+      expect(envelopeProblems(envOf(patch), SECTIONS), `класс ${g}`).toEqual([]);
+    }
+    const unset = presetPatch(input({ lesson: 1, grade: null }), CTX);
+    expect((unset.school as { grade: number | null }).grade).toBeNull();
+  });
+
+  it('К60.1 (Момент 4) defaultCounters: Урок 1 = 0/0, Урок N = естественный темп с учётом туров Кубка', () => {
+    // Ловит: зашитые 500 монет на старте новичка, отсутствие роста по урокам или игнор туров Кубка.
+    expect(defaultCounters(1, 'none', ORDER.length)).toEqual({ coins: 0, fans: 0 });
+    expect(defaultCounters(0, 'none', ORDER.length)).toEqual({ coins: 0, fans: 0 });
+    expect(defaultCounters(2, 'none', ORDER.length)).toEqual({ coins: 18, fans: 700 });
+    expect(defaultCounters(10, 'none', ORDER.length)).toEqual({ coins: 162, fans: 6300 });
+    const withCup = defaultCounters(10, 'group', ORDER.length);
+    expect(withCup.coins).toBeGreaterThan(162);
+    expect(withCup.fans).toBeGreaterThan(6300);
+    const done = defaultCounters(ORDER.length + 1, 'none', ORDER.length);
+    expect(done).toEqual({ coins: ORDER.length * 18, fans: ORDER.length * 700 });
+  });
+
+  it('К60.2 (Момент 4) totalStars: живая сумма звёзд и максимум по курсу (0 на 1-м уроке, 96 на «Двор пройден»)', () => {
+    // Ловит: сдвиг на 1 урок или жёсткую константу 96 при другой длине курса.
+    expect(totalStars(1, 3, ORDER.length)).toEqual({ earned: 0, max: ORDER.length * 3, passed: 0 });
+    expect(totalStars(10, 2, ORDER.length)).toEqual({ earned: 18, max: ORDER.length * 3, passed: 9 });
+    expect(totalStars(ORDER.length + 1, 3, ORDER.length)).toEqual({ earned: ORDER.length * 3, max: ORDER.length * 3, passed: ORDER.length });
+  });
+
+  it('К60.3 (Момент 4) 3 режима «Сюжет при входе в Дом»: by-lesson, replay, silent — и валидный конверт', () => {
+    // Ловит: на 1-м уроке в by-lesson не открывается «Завязка»; на старших «Завязка» не закрыта; silent показывает окно; replay не показывает заново.
+    for (const mode of STORY_MODES) {
+      for (const [lesson, cup] of [[1, 'none'], [10, 'none'], [33, 'title']] as const) {
+        const patch = presetPatch(input({ lesson, cup, story: mode, day: defaultDay(lesson) }), CTX);
+        expect(envelopeProblems(envOf(patch), SECTIONS), `${mode} l=${lesson} c=${cup}`).toEqual([]);
+      }
+    }
+    const checkEntry = (lesson: number, cup: CupState, mode: (typeof STORY_MODES)[number]) => {
+      const patch = presetPatch(input({ lesson, cup, story: mode, day: defaultDay(lesson) }), CTX);
+      const story = patch.story as Story;
+      const cupData = patch.cup as Cup;
+      return { story, entered: enterHome(story, { cur: lesson, cup: cupMilestones(cupData), day: defaultDay(lesson) }) };
+    };
+    // by-lesson: на 1-м уроке открывает «Завязку», на старшем «Завязка» закрыта и окон нет
+    expect(checkEntry(1, 'none', 'by-lesson').entered.window).toEqual({ kind: 'comic', id: 'intro' });
+    const l10 = checkEntry(10, 'none', 'by-lesson');
+    expect(l10.story.comics.intro).toBeDefined();
+    expect(l10.entered.window).toBeNull();
+    // replay: даже на старшем уроке открывает комикс/газету заново
+    expect(checkEntry(17, 'group', 'replay').entered.window).toEqual({ kind: 'comic', id: 'intro' });
+    // silent: даже на 1-м уроке и на финале Кубка всплывающих окон нет
+    expect(checkEntry(1, 'none', 'silent').entered.window).toBeNull();
+    const titleSilent = checkEntry(33, 'title', 'silent');
+    expect(titleSilent.entered.window).toBeNull();
+    expect(Object.keys(titleSilent.story.papers).length).toBeGreaterThan(0);
+    // storyAt напрямую
+    expect(storyAt('replay', 15, emptyCup(), 8).comics).toEqual({});
+  });
+
+  it('К4 (076 Т4a, Момент 3 п. 2): presetPatch начисляет lesson - 1 паков за пройденные уроки через markShownTo вместе с паками Кубка', () => {
+    // Ловит: при постановке урока N в пульте «Проверка» альбом пуст (начислены только паки Кубка, без lesson - 1 паков уроков).
+    const a1 = presetPatch(input({ lesson: 1, cup: 'none' }), CTX).album as Album;
+    expect(a1).toEqual({ packs: 0, shown: 0, worn: null, prize: [], boots: null });
+
+    const a10 = presetPatch(input({ lesson: 10, cup: 'none' }), CTX).album as Album;
+    expect(a10).toMatchObject({ packs: 9, shown: 9 });
+    expect(a10.sources).toEqual(ORDER.slice(0, 9).map((id) => `lesson:${id}`));
+
+    const a10Cup = presetPatch(input({ lesson: 10, cup: 'tour1' }), CTX).album as Album;
+    expect(a10Cup).toMatchObject({ packs: 10, shown: 10 });
+    expect(a10Cup.sources).toEqual([...ORDER.slice(0, 9).map((id) => `lesson:${id}`), 'cup:g1']);
+
+    const full = presetPatch(input({ lesson: ORDER.length + 1, cup: 'title' }), CTX);
+    const aFull = full.album as Album;
+    expect(aFull).toMatchObject({ packs: 39, shown: 39 });
+    expect(aFull.sources).toHaveLength(39);
+    expect(envelopeProblems(envOf(full), SECTIONS)).toEqual([]);
   });
 });

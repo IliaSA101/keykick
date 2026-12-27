@@ -8,9 +8,15 @@ import { tasks } from '../../src/app/school/tasks';
 import { answerText, checkAnswer, correctInput, emptyInput } from '../../src/engine/school/answers';
 import { createRandom } from '../../src/engine/random';
 import { generateTask, genTemplates } from '../../src/engine/school/gen';
-import { PENALTY_KINDS, parseTasks, pickPenaltyTask } from '../../src/engine/school/tasks';
+import { PENALTY_KINDS, parseTasks, penaltyPool, pickPenaltyTask } from '../../src/engine/school/tasks';
 import { answerKinds } from '../../src/engine/school/answers';
-import { FIELD_OF, FINGER_COLORS, clientToLocal, columnWidth, digitIndex, dragExceeded, dragPath, dropMatch, hitMatchRow, isComponentField, isOverSourceCol, linkMatch, matchPick, menuStep, pairColor, pendingFor, svgSrc, toggleIndex, unlinkMatch } from '../../src/components/paper/paper';
+import { stageOf } from '../../src/engine/home/yard';
+import { isDotId } from '../../src/engine/save/section';
+import { lettersLearned, lettersOk } from '../../src/engine/school/level';
+import { emptySchool } from '../../src/engine/school/section';
+import { tourPlan } from '../../src/engine/school/tour';
+import yardLessonsJson from '../../src/content/packs/ru.yard/lessons.json';
+import { FIELD_OF, FINGER_COLORS, clientToLocal, columnWidth, digitIndex, dragExceeded, dragPath, dropMatch, figSrc, hitMatchRow, isComponentField, isOverSourceCol, linkMatch, matchDragColor, matchPick, menuStep, pairColor, pendingFor, selectRoomPx, svgSrc, toggleIndex, unlinkMatch } from '../../src/components/paper/paper';
 
 describe('К3: четыре новых вида ответа', () => {
   const sel = { kind: 'select', row: ['6', ['+', '×'], '4', '=', ['10', '24']], correct: [1, 1] } as const;
@@ -363,5 +369,169 @@ describe('К3: четыре новых вида ответа', () => {
     expect(isOverSourceCol('r', 189, 120, 198)).toBe(false);
     expect(dropMatch([2, 0, null], 'l', 0, null, true)).toBeNull();
     expect(dropMatch([2, 0, null], 'r', 0, null, true)).toBeNull();
+  });
+
+  it('К2 (075 Т2): SelectField в пенальти — floating даёт 0 px скачка высоты и overflow: visible в TaskPaper, сохраняя room() для Э3.34', () => {
+    const row = ['14', ['+', '−', '×'], '6', '=', ['8', '20']];
+    expect(selectRoomPx(row, null, false)).toBe(0);
+    expect(selectRoomPx(row, 0, false)).toBe(3 * 34 + 8);
+    expect(selectRoomPx(row, 1, false)).toBe(2 * 34 + 8);
+    expect(selectRoomPx(row, null, true)).toBe(0);
+    expect(selectRoomPx(row, 0, true)).toBe(0);
+    expect(selectRoomPx(row, 1, true)).toBe(0);
+    const taskPaper = readFileSync('src/components/paper/TaskPaper.vue', 'utf8');
+    const answerField = readFileSync('src/components/paper/AnswerField.vue', 'utf8');
+    const selectField = readFileSync('src/components/paper/SelectField.vue', 'utf8');
+    const taskAnswer = readFileSync('src/components/school/TaskAnswer.vue', 'utf8');
+    expect(taskPaper).toContain('floating');
+    expect(taskPaper).toContain('overflow: visible');
+    expect(answerField).toContain('floating');
+    expect(selectField).toContain('z-index: 20');
+    expect(taskAnswer).not.toContain('floating');
+  });
+
+  it('К2 (075 Т2): соединялка MatchField — hit-зона +16 px, спокойная 4-цветная палитра, var(--paper-focus) справа налево и единая S-кривая Безье', () => {
+    // Hit-зона +16 px наружу поверх соединительных кружков левого (0..120) и правого (200..340) столбцов
+    expect(hitMatchRow(136, 15, 0, 120, 3, 36, 30)).toBe(0);
+    expect(hitMatchRow(137, 15, 0, 120, 3, 36, 30)).toBeNull();
+    expect(hitMatchRow(184, 15, 200, 140, 3, 36, 30)).toBe(0);
+    expect(hitMatchRow(183, 15, 200, 140, 3, 36, 30)).toBeNull();
+    // При ведении справа налево — единый спокойный var(--paper-focus) без «светофора»
+    expect(matchDragColor('l', 0)).toBe(FINGER_COLORS[0]);
+    expect(matchDragColor('l', 2)).toBe(FINGER_COLORS[2]);
+    expect(matchDragColor('r', 0)).toBe('var(--paper-focus)');
+    expect(matchDragColor('r', 3)).toBe('var(--paper-focus)');
+    // Спокойная различимая 4-цветная палитра без сигнальных красного/зелёного и без открытого жёлтого/золота
+    expect(FINGER_COLORS).toHaveLength(4);
+    expect(new Set(FINGER_COLORS).size).toBe(4);
+    expect(FINGER_COLORS).not.toContain('#ef4b4b');
+    expect(FINGER_COLORS).not.toContain('#3cb85c');
+    for (const hex of FINGER_COLORS) expect(hex).toMatch(/^#[0-9a-f]{6}$/i);
+    const answerCss = readFileSync('src/styles/kit/answer.css', 'utf8');
+    const matchSrc = readFileSync('src/components/paper/MatchField.vue', 'utf8');
+    expect(answerCss).toContain('.pill.left::after');
+    expect(answerCss).toContain('.pill.right::after');
+    expect(answerCss).toContain('right: -16px');
+    expect(answerCss).toContain('left: -16px');
+    expect(matchSrc).toContain('pf-match');
+    expect(matchSrc).not.toContain('function route(');
+    expect(matchSrc.match(/stroke-width="3"/g)?.length).toBe(3); // 2 кривые (paths + liveLine) и 1 ореол halo
+  });
+});
+
+describe('К61 Момент 7: банк ~350 задач 1–8 кл., 15 генераторов, графика figSrc и 3 фильтра пенальти', () => {
+  it('К61: авторский банк — ≥ 350 проверенных задач, все классы 1–8 (включая 1-й ≥ 40), валидные id/no/grade/line и графика', () => {
+    // Ловит: недобор банка, провал 1-го класса, дубли id/no, невалидные ответы или небезопасные пути графики.
+    expect(tasks.length).toBeGreaterThanOrEqual(350);
+    expect(tasks.every((t) => t.verified)).toBe(true);
+    expect(tasks.every((t) => isDotId(t.id))).toBe(true);
+    expect(new Set(tasks.map((t) => t.id)).size).toBe(tasks.length);
+    expect(new Set(tasks.map((t) => t.no)).size).toBe(tasks.length);
+    for (let g = 1; g <= 8; g++) {
+      const own = tasks.filter((t) => t.grade === g);
+      expect(own.length, `класс ${g}`).toBeGreaterThanOrEqual(40);
+    }
+    for (const t of tasks) {
+      expect(t.grade, t.id).toBeGreaterThanOrEqual(1);
+      expect(t.grade, t.id).toBeLessThanOrEqual(8);
+      expect(typeof t.line, t.id).toBe('string');
+      expect(checkAnswer(t.answer, correctInput(t.answer)), t.id).toBe('correct');
+    }
+    const artFigs = tasks.filter((t) => t.figure?.startsWith('art/tasks/'));
+    expect(artFigs.length).toBeGreaterThanOrEqual(6);
+    const svgFigs = tasks.filter((t) => t.figure?.startsWith('<svg'));
+    expect(svgFigs.length).toBeGreaterThanOrEqual(30);
+  });
+
+  it('К61: figSrc — отдаёт data-URI для SVG, BASE_URL + путь для art/tasks/*.webp и пусто для чужих путей', () => {
+    // Ловит: подстановку произвольного URL или сломанную сборку BASE_URL для растровых иллюстраций задач.
+    expect(figSrc('<svg></svg>', '/keykick/')).toBe(svgSrc('<svg></svg>'));
+    expect(figSrc('art/tasks/apples-scale.webp', '/keykick/')).toBe('/keykick/art/tasks/apples-scale.webp');
+    expect(figSrc('../evil.webp', '/keykick/')).toBe('');
+    expect(figSrc('javascript:alert(1)', '/keykick/')).toBe('');
+    expect(() => parseTasks([{ id: 'yard.art.1', no: 999, text: 't', answer: 1, solution: 's', verified: true, level: 1, figure: 'art/tasks/apples-scale.webp' }])).not.toThrow();
+    expect(() => parseTasks([{ id: 'yard.art.2', no: 998, text: 't', answer: 1, solution: 's', verified: true, level: 1, figure: 'art/other/bad.webp' }])).toThrow();
+  });
+
+  it('К61: 15 параметрических генераторов — детерминизм, grade 1–8, line и независимая проверка формул', () => {
+    // Ловит: неверную формулу генератора, отсутствие grade/line или меньше 12 шаблонов.
+    expect(genTemplates.length).toBeGreaterThanOrEqual(12);
+    expect(genTemplates.length).toBeLessThanOrEqual(15);
+    for (const tpl of genTemplates) {
+      for (let seed = 1; seed <= 25; seed++) {
+        const g = generateTask(tpl, seed);
+        expect(generateTask(tpl, seed)).toEqual(g);
+        expect(g.grade).toBeGreaterThanOrEqual(1);
+        expect(g.grade).toBeLessThanOrEqual(8);
+        expect(isDotId(g.line)).toBe(true);
+        expect(checkAnswer(g.answer, correctInput(g.answer))).toBe('correct');
+        const [a = 0, b = 0, c = 0, d = 0] = g.nums;
+        if (tpl === 'round-robin') expect(g.answer).toEqual({ kind: 'integer', value: (a * (a - 1)) / 2 });
+        if (tpl === 'field-area') expect(g.answer).toMatchObject({ kind: 'expr', values: [a, a, a * (a + b)] });
+        if (tpl === 'points') expect(g.answer).toEqual({ kind: 'integer', value: 3 * a + b });
+        if (tpl === 'balls-sum') expect(g.answer).toEqual({ kind: 'integer', value: a + b });
+        if (tpl === 'cones-diff') expect(g.answer).toEqual({ kind: 'integer', value: a - b });
+        if (tpl === 'bench-seats') expect(g.answer).toEqual({ kind: 'integer', value: a * b });
+        if (tpl === 'goals-diff') expect(g.answer).toEqual({ kind: 'integer', value: 2 * a + b });
+        if (tpl === 'fence-posts') expect(g.answer).toEqual({ kind: 'integer', value: (a - 1) * b });
+        if (tpl === 'clock-match') expect(g.answer).toEqual({ kind: 'integer', value: 2 * a + b });
+        if (tpl === 'perimeter-rect') expect(g.answer).toEqual({ kind: 'integer', value: 2 * (a + b) });
+        if (tpl === 'cut-rope') expect(g.answer).toEqual({ kind: 'integer', value: a * (b - 1) });
+        if (tpl === 'relay-time') expect(g.answer).toEqual({ kind: 'integer', value: a / b });
+        if (tpl === 'kit-combos') expect(g.answer).toEqual({ kind: 'integer', value: a * b });
+        if (tpl === 'avg-goals') expect(g.answer).toEqual({ kind: 'integer', value: (a + b + c + d) / 4 });
+        if (tpl === 'speed-meet') expect(g.answer).toEqual({ kind: 'integer', value: a / (b + c) });
+      }
+    }
+  });
+
+  it('К61: покрытие ≥ 10 доступных задач на каждый урок 1..32 × класс 1..8 (и null) с lettersOk и коридором класса', () => {
+    // Ловит: дыру в банке для любого класса или раннего урока, пропуск текста с невыученными буквами (вроде «март»), выдачу 1-го класса пятикласснику.
+    const stages = yardLessonsJson.stages;
+    for (let lessonNo = 1; lessonNo <= 32; lessonNo++) {
+      const letters = lettersLearned(stages, stageOf(lessonNo));
+      for (const grade of [null, 1, 2, 3, 4, 5, 6, 7, 8] as const) {
+        const pool = penaltyPool(tasks, grade, letters);
+        expect(pool.length, `урок ${lessonNo}, класс ${String(grade)}`).toBeGreaterThanOrEqual(10);
+        for (const t of pool) expect(lettersOk(t, letters), `${t.id} на уроке ${lessonNo}`).toBe(true);
+      }
+    }
+    // Пятикласснику не выпадает 1-й класс, на 1-м уроке не выпадает «март»
+    const l1 = lettersLearned(stages, stageOf(1));
+    for (let seed = 1; seed <= 60; seed++) {
+      const t5 = pickPenaltyTask(tasks, seed, 1, { grade: 5, letters: l1 });
+      expect(t5.grade).toBeGreaterThanOrEqual(4);
+      expect(t5.grade).toBeLessThanOrEqual(5);
+      expect(lettersOk(t5, l1)).toBe(true);
+    }
+    // Анти-повтор: recent и solved исключаются
+    const first = pickPenaltyTask(tasks, 77, 1, { grade: 1, letters: l1 });
+    const second = pickPenaltyTask(tasks, 77, 1, { grade: 1, letters: l1, recent: [first.id] });
+    expect(second.id).not.toBe(first.id);
+    const third = pickPenaltyTask(tasks, 77, 1, { grade: 1, letters: l1, solved: [first.id] });
+    expect(third.id).not.toBe(first.id);
+  });
+
+  it('К10 (074 Т10): все 635 задач проходят checkAnswer(correctInput) и собирают 30 туров Школы для каждого класса 1..8', () => {
+    // Ловит: битый эталонный ответ или нехватку задач при сборке любого из 30 туров Школы на реальном банке 635 задач.
+    expect(tasks.length).toBeGreaterThanOrEqual(630);
+    for (const t of tasks) {
+      expect(checkAnswer(t.answer, correctInput(t.answer)), `${t.id} (no=${t.no})`).toBe('correct');
+    }
+    const allLetters = lettersLearned(yardLessonsJson.stages, 99);
+    for (let grade = 1; grade <= 8; grade++) {
+      let school = emptySchool();
+      for (let n = 1; n <= 30; n++) {
+        const plan = tourPlan(school, tasks, grade, n * 17 + grade, { letters: allLetters, trainerDone: ['choice', 'multi', 'fields', 'expr', 'fraction', 'select', 'order', 'match', 'pictures'] });
+        expect(plan, `класс ${grade}, тур ${n}`).not.toBeNull();
+        const ids = plan!.tasks.map((x) => x.id);
+        expect(new Set(ids).size, `дубли в классе ${grade}, туре ${n}`).toBe(ids.length);
+        school = {
+          ...school,
+          solved: [...new Set([...school.solved, ...ids])],
+          tours: [...school.tours, { n, kind: plan!.kind, medal: 3, first: ids.length, day: '2026-12-24' }],
+        };
+      }
+    }
   });
 });

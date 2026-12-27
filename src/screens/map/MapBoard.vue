@@ -1,14 +1,21 @@
+<script lang="ts">
+/** Память тумана по области карты между размонтированиями (Ц2.8): двор открывается после матча, когда Карта размонтирована. */
+const lastFogByScope = new Map<string, Set<string>>();
+</script>
+
 <script setup lang="ts">
 /**
  * Поле Карты Двора (065 Т8, спека 048/054): картинка района, путь по улицам, туман, ярлыки 10 дворов, «Наш двор», ворота в Район,
  * флаг клуба и «Ты здесь» у узла текущего урока. Ничего не считает: узлы даёт `mapView`; клики и наведение — наверх.
  * Наведение — подсказка, не выбор (054-Р1). Туман и «следующий» двор не нажимаются (К1).
  */
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import StarIcon from '../../components/kit/StarIcon.vue';
 import MapFestive from './MapFestive.vue';
 import cfg from '../../content/map-yard.json';
-import { fill } from '../../app/home/texts';
+import { fill, regionAnnounceText } from '../../app/home/texts';
 import YardGround from '../../components/home/YardGround.vue';
+import YardClouds from '../../components/map/YardClouds.vue';
 import KitChip from '../../components/kit/KitChip.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
 import PlaceTag from '../../components/league/PlaceTag.vue';
@@ -18,6 +25,7 @@ import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
 import { gateOf, gateX as gateXOf, H, pointOf } from '../../components/home/yardGeometry';
 import { joinRoute, routeTo, smooth, yardAt } from './geometry';
+import { findNewlyClearedFog, fogIdsOf, fogScopeOf } from './fog';
 
 /** `travel` — идёт переезд (Э2.08): двор-цель, кто едет (`away` — наш автобус к ним, `incoming` — соперника к нам) и где автобус: `t` мс от начала езды из `ms` (071-Р5). */
 const props = defineProps<{
@@ -34,6 +42,8 @@ const props = defineProps<{
   travel?: { stage: number; bus: 'away' | 'incoming'; t: number; ms: number } | null;
   /** Открыто окно: «Ты здесь» и флаг клуба скрыты (Э2.11, Э2.30, Э2.31). */
   hideHere?: boolean;
+  /** Стенд кадров: без расхождения тумана (Ц2.8). */
+  staticMotion?: boolean;
 }>();
 /** `home` — щелчок по «Нашему двору» (068-Р108, Г.45): экран ведёт на Дом. */
 const emit = defineEmits<{ pick: [stage: number]; hover: [stage: number | null]; home: [] }>();
@@ -62,14 +72,36 @@ const bus = computed(() => {
   return { view: at.view, style: { left: `${at.x}px`, top: `${at.y + BUS_FOOT}px`, width: `${cfg.busWidth[at.view]}px` }, flip: at.flip, incoming };
 });
 
-const fogs = computed(() => yards.value
-  .filter((q) => q.n.state === 'fog' || (q.n.state === 'near' && q.n.stage === props.opening))
-  .map((q) => ({ stage: q.n.stage, c: pointOf(props.width, q.y.pic), part: q.n.state === 'near' })));
+/** Расхождение тумана при открытии двора (Ц2.8, 460 мс): один раз при смене fog → открыт (в т. ч. при возврате после матча), не блокирует ввод, отключено в стенде. */
+const clearing = ref<number[]>([]);
+const cleared = new Set<number>();
+const clearTimers: ReturnType<typeof globalThis.setTimeout>[] = [];
+watch(
+  () => props.view.nodes.map((n) => `${n.stage}:${n.state}`).join('|'),
+  () => {
+    if (props.staticMotion) return;
+    const nodes = props.view.nodes;
+    const scope = fogScopeOf(nodes);
+    const newly = findNewlyClearedFog(lastFogByScope.get(scope), nodes);
+    lastFogByScope.set(scope, fogIdsOf(nodes));
+    for (const stage of newly) {
+      if (cleared.has(stage)) continue;
+      cleared.add(stage);
+      clearing.value = [...clearing.value, stage];
+      clearTimers.push(globalThis.setTimeout(() => void (clearing.value = clearing.value.filter((s) => s !== stage)), 480));
+    }
+  },
+  { immediate: true },
+);
+onUnmounted(() => clearTimers.forEach((id) => globalThis.clearTimeout(id)));
+
+const fogStages = computed(() => yards.value
+  .filter((q) => q.n.state === 'fog' || (q.n.state === 'near' && q.n.stage === props.opening) || clearing.value.includes(q.n.stage))
+  .map((q) => ({ stage: q.n.stage, part: q.n.state === 'near' && q.n.stage === props.opening, clear: clearing.value.includes(q.n.stage) })));
 const gate = computed(() => gateOf(props.width));
 const gateX = computed(() => gateXOf(props.width));
 const homeAt = computed(() => pointOf(props.width, cfg.home.at));
 const yard = computed(() => (props.end ? 'full' : props.built === 0 ? 'empty' : null));
-const cloudSrc = (i: number, j: number): string => `${base}art/map/cloud-${((i * 2 + j) % 6) + 1}.webp`;
 
 const name = (n: YardNode): string => fill(t.yard, { street: n.street });
 const open = (n: YardNode): boolean => n.state === 'done' || n.state === 'cur';
@@ -93,6 +125,7 @@ const goldCard = computed(() => {
   };
 });
 const tip = computed(() => {
+  if (props.hideHere) return null;
   if (homeHover.value) return { at: [homeAt.value[0], homeAt.value[1] - cfg.home.labelDy], lines: [t.hover[0], t.homeHover] };
   const q = hovered.value;
   if (!q || !open(q.n) || goldCard.value) return null;
@@ -141,30 +174,11 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
       />
     </svg>
 
-    <template
-      v-for="f in fogs"
-      :key="`fog${f.stage}`"
-    >
-      <img
-        v-for="j in 2"
-        :key="j"
-        class="cloud"
-        :class="{ part: f.part }"
-        :src="cloudSrc(f.stage - 1, j - 1)"
-        :style="{ left: `${f.c[0] + (j - 1 ? 34 : -40) + (f.part ? (j - 1 ? 70 : -70) : 0)}px`, top: `${f.c[1] + (j - 1 ? 12 : -16)}px`, width: `${150 - (j - 1) * 30}px` }"
-        alt=""
-      >
-    </template>
-    <template v-if="!region && !end">
-      <img
-        v-for="j in 2"
-        :key="`g${j}`"
-        class="cloud"
-        :src="cloudSrc(3, j - 1)"
-        :style="{ left: `${gate[0] + 40 + (j - 1 ? 34 : -40)}px`, top: `${gate[1] - 10 + (j - 1 ? 12 : -16)}px`, width: `${190 - (j - 1) * 30}px` }"
-        alt=""
-      >
-    </template>
+    <YardClouds
+      :width="width"
+      :stages="fogStages"
+      :gate-fog="!region && !end"
+    />
 
     <PlaceTag
       kind="home"
@@ -210,10 +224,7 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
         <span
           v-if="q.n.state === 'done'"
           class="ysummary"
-        ><i
-          class="ystar"
-          aria-hidden="true"
-        >★</i>{{ q.n.stars }}/{{ q.n.maxStars }}</span>
+        ><StarIcon :size="14" />{{ q.n.stars }}/{{ q.n.maxStars }}</span>
         <span
           v-else-if="q.n.state === 'cur'"
           class="pips"
@@ -223,7 +234,11 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
           class="pip"
           :class="l.state"
           :title="fill(t.lessonShort, { n: l.n })"
-        ><template v-if="l.state === 'ring'">★</template></i></span>
+        ><StarIcon
+          v-if="l.state === 'ring'"
+          :size="11"
+          :mark="false"
+        /></i></span>
         <span
           v-else
           class="ycount"
@@ -270,7 +285,7 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
       :class="{ open: region || end }"
       :style="{ left: `${gateX}px`, top: `${gate[1] - 84}px` }"
     >
-      <b><i v-if="region || end">←</i> {{ region || end ? t.gateOpen : t.gateBuilding }}</b><span>{{ t.gateAnnounce }}</span>
+      <b><i v-if="region || end">←</i> {{ region || end ? t.gateOpen : t.gateBuilding }}</b><span>{{ regionAnnounceText() }}</span>
     </div>
 
     <template v-if="bus">
@@ -369,14 +384,6 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
 }
 .bus.rival {
   filter: hue-rotate(28deg) saturate(1.15) drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
-}
-.cloud {
-  position: absolute;
-  transform: translate(-50%, -50%); /* left/top — центр облака, как `.ycloud` макета */
-  /* туман — самое яркое пятно Карты; приглушён ниже ярлыков (макет Р38): прозрачность, яркость и тень — из `.ycloud` */
-  opacity: 0.9;
-  filter: brightness(0.68) saturate(0.85) drop-shadow(0 6px 10px rgb(10 9 32 / 0.45));
-  pointer-events: none;
 }
 .fogname {
   position: absolute;

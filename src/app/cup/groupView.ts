@@ -42,6 +42,21 @@ export const nameOf = (id: string, club: string): string => {
   const team = TEAMS.find((t) => t.id === id);
   return team === undefined ? id : teamLabel(team, club);
 };
+/** Двухстрочная подпись ячейки Кубка (таблица группы и сетка 1/8–1/2): при совпадении имени — «Двор» и мельче «на <улице>» (Момент 7). */
+export const twoLineLabel = (id: string, club: string): { name: string; sub: string } => {
+  if (id === 'our') return { name: club, sub: s.ourYard };
+  const team = TEAMS.find((t) => t.id === id);
+  if (team === undefined) return { name: id, sub: '' };
+  if (nameClash(team, club)) return { name: ru.match.board.rivalShort, sub: fill(ru.map.yard, { street: team.street }) };
+  return { name: team.name, sub: team.street };
+};
+/** Однострочная компактная подпись («Остальные группы» и Финал сетки): при совпадении имени — «на <улице>» (Момент 7). */
+export const compactLabel = (id: string, club: string): string => {
+  if (id === 'our') return club;
+  const team = TEAMS.find((t) => t.id === id);
+  if (team === undefined) return id;
+  return nameClash(team, club) ? fill(ru.map.yard, { street: team.street }) : team.name;
+};
 /** Целая фраза для панели: «с «Гранитом»», при совпадении — «с двором на Строителей». */
 export const instrOf = (id: string, club: string): string => {
   const team = TEAMS.find((t) => t.id === id);
@@ -66,8 +81,8 @@ function rowsOf(g: GroupView, club: string, next: { round: RoundKey | null; open
       if (!b) return { kind: 'no', text: '—', open: our && next.open && next.round === GROUP_ROUNDS[t] };
       return { kind: our ? (b.r === 'W' ? 'w' : 'd') : 'oth', text: `${b.f}:${b.a}`, open: false };
     });
-    const team = TEAMS.find((x) => x.id === r.team);
-    return { place: g.played ? String(i + 1) : '—', emblem: emblemKey(r.team), name: nameOf(r.team, club), sub: our ? s.ourYard : team !== undefined && nameClash(team, club) ? '' : (team?.street ?? ''), our, idle: our && g.played === 0, cut: i === 1 && g.played > 0, cells, pts: g.played ? String(r.pts) : '—' };
+    const label = twoLineLabel(r.team, club);
+    return { place: g.played ? String(i + 1) : '—', emblem: emblemKey(r.team), name: label.name, sub: label.sub, our, idle: our && g.played === 0, cut: i === 1 && g.played > 0, cells, pts: g.played ? String(r.pts) : '—' };
   });
 }
 
@@ -84,10 +99,9 @@ export function nextOf(view: CupView, ctx: { cur: number; dayN: number }, club: 
   const phaseBase = cap(ru.home.flags[n.flag] ?? '');
   const base = { emblem: emblemKey(n.rival), withOpp: instrOf(n.rival, club), where };
   if (n.state !== 'open' && n.state !== 'replay') {
-    let status: string;
-    if (n.state === 'day3' || n.state === 'later') status = ru.cup.card.later;
-    else if (ctx.dayN === 1 && n.round === 'g1') status = ru.home.cup.before;
-    else status = `${fill(s.afterLesson, { n: n.flag })}${n.round === 'g3' ? ` · ${s.drawEnough}` : ''}`;
+    const status = n.round === 'g1'
+      ? ru.home.cup.before
+      : `${fill(s.afterLesson, { n: n.flag })}${n.round === 'g3' ? ` · ${s.drawEnough}` : ''}`;
     return { ...base, phase: phaseBase, action: null, note: '', status };
   }
   if (n.state === 'replay') {
@@ -117,7 +131,7 @@ export function groupScreen(view: CupView, ctx: { cur: number; dayN: number }, c
     next: nextOf(view, ctx, club),
     others: view.groups.filter((x) => !x.our).map((x): OtherGroup => ({
       letter: x.letter,
-      rows: x.rows.map((r, i) => ({ emblem: emblemKey(r.team), name: nameOf(r.team, club), pts: x.played ? String(r.pts) : '', kind: done ? (i < 2 ? 'lead' : 'out') : '' })),
+      rows: x.rows.map((r, i) => ({ emblem: emblemKey(r.team), name: compactLabel(r.team, club), pts: x.played ? String(r.pts) : '', kind: done ? (i < 2 ? 'lead' : 'out') : '' })),
     })),
     track: KO.map((r, i) => ({ name: s.trackNames[r], after: view.path[3 + i]!.flag, lit: i < lit, seg: i < lit - 1 })),
   };

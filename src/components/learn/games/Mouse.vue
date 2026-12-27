@@ -7,9 +7,10 @@ import { computed, ref } from 'vue';
 import { artUrl } from '../../../art/assets';
 import { mouseView, type Miss } from '../../../app/learn/view';
 import type { MouseInput, MouseState } from '../../../engine/learn/games/mouse';
+import ClassicBallSvg from '../../kit/ClassicBallSvg.vue';
 import Piece from './Piece.vue';
 
-const props = defineProps<{ s: MouseState; seed: number; miss: Miss | null; body: string; rival?: string | undefined }>();
+const props = defineProps<{ s: MouseState; seed: number; miss: Miss | null; body: string; trim?: string | undefined; rival?: string | undefined }>();
 const emit = defineEmits<{ input: [MouseInput] }>();
 const W = 562;
 const H = 320;
@@ -94,6 +95,7 @@ const px = (p: { x: number; y: number }): { x: number; y: number } => ({ x: (p.x
       :rival="rival"
       :label="d.num"
       :body="body"
+      :trim="trim"
     />
     <Piece
       :x="px(view.target).x"
@@ -101,16 +103,14 @@ const px = (p: { x: number; y: number }): { x: number; y: number } => ({ x: (p.x
       :s="0.66"
       :label="view.target.num"
       :body="body"
+      :trim="trim"
       :ring="step?.kind === 'click' ? 'solid' : 'dash'"
     />
-    <circle
+    <ClassicBallSvg
       v-if="ballAt"
-      :cx="drag?.x ?? ballAt.x"
-      :cy="drag?.y ?? ballAt.y"
-      r="12"
-      fill="#fff"
-      stroke="#2b2438"
-      stroke-width="2"
+      :x="drag?.x ?? ballAt.x"
+      :y="drag?.y ?? ballAt.y"
+      :r="13"
     />
   </svg>
 </template>

@@ -4,7 +4,7 @@
  * Устройства ещё нет (ни одного игрока) или оно битое / новее — настройки живут в памяти вкладки, диск не трогаем.
  */
 import { ref, type Ref } from 'vue';
-import { soundFrom, withSound, type SoundSettings } from '../../engine/sound/settings';
+import { soundFrom, withSound, type SoundPatch, type SoundSettings } from '../../engine/sound/settings';
 import { storePrefix } from '../save/session';
 import { browserLocal, createKeyValue } from '../save/storage';
 import { createStore, type Store } from '../save/store';
@@ -19,11 +19,16 @@ export interface SoundEvents {
 export interface SoundPrefs {
   settings: Readonly<Ref<SoundSettings>>;
   /** Меняет часть настроек и пишет в устройство. Диск отказал — настройка остаётся в памяти вкладки. */
-  set(patch: Partial<SoundSettings>): void;
+  set(patch: SoundPatch): void;
   /** Перечитать из устройства (другая вкладка могла поменять). */
   reload(): void;
   /** Снять listener второй вкладки (смена общего экземпляра, стенд, тест). */
   dispose(): void;
+}
+
+function mergePatch(base: SoundSettings, patch: SoundPatch): SoundSettings {
+  const levels = patch.levels === undefined ? base.levels : { ...base.levels, ...patch.levels };
+  return soundFrom({ ...base, ...patch, levels });
 }
 
 function browserEvents(): SoundEvents | undefined {
@@ -46,15 +51,15 @@ export function createSoundPrefs(disk: SoundDisk | undefined, events: SoundEvent
       // Диск недоступен — остаётся то, что в памяти.
     }
   }
-  function set(patch: Partial<SoundSettings>): void {
+  function set(patch: SoundPatch): void {
     try {
       const got = disk?.loadDevice();
       // Основа — диск (другая вкладка могла поменять соседнее поле), иначе память вкладки.
       const base = got?.kind === 'ok' ? soundFrom(got.device.sound) : settings.value;
-      settings.value = soundFrom({ ...base, ...patch });
+      settings.value = mergePatch(base, patch);
       if (got?.kind === 'ok') disk?.saveDevice(withSound(got.device, settings.value), got.device.rev);
     } catch {
-      settings.value = soundFrom({ ...settings.value, ...patch });
+      settings.value = mergePatch(settings.value, patch);
       // Запись не вышла — звук уже изменён в памяти, игра идёт.
     }
   }

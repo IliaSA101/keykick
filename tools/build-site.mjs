@@ -1,18 +1,19 @@
 // Сборка dist/ из трёх адресов по site.json (спека 013, design.md §2).
 // Метки собираются во временных копиях (git worktree), рабочая копия не трогается.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { siteGate } from './site-gate.mjs';
 import { sitePlan } from './site-plan.mjs';
+import { injectV1Bridge } from './v1-bridge.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(repo, 'dist');
 
 function run(cmd, args, cwd, env = {}) {
-  const r = spawnSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } });
+  const r = spawnSync(cmd, args, { cwd, stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, ...env } });
   if (r.status !== 0) throw new Error(`не удалось: ${cmd} ${args.join(' ')} (в ${cwd})`);
 }
 
@@ -20,7 +21,8 @@ function git(args) {
   run('git', ['-C', repo, ...args], repo);
 }
 
-const plan = sitePlan(JSON.parse(readFileSync(join(repo, 'site.json'), 'utf8')));
+const site = JSON.parse(readFileSync(join(repo, 'site.json'), 'utf8'));
+const plan = sitePlan(site);
 const tmp = mkdtempSync(join(tmpdir(), 'kk-site-'));
 const worktrees = new Map();
 
@@ -42,6 +44,11 @@ try {
     const env = step.channel ? { VITE_KK_CHANNEL: step.channel } : {};
     console.log(`\n== ${step.name}: ${step.ref ?? 'голова'} → ${step.base}`);
     run('npx', ['vite', 'build', '--base', step.base, '--outDir', join(out, step.name), '--emptyOutDir'], src, env);
+    if (step.name === 'v1') {
+      const v1Html = join(out, 'v1', 'index.html');
+      const v2Url = site.root === 'v1' ? '../next/' : '../';
+      writeFileSync(v1Html, injectV1Bridge(readFileSync(v1Html, 'utf8'), { v2Url }), 'utf8');
+    }
   }
 
   // Ворота: у каждой сборки есть index.html со ссылками под её base.

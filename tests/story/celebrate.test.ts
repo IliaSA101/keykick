@@ -2,7 +2,15 @@
  * Праздник после матча (071 Т7, 068-Р15): факты из разницы сохранения до и после, звено `celebrate` цепочки итога, Дом с одним
  * праздником (М4 и метка «новое», без окон), на входе — не больше двух.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import vue from '@vitejs/plugin-vue';
+import { createServer } from 'vite';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { createSSRApp, h, type Component } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import { ENTER_DELAY } from '../../src/components/panel/focusCycle';
+import type { PaperView } from '../../src/app/story/paperView';
 import { courseLessons } from '../course/yard';
 import { afterResult } from '../../src/engine/day/chain';
 import { albumDef } from '../../src/engine/album/section';
@@ -149,5 +157,122 @@ describe('071 Т14: праздник «форма» от призовых', () =
     setFestival({ stage: true });
     festivalOnEntry(['p-star2']);
     expect(stageFestival()).toBe(true);
+  });
+});
+
+describe('К2 (076 Т2): 3D-разворот газеты М16, 0,4 с в Музее/Стенгазете, Enter во время разворота и yard-4.mp4', () => {
+  const sampleView: PaperView = {
+    n: 1,
+    pic: 'day1',
+    caption: 'Первый день во дворе',
+    head: 'Во дворе появился новый клуб!',
+    club: 'Сокол',
+    city: 'Тверь',
+    day: 1,
+    notes: [['Первый матч', 'Команда вышла на поле'], ['Тренер рядом', 'Тренер подскажет']],
+    rubric: { title: 'Знаток Двора', big: '', text: 'Ещё 10 медалей' },
+    next: 'Дальше: урок 2',
+    deco: '',
+  };
+  let server: Awaited<ReturnType<typeof createServer>>;
+  let NewsWindow: Component;
+  let newsInitialPhase: (o: { context: 'yard' | 'museum' | 'stand'; staticMotion?: boolean; reduced?: boolean }) => string;
+  let newsKeyOutcome: (press: { key: string; repeat: boolean; openedAt: number; now: number }, unfolding3d: boolean) => string;
+
+  beforeAll(async () => {
+    server = await createServer({
+      root: fileURLToPath(new URL('../..', import.meta.url)),
+      configFile: false,
+      plugins: [vue()],
+      define: { __NEXT_TOOLS__: true },
+      appType: 'custom',
+      logLevel: 'silent',
+      optimizeDeps: { noDiscovery: true },
+      server: { middlewareMode: true, hmr: false, watch: null },
+    });
+    const mod = await server.ssrLoadModule('/src/components/story/NewsWindow.vue');
+    NewsWindow = mod.default as Component;
+    newsInitialPhase = mod.newsInitialPhase as typeof newsInitialPhase;
+    newsKeyOutcome = mod.newsKeyOutcome as typeof newsKeyOutcome;
+  });
+  afterAll(async () => void (await server.close()));
+
+  const renderNews = (props: Record<string, unknown>): Promise<string> =>
+    renderToString(createSSRApp({ render: () => h(NewsWindow, { view: sampleView, back: 'home', color: '#2f9a27', ...props }) }));
+
+  it('К13 К2 (076 Т2): NewsWindow играет 3D-разворот М16 в yard, 0,4 с в museum (вкл. archive) и stand, и плоский лист при staticMotion / reduced', async () => {
+    // Ловит: запрет props.archive !== true в Музее, отсутствие двустворчатого 3D-разворота во Дворе или дубль листа при staticMotion.
+    expect(newsInitialPhase({ context: 'yard' })).toBe('fold3d');
+    expect(newsInitialPhase({ context: 'museum' })).toBe('quick');
+    expect(newsInitialPhase({ context: 'stand' })).toBe('quick');
+    expect(newsInitialPhase({ context: 'yard', staticMotion: true })).toBe('flat');
+    expect(newsInitialPhase({ context: 'museum', staticMotion: true })).toBe('flat');
+    expect(newsInitialPhase({ context: 'yard', reduced: true })).toBe('flat');
+
+    const yardHtml = await renderNews({ context: 'yard' });
+    expect(yardHtml).toContain('nw-book');
+    expect(yardHtml).toContain('nw-book-top');
+    expect(yardHtml).toContain('nw-book-flap');
+    expect(yardHtml).toContain('nw-book-front');
+    expect(yardHtml).toContain('nw-book-back');
+    expect(yardHtml).toContain('nw-book-crease');
+    expect(yardHtml).toContain('aria-hidden="true"');
+    expect(yardHtml.match(/class="nw-sheet/g)?.length).toBe(2);
+
+    const yardStatic = await renderNews({ context: 'yard', staticMotion: true });
+    expect(yardStatic).not.toContain('nw-book');
+    expect(yardStatic).not.toContain('nw-unfold');
+    expect(yardStatic.match(/class="nw-sheet/g)?.length).toBe(1);
+
+    const museumArchive = await renderNews({ context: 'museum', back: 'museum', archive: true });
+    expect(museumArchive).not.toContain('nw-book');
+    expect(museumArchive).toContain('nw-unfold');
+    expect(museumArchive.match(/class="nw-sheet/g)?.length).toBe(1);
+
+    const standHtml = await renderNews({ context: 'stand' });
+    expect(standHtml).not.toContain('nw-book');
+    expect(standHtml).toContain('nw-unfold');
+    expect(standHtml.match(/class="nw-sheet/g)?.length).toBe(1);
+
+    const museumStatic = await renderNews({ context: 'museum', back: 'museum', archive: true, staticMotion: true });
+    expect(museumStatic).not.toContain('nw-unfold');
+    expect(museumStatic).not.toContain('nw-book');
+  });
+
+  it('К13 К2 (076 Т2): Enter во время 1,45 с разворота доводит лист до плоского состояния, а следующее Enter закрывает окно', () => {
+    // Ловит: двойной Enter с итога матча обрывает газету или Enter во время 3D-разворота закрывает окно вместо доводки до плоского листа.
+    expect(newsKeyOutcome({ key: 'Enter', repeat: false, openedAt: 1000, now: 1000 + ENTER_DELAY - 1 }, true)).toBe('ignore');
+    expect(newsKeyOutcome({ key: 'Enter', repeat: true, openedAt: 1000, now: 1000 + ENTER_DELAY + 50 }, true)).toBe('ignore');
+    expect(newsKeyOutcome({ key: 'Enter', repeat: false, openedAt: 1000, now: 1000 + ENTER_DELAY + 50 }, true)).toBe('finish');
+    expect(newsKeyOutcome({ key: 'Enter', repeat: false, openedAt: 1000, now: 1000 + ENTER_DELAY + 200 }, false)).toBe('close');
+    expect(newsKeyOutcome({ key: 'Escape', repeat: false, openedAt: 1000, now: 1000 + 10 }, true)).toBe('close');
+  });
+
+  it('К13 К2 (076 Т2): news.css и NewsWindow.vue соблюдают эталон М16 (1850px, 1450ms, 172deg, blur только без nw-yard-bg, reduced-motion, звук) и вес yard-4.mp4 ≤ 850 КБ', () => {
+    // Ловит: потерю blur на HomeScreen, двойной blur на ResultScreen, забытый reduced-motion или превышение бюджета yard-4.mp4.
+    const css = readFileSync(new URL('../../src/components/story/news.css', import.meta.url), 'utf8');
+    const winSrc = readFileSync(new URL('../../src/components/story/NewsWindow.vue', import.meta.url), 'utf8');
+
+    expect(css).toContain('perspective: 1850px');
+    expect(css).toContain('172deg');
+    expect(css).toMatch(/\.nw-book\s*\{[^}]*transform-style:\s*preserve-3d/);
+    expect(css).toMatch(/\.nw-book\s*\{[^}]*will-change:\s*transform\s*;/);
+    expect(css).not.toMatch(/\.nw-book\s*\{[^}]*will-change:[^;}]*opacity/);
+    expect(css).not.toMatch(/@keyframes\s+nw-m16-book\s*\{(?:[^{}]|\{[^}]*\})*opacity\s*:/);
+    expect(css).toMatch(/\.nw-book\s*\{[^}]*pointer-events:\s*none/);
+    expect(css).toMatch(/\.nw-book\s*\{[^}]*animation:[^;}]*\b1450ms\b/);
+    expect(css).toMatch(/\.nw-sheet\.nw-unfold\s*\{[^}]*animation:[^;}]*\b400ms\b/);
+    expect(css).toMatch(/\.nw-sheet\.nw-unfold\s*\{[^}]*will-change:\s*transform,\s*opacity/);
+    expect(css).toMatch(/\.nw\.ctx-yard\s*\{[\s\S]*?backdrop-filter:\s*blur\(7px\)/);
+    expect(css).toMatch(/\.nw\.ctx-yard:has\(\.nw-yard-bg\)\s*\{[\s\S]*?backdrop-filter:\s*none/);
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(winSrc).not.toContain('props.archive !== true');
+    expect(winSrc).toContain("playSynth('window')");
+    expect(winSrc).toContain('@animationend');
+    expect(winSrc).toContain('storyPaperSheet1920');
+
+    const videoBytes = statSync(new URL('../../public/video/yard-4.mp4', import.meta.url)).size;
+    expect(videoBytes).toBeGreaterThan(100_000);
+    expect(videoBytes).toBeLessThanOrEqual(850 * 1024);
   });
 });

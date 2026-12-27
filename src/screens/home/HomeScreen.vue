@@ -39,6 +39,8 @@ import HomeTeam from '../../components/home/HomeTeam.vue';
 import ComicWindow from '../../components/story/ComicWindow.vue';
 import NewsWindow from '../../components/story/NewsWindow.vue';
 import StandCard from '../../components/story/StandCard.vue';
+import TitleVideo from '../../components/story/TitleVideo.vue';
+import { homeNewsContext } from '../../components/story/news';
 import { albumDef, type Album } from '../../engine/album/section';
 import { coachDef, type CoachKeys } from '../../engine/coach/section';
 import { dayDef, emptyDay, type Day } from '../../engine/day/section';
@@ -48,8 +50,9 @@ import { seenDef, type Seen } from '../../engine/seen/section';
 import { decorOf } from '../../engine/club/decor';
 import type { ClubKit } from '../../engine/club/section';
 import { systemOpen, type HomeInput } from '../../engine/home';
+import { goldWaveOf, stadiumDef, type Stadium } from '../../engine/home/section';
 import { cupDef, type Cup } from '../../engine/cup';
-import { releasedPapers, storyDef, type ComicId, type Story } from '../../engine/story';
+import { releasedPapers, storyDef, type ComicId, type Story, type VideoId } from '../../engine/story';
 import { ru } from '../../i18n/ru';
 
 const t = ru.home;
@@ -100,10 +103,12 @@ const storyStand = inject<(() => { window?: { stand?: boolean } }) | null>('kk-s
 const entered = useStoryEntry(homeIn, storyStand !== null);
 const paperN = ref<number | null>(null);
 const comicId = ref<ComicId | null>(null);
-/** Окно входа: комикс или выпуск (одно за вход, комикс раньше); закрытое открывается снова только «Читать» со стенда. */
+const videoId = ref<VideoId | null>(null);
+/** Окно входа: комикс → автопремьера видео → выпуск (одно за вход, 074-Р6); закрытое открывается снова только «Читать» со стенда или в Музее. */
 watch(entered, (w) => {
   paperN.value = w?.kind === 'paper' ? w.n : null;
   comicId.value = w?.kind === 'comic' ? w.id : null;
+  videoId.value = w?.kind === 'video' ? w.id : null;
 }, { immediate: true });
 const standOpen = ref(storyStand?.window?.stand === true);
 const latestPaper = computed(() => releasedPapers(data<Story>(storyDef.name, storyDef.empty())).at(-1) ?? null);
@@ -121,6 +126,17 @@ function read(): void {
   paperN.value = latestPaper.value;
   standOpen.value = false;
 }
+
+// --- М13 «Стадион засиял!» (074 Т3): новые золотые ступени — волна раз за вход, немодально после окна сюжета;
+// старый профиль (нет `goldSeen`) и стенд кадров — без ложного праздника (`goldWaveOf`); стенд в сохранение не пишет.
+const shine = ref(false);
+watch([view, () => paperN.value === null && comicId.value === null && videoId.value === null] as const, ([v, free]) => {
+  if (!v || !free || shine.value) return;
+  const st = data<Stadium>(stadiumDef.name, stadiumDef.empty());
+  const r = goldWaveOf(st.goldSeen, v.stadium.golds.length, stand !== null);
+  if (r.play) shine.value = true;
+  if (stand === null && r.seen !== st.goldSeen && session.status.value === 'ok') session.save({ [stadiumDef.name]: { ...st, goldSeen: r.seen } });
+}, { immediate: true });
 
 // --- состояние окна: реплика тренера, «что построят», заглушка здания
 const who = useCoach();
@@ -168,7 +184,7 @@ const cup = computed(() => (view.value ? cupText(view.value) : null));
 
 function key(e: KeyboardEvent): void {
   if (headWin.value) return; // окно оболочки («Лист лиги») держит Esc и Enter само
-  if (paperN.value !== null || comicId.value !== null) return; // окно газеты и комикса ловят Enter и Esc сами (захват), Дом под ними молчит
+  if (paperN.value !== null || comicId.value !== null || videoId.value !== null) return; // окно газеты, комикса и автопремьеры ловят Enter и Esc сами (захват), Дом под ними молчит
   if (e.key === 'Escape') {
     if (e.repeat) return; // удержанная клавиша закрывает по одному слою, а не все сразу
     if (building.value) building.value = false;
@@ -202,6 +218,9 @@ onUnmounted(() => {
       :prev-base="prevBase"
       :kit="kit"
       :team-kit="teamKit"
+      :club-city="club.city"
+      :club-name="club.name"
+      :shine="shine"
       @grown="grow = false"
     />
 
@@ -219,6 +238,8 @@ onUnmounted(() => {
       :building="building"
       :new-step="newStep"
       :stand-open="standOpen"
+      :shine="shine"
+      @update:peek="(v) => (peek = v)"
       @stand="onStand"
       @open="(house) => router.push(pathOfHouse(house))"
       @close-building="building = false"
@@ -262,11 +283,22 @@ onUnmounted(() => {
       :coach="comic.coach"
       @close="comicId = null"
     />
+    <TitleVideo
+      v-if="videoId !== null"
+      :video-id="videoId"
+      :label="`${ru.kit.skip} · ${ru.kit.esc}`"
+      :aria="ru.museum.videoTitle"
+      auto-close
+      :static-motion="stand !== null"
+      @close="videoId = null"
+    />
     <NewsWindow
       v-if="paperN !== null && news"
       :view="news.view"
       :color="news.color"
       back="home"
+      :context="homeNewsContext(input.cur)"
+      :static-motion="stand !== null"
       @close="paperN = null"
     />
   </main>

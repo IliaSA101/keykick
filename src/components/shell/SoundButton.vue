@@ -8,7 +8,7 @@ import { ru } from '../../i18n/ru';
 import SoundIcon from '../kit/SoundIcon.vue';
 import SoundMenu from './SoundMenu.vue';
 import { soundOn } from './sound';
-import { usePopover } from './usePopover';
+import { usePopover } from '../kit/usePopover';
 
 const props = defineProps<{ show?: 'on' | 'off' }>();
 const on = computed(() => (props.show ? props.show === 'on' : soundOn.value));

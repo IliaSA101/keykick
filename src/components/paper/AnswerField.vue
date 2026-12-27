@@ -18,7 +18,7 @@ import SelectField from './SelectField.vue';
 const FIELD_COMPONENT: Record<ComponentField, Component> = { select: SelectField, match: MatchField, expr: ExprField };
 
 /** digits — выбор одного и галочки с цифрами-клавишами (Школа, 067-Р7); без него — буквы А, Б, В (пенальти, не трогаем). */
-const props = defineProps<{ answer: TaskAnswer; modelValue: AnswerInput; locked?: boolean; reveal?: boolean; digits?: boolean; autofocus?: boolean }>();
+const props = defineProps<{ answer: TaskAnswer; modelValue: AnswerInput; locked?: boolean | undefined; reveal?: boolean | undefined; digits?: boolean | undefined; autofocus?: boolean | undefined; floating?: boolean | undefined }>();
 const emit = defineEmits<{ 'update:modelValue': [AnswerInput] }>();
 const t = ru.paper;
 const root = ref<HTMLElement | null>(null);
@@ -111,6 +111,10 @@ const setWord = (e: Event): void => {
           :readonly="locked"
           @input="setFraction('num', $event)"
         >
+        <span
+          class="bar-line"
+          aria-hidden="true"
+        />
         <input
           class="fld"
           type="text"
@@ -156,7 +160,10 @@ const setWord = (e: Event): void => {
       :digits="digits"
       @update:model-value="emit('update:modelValue', $event)"
     >
-      <template #card="{ index }">
+      <template
+        v-if="$slots.card"
+        #card="{ index }"
+      >
         <slot
           name="card"
           :index="index"
@@ -170,6 +177,7 @@ const setWord = (e: Event): void => {
       :model-value="modelValue"
       :locked="locked"
       :reveal="reveal"
+      :floating="field === 'select' ? floating : undefined"
       @update:model-value="emit('update:modelValue', $event)"
     />
 
@@ -234,7 +242,9 @@ const setWord = (e: Event): void => {
 .fld.wide { width: 320px; }
 .fld:focus { outline: none; border-color: var(--paper-focus); box-shadow: 0 0 0 2px rgb(26 79 176 / 0.25); }
 .frac { display: flex; align-items: center; gap: 14px; }
+.frac .fld::placeholder { font-size: 14px; }
 .bar { display: flex; flex-direction: column; gap: 6px; }
+.bar-line { width: 100%; height: 2px; border-radius: 1px; background: var(--paper-text); }
 .rows { display: flex; flex-direction: column; gap: 8px; }
 .row { display: flex; align-items: center; gap: 12px; }
 .row span { min-width: 120px; }

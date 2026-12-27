@@ -10,11 +10,13 @@ import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 import KitChip from '../kit/KitChip.vue';
 import KitTag from '../kit/KitTag.vue';
+import StarIcon from '../kit/StarIcon.vue';
+import StarText from '../kit/StarText.vue';
 
-const props = defineProps<{ title: string; sub: string; rows: PickRow[]; hint: string; /** Итог пройденного двора («на ★★★: 0 из 3 уроков»): ★★★ — на светлой плашке (ТАБУ 11.11). */ sum?: string }>();
+const props = defineProps<{ title: string; sub: string; rows: PickRow[]; hint: string; /** Итог пройденного двора («на ★★★: 0 из 3 уроков»): ★★★ — на светлой плашке (ТАБУ 11.11). */ sum?: string; loading?: boolean }>();
 defineEmits<{ close: []; /** Щелчок по строке: выбрать (то же, что стрелки). */ pick: [n: number]; /** «▶ играть» в подвале или двойной щелчок по строке: то же, что Enter на Карте. */ play: [n: number] }>();
-const sumParts = computed(() => (props.sum ?? '').split(/(★+)/).filter((p) => p !== ''));
 const selected = computed(() => selectedPickRow(props.rows));
+const starKind = (ch: string): 'full' | 'empty' => (ch === '\u2605' ? 'full' : 'empty');
 </script>
 
 <template>
@@ -26,13 +28,10 @@ const selected = computed(() => selectedPickRow(props.rows));
         <span
           v-if="sum"
           class="line"
-        ><span class="ysum"><template
-          v-for="(p, i) in sumParts"
-          :key="i"
-        ><span
-          v-if="p.startsWith('★')"
-          class="sp"
-        >{{ p }}</span><template v-else>{{ p }}</template></template></span></span>
+        ><span class="ysum"><StarText
+          :text="sum"
+          :size="14"
+        /></span></span>
       </p>
       <KeyButton
         quiet
@@ -57,7 +56,10 @@ const selected = computed(() => selectedPickRow(props.rows));
           v-if="row.state === 'ring'"
           class="ring-ic"
           aria-hidden="true"
-        >★</i></span>
+        ><StarIcon
+          :size="13"
+          :mark="false"
+        /></i></span>
         <span class="line"><span class="ln-sub">
           <span class="sub-txt">{{ row.sub }}</span>
           <KitTag
@@ -80,7 +82,12 @@ const selected = computed(() => selectedPickRow(props.rows));
         v-if="row.state !== 'cur' && !row.sel"
         class="replay-ic"
         aria-hidden="true"
-      >↺</span>{{ row.stars }}</b>
+      >↺</span><StarIcon
+        v-for="(ch, si) in [...row.stars]"
+        :key="si"
+        :kind="starKind(ch)"
+        :size="14"
+      /></b>
     </div>
     <div class="pick-foot">
       <p class="hint">
@@ -90,9 +97,15 @@ const selected = computed(() => selectedPickRow(props.rows));
         v-if="selected?.row.play"
         primary
         md
+        :loading="loading"
         @click="$emit('play', selected.key)"
       >
-        ▶ {{ selected.row.play }}
+        <template v-if="loading">
+          {{ ru.kit.going }}
+        </template>
+        <template v-else>
+          ▶ {{ selected.row.play }}
+        </template>
       </KeyButton>
     </div>
   </div>

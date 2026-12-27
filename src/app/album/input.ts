@@ -94,3 +94,21 @@ export function packExit(phase: PackPhase, kind: PackKind | null, how: 'enter' |
   if (!editable || phase !== 'shown') return HOME;
   return { mark: true, wear: false, go: kind === 'full' ? 'chain' : 'home' };
 }
+
+/** Источник пака номер `k` для подписи над закрытым паком (Момент 9): конкретный урок или раунд Кубка. */
+export type PackSource = { kind: 'lesson'; n: number } | { kind: 'cup'; round: string };
+
+/**
+ * Определить источник пака номер `k` из очереди (`1..39`): сначала по `album.sources[k - 1]` (`lesson:<id>` или `cup:<round>`),
+ * а для старых сохранений без `sources` — по флагу `queryCup` или сдвигу назад от `fallbackCur - 1` на остаток очереди.
+ */
+export function packSource(album: Pick<Album, 'packs' | 'sources'>, k: number, lessonOrder: readonly string[], fallbackCur: number, queryCup: boolean): PackSource {
+  const raw = album.sources?.[k - 1] ?? '';
+  if (raw.startsWith('cup:')) return { kind: 'cup', round: raw.slice(4) };
+  if (raw.startsWith('lesson:')) {
+    const idx = lessonOrder.indexOf(raw.slice(7));
+    if (idx >= 0) return { kind: 'lesson', n: idx + 1 };
+  }
+  if (queryCup) return { kind: 'cup', round: '' };
+  return { kind: 'lesson', n: Math.max(1, fallbackCur - 1 - Math.max(0, album.packs - k)) };
+}

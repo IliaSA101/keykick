@@ -2,15 +2,15 @@
  * Музей клуба (067 Т11, ТЗ-5.10, 3.10): что стоит на полках зала. Чистые функции: данные поставщика (`app/museum/provide.ts`,
  * наполняет 068 Т7) и покупки Двора → числа и флаги для экрана. Газеты и кубок на тумбе добавляет 068 — здесь их нет.
  */
-import yard from '../../content/yard.json';
 import { LEAGUES, type League } from '../nav/leagues';
 import { IDS } from '../shop/section';
-import { PAPER_COUNT } from '../story/section';
+import { PAPER_COUNT, VIDEO_IDS } from '../story/section';
+import { openVideos } from '../story/videos';
 
 /** Лиг на стенде «Кубки лиг» — по порядку Пути клуба (`LEAGUES`); подписи — `ru.league.names` (067-Р60). */
 export const LEAGUES_TOTAL = LEAGUES.length;
-/** Роликов на полке «Видео» (ТЗ-3.14: по одному на ступень). */
-export const VIDEOS_TOTAL = 4;
+/** Роликов на полке «Видео» (074-Р6, Момент 25: 5 серий видеохроники Двора). */
+export const VIDEOS_TOTAL = VIDEO_IDS.length;
 
 /** От поставщика (`app/museum/provide.ts`): роликов открыто и Кубок двора взят. */
 export interface MuseumData {
@@ -57,7 +57,7 @@ export function papersShelf(released: readonly number[], fresh: number | null): 
   return { cells, have: got.size, of: PAPER_COUNT, last: got.size === 0 ? null : Math.max(...got) };
 }
 
-/** Роликов на полке «Видео» (ТЗ-3.14, макет Э2К): по одному на ступень Двора (каждые `museum.lessonsPerVideo` уроков в `yard.json`, до трёх) и четвёртый — за Кубок двора. */
+/** Роликов на полке «Видео» (074-Р6, Момент 25): единые пороги `[6, 11, 22, 33]` + золотой титул Кубка (`cupWon`) из `story-yard.json`. */
 export function videosOpen(cur: number, cupWon: boolean): number {
-  return Math.min(VIDEOS_TOTAL - 1, Math.max(0, Math.floor(cur / yard.museum.lessonsPerVideo))) + (cupWon ? 1 : 0);
+  return openVideos(cur, cupWon).length;
 }

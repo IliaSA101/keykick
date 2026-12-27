@@ -76,14 +76,34 @@ done
 
 # 3. Линтер по изменённым файлам кода: он стережёт правила проекта.
 code=$(echo "$staged" | grep -E '\.(ts|vue)$' || true)
-if [ -n "$code" ]; then
-  # shellcheck disable=SC2086
-  npx eslint --max-warnings 0 $code || fail=1
-
-  # 4. Типы по всему проекту: ошибка в одном файле ломает импорт в другом (так уже прошло
-  # в коммит 176910f). vue-tsc смотрит рабочую копию, а не индекс, — для обычного коммита
-  # «всё изменённое» это одно и то же.
-  npx vue-tsc --noEmit || fail=1
+tools_mjs=$(echo "$staged" | grep -E '^tools/.*\.mjs$' || true)
+if [ -n "$code" ] || [ -n "$tools_mjs" ]; then
+  wt_base=$(basename "$(pwd)")
+  [ "$wt_base" = "keykick" ] && wt_slug="main" || wt_slug="$wt_base"
+  if [ -d "R:/kk-cache" ]; then
+    ts_cache="R:/kk-cache/kk-$wt_slug"
+    mkdir -p "$ts_cache"
+    if [ -n "$code" ]; then
+      # shellcheck disable=SC2086
+      npx eslint --cache --cache-location "$ts_cache/eslint" --max-warnings 0 $code || fail=1
+      # 4. Типы по всему проекту: инкрементально с индивидуальным кэшем на копию (Ц4.0a).
+      npx vue-tsc --noEmit --incremental --tsBuildInfoFile "$ts_cache/vue-tsc.tsbuildinfo" || fail=1
+    fi
+    if [ -n "$tools_mjs" ]; then
+      # shellcheck disable=SC2086
+      npx eslint --cache --cache-location "$ts_cache/eslint" --max-warnings 0 $tools_mjs || fail=1
+    fi
+  else
+    if [ -n "$code" ]; then
+      # shellcheck disable=SC2086
+      npx eslint --max-warnings 0 $code || fail=1
+      npx vue-tsc --noEmit || fail=1
+    fi
+    if [ -n "$tools_mjs" ]; then
+      # shellcheck disable=SC2086
+      npx eslint --max-warnings 0 $tools_mjs || fail=1
+    fi
+  fi
 fi
 
 # 5. Дизайн-макеты (ретро 023, владелец 10.11: П4, П13).

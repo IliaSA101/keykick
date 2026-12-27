@@ -4,12 +4,12 @@
  * поля, часы и случайность не нужны. Победитель и счёт — только из модели; «пока» (до конца группы) — текущий порядок таблицы групп.
  * Наша половина — всегда слева (`ourHalfLeft`): если наша пара в правой половине данных, половины меняются местами.
  */
-import { KO_ROUNDS, TEAMS, anchorOf, nameClash, type Cell, type Cup, type CupView, type KoRound } from '../../engine/cup';
+import { KO_ROUNDS, anchorOf, type Cell, type Cup, type CupView, type KoRound } from '../../engine/cup';
 import type { StoryArtKey } from '../art/storyArt';
 import { fill } from '../home/texts';
 import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
-import { emblemKey, nameOf, nextOf, streetOf } from './groupView';
+import { compactLabel, emblemKey, nextOf, streetOf, twoLineLabel } from './groupView';
 
 const s = ru.cup.screen;
 const SLOT_K = 46; // 1/4 и 1/2: ячейка карточкой — герб над именем, улица мелко
@@ -128,10 +128,12 @@ function rawBracket(view: CupView, cup: Cup): Record<KoRound, Raw[]> {
   };
 }
 
-const slotOf = (id: string | null, club: string, lose: boolean): SlotView | null => {
+const slotOf = (id: string | null, club: string, lose: boolean, compact = false): SlotView | null => {
   if (id === null) return null;
-  const team = TEAMS.find((t) => t.id === id);
-  return { id, name: nameOf(id, club), sub: id === OUR ? ru.cup.screen.ourYard : team !== undefined && nameClash(team, club) ? '' : streetOf(id), emblem: emblemKey(id), our: id === OUR, lose };
+  const label = compact
+    ? { name: compactLabel(id, club), sub: id === OUR ? ru.cup.screen.ourYard : '' }
+    : twoLineLabel(id, club);
+  return { id, name: label.name, sub: label.sub, emblem: emblemKey(id), our: id === OUR, lose };
 };
 
 /** Подсказка наведения (Э5.22): куда стать и что в ней написать. */
@@ -171,7 +173,7 @@ function stepOf(view: CupView, ctx: { cur: number; dayN: number }, club: string,
   const top = geo.top + 46;
   if (n.action) return { ...base, kind: 'plain', lead: `${n.phase} · ${n.withOpp}`, sub: [n.where, ...(n.note ? [n.note] : [])], action: n.action, emblem: n.emblem, top };
   // «игры — после урока 9» / «в следующий раз»: одна строка, без соперника
-  if (n.status === ru.home.cup.before || n.status === ru.cup.card.later) return { ...base, kind: 'wait', lead: n.status, sub: [], action: null, emblem: null, top };
+  if (n.status === ru.home.cup.before) return { ...base, kind: 'wait', lead: n.status, sub: [], action: null, emblem: null, top };
   const flag = view.next.flag ?? 0;
   const draw = view.next.round === 'g3' ? [s.drawEnough] : [];
   return { ...base, kind: 'plain', lead: `${n.phase} — ${fill(s.afterLesson, { n: flag })}`, sub: [`${n.withOpp} · ${n.where}`, ...draw], action: null, emblem: n.emblem, top };
@@ -207,7 +209,8 @@ export function bracketScreen(view: CupView, cup: Cup, ctx: { cur: number; dayN:
     const key = `${p.round}${p.i}`;
     const cls = [m.tent ? 'tent' : '', ours ? 'ours' : '', warn ? 'warn' : '', now ? 'now' : '', title && ours ? 'gold' : ''].filter(Boolean).join(' ');
     const lose = (side: 0 | 1): boolean => !m.lost && m.win !== null && m.win !== side;
-    pairs.push({ key, round: p.round, i: p.i, kind: p.round === 'r16' ? 'h' : p.round === 'f' ? 'f' : 'k', dir: p.dir, x: p.x, top, w: p.w, h: p.h, yc: p.yc, slots: [slotOf(m.a, club, lose(0)), slotOf(m.b, club, lose(1))], ours, cls });
+    const compact = p.round === 'f';
+    pairs.push({ key, round: p.round, i: p.i, kind: p.round === 'r16' ? 'h' : p.round === 'f' ? 'f' : 'k', dir: p.dir, x: p.x, top, w: p.w, h: p.h, yc: p.yc, slots: [slotOf(m.a, club, lose(0), compact), slotOf(m.b, club, lose(1), compact)], ours, cls });
     // счёт — под своей ячейкой (у 1/2 — над ней: снизу лежит панель шага), у 1/8 — в середине просвета между парами
     const sy = p.round === 'sf' ? top - 12 : top + p.h + (p.round !== 'r16' ? 10 : (pitch - p.h) / 2);
     const pill = (): void => { if (m.text) pills.push({ text: m.text, x: p.x + p.w / 2, y: sy, warn, ser: m.pen, r16: p.round === 'r16', pair: key }); };
@@ -239,6 +242,13 @@ export function bracketScreen(view: CupView, cup: Cup, ctx: { cur: number; dayN:
   const sf1 = pos.get('sf1')!;
   const step = stepOf(view, ctx, club, { left: sf0.x, width: sf1.x + sf1.w - sf0.x, top: f.yc + f.h / 2, titleH: narrow ? 78 : 100, fieldBottom: geo.h + 16 });
   return { pairs, lines, pills, heads, cup: { x: cupX, top: cupTop, h: cupH, w: Math.round((cupH * 499) / 640), lit: title }, sparkles, step, ourKey: ci >= 0 ? `r16${ci}` : null };
+}
+
+/** Вкладка экрана Кубка по умолчанию: если в query явно не задана и группа завершена (`played >= 3`), открывается `bracket` (074-Р3 Момент 31 ч. 1). */
+export function defaultCupTab(queryTab: unknown, played: number): 'group' | 'bracket' {
+  if (queryTab === 'group') return 'group';
+  if (queryTab === 'bracket') return 'bracket';
+  return played >= 3 ? 'bracket' : 'group';
 }
 
 /** Сколько раундов плей-офф выиграно (для М3: раунд, взятый между двумя показами экрана). */

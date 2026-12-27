@@ -1,8 +1,8 @@
 <script setup lang="ts">
-/** Переключатель со значком звука — `toggle` из kit.mjs. Состояние снаружи (`on`), щелчок или Enter — `toggle`. */
+/** Переключатель со значком звука — `toggle` из kit.mjs. Состояние снаружи (`on`), щелчок или Enter — `toggle`. `full` — строка на всю ширину с тумблером справа (меню звука). */
 import SoundIcon from './SoundIcon.vue';
 
-defineProps<{ on: boolean }>();
+defineProps<{ on: boolean; full?: boolean }>();
 defineEmits<{ toggle: [] }>();
 </script>
 
@@ -10,13 +10,15 @@ defineEmits<{ toggle: [] }>();
   <button
     type="button"
     class="toggle"
-    :class="{ off: !on }"
+    :class="{ off: !on, full }"
     role="switch"
     :aria-checked="on"
     @click="$emit('toggle')"
   >
-    <span class="ic"><SoundIcon :on="on" /></span>
-    <span><slot /></span>
+    <span class="toggle-lead">
+      <span class="ic"><SoundIcon :on="on" /></span>
+      <span><slot /></span>
+    </span>
     <i />
   </button>
 </template>

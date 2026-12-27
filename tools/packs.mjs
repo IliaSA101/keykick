@@ -11,7 +11,26 @@ import { fileURLToPath } from 'node:url';
 export const FIRST_SCREEN_LIMIT = 1.5 * 1024 * 1024;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MIME = { '.json': 'application/json; charset=utf-8' };
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+const v1Dir = path.join(root, 'node_modules/.cache/kk-v1-dist');
 
 /**
  * Отбор пакетов для редакции: открытые — всегда, закрытые — только в `closed`.
@@ -35,9 +54,14 @@ export function readManifests(packsDir) {
     .map((name) => ({ ...JSON.parse(fs.readFileSync(path.join(packsDir, name, 'pack.json'), 'utf8')), dir: path.join(packsDir, name) }));
 }
 
-/** Файлы пакета, которые нужны загрузчику: манифест, уроки, тексты — пути внутри папки пакета. */
+/** Файлы пакета, которые нужны загрузчику: манифест, уроки, тексты и необязательные рецепты — пути внутри папки пакета. */
 export function packFiles(manifest) {
-  return ['pack.json', manifest.files.lessons, ...Object.values(manifest.files.text)];
+  return [
+    'pack.json',
+    manifest.files.lessons,
+    ...Object.values(manifest.files.text),
+    ...(manifest.files.recipes ? [manifest.files.recipes] : []),
+  ];
 }
 
 /** Указатель `packs/index.json`: «id → ревизия» отобранных пакетов. */
@@ -111,11 +135,12 @@ export function firstScreenBytes(distDir) {
 }
 
 /**
- * @param {{ edition?: string, packsDir?: string, log?: (line: string) => void }} [opts]
+ * @param {{ edition?: string, packsDir?: string, v1Dir?: string, log?: (line: string) => void }} [opts]
  * `packsDir` — откуда брать пакеты (по умолчанию src/content/packs; тест подставляет фикстуры).
  */
 export default function packsPlugin(opts = {}) {
   const packsDir = opts.packsDir ?? path.join(root, 'src/content/packs');
+  const v1Root = opts.v1Dir ?? v1Dir;
   const log = opts.log ?? ((line) => console.log(line));
   let base = '/';
   let outDir = path.join(root, 'dist');
@@ -141,6 +166,33 @@ export default function packsPlugin(opts = {}) {
       server.middlewares.use((req, res, next) => {
         const url = (req.url ?? '').split('?')[0];
         const rest = url.startsWith(base) ? url.slice(base.length) : url.replace(/^\//, '');
+        if (rest === 'v1') {
+          res.statusCode = 302;
+          res.setHeader('Location', `${base}v1/`);
+          res.end();
+          return;
+        }
+        if (rest.startsWith('v1/')) {
+          if (!fs.existsSync(v1Root)) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+            res.end('v1 не собран: запустите node tools/build-v1-dev.mjs');
+            return;
+          }
+          const tail = rest.slice('v1/'.length) || 'index.html';
+          const filePath = path.resolve(v1Root, tail);
+          const safePrefix = v1Root.endsWith(path.sep) ? v1Root : v1Root + path.sep;
+          if ((filePath !== v1Root && !filePath.startsWith(safePrefix)) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+            res.end('not found');
+            return;
+          }
+          res.statusCode = 200;
+          res.setHeader('Content-Type', MIME[path.extname(filePath).toLowerCase()] ?? 'application/octet-stream');
+          res.end(fs.readFileSync(filePath));
+          return;
+        }
         if (!rest.startsWith('packs/')) return next();
         const parts = rest.slice('packs/'.length).split('/');
         const send = (code, body, type = 'text/plain; charset=utf-8') => {
@@ -155,6 +207,20 @@ export default function packsPlugin(opts = {}) {
         const rel = file.join('/');
         if (!m || !packFiles(m).includes(rel)) return send(404, 'not found');
         return send(200, fs.readFileSync(path.join(m.dir, rel)), MIME[path.extname(rel)] ?? 'application/octet-stream');
+      });
+    },
+    configurePreviewServer(server) {
+      if (!process.env.KK_E2E_DIST) return;
+      server.middlewares.use((req, res, next) => {
+        const url = (req.url ?? '').split('?')[0];
+        const rest = url.startsWith(base) ? url.slice(base.length) : url.replace(/^\//, '');
+        if (!/^(docs|src|public)\//.test(rest)) return next();
+        const filePath = path.resolve(root, rest);
+        const safePrefix = root.endsWith(path.sep) ? root : root + path.sep;
+        if (!filePath.startsWith(safePrefix) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return next();
+        res.statusCode = 200;
+        res.setHeader('Content-Type', MIME[path.extname(filePath).toLowerCase()] ?? 'application/octet-stream');
+        res.end(fs.readFileSync(filePath));
       });
     },
     generateBundle() {

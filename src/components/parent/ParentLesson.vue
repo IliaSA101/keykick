@@ -9,13 +9,17 @@ import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 import type { LessonItem } from './types';
 
-const props = defineProps<{
-  choices: readonly LessonItem[];
-  /** Идущий сейчас урок: он стоит в списке по умолчанию, и «Поставить» на нём ничего не делает. */
-  current: string;
-  hard: readonly { ch: string; misses: number }[];
-  busy?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    choices: readonly LessonItem[];
+    /** Идущий сейчас урок: он стоит в списке по умолчанию, и «Поставить» на нём ничего не делает. */
+    current: string;
+    hard?: readonly { ch: string; misses: number }[];
+    busy?: boolean;
+    showHard?: boolean;
+  }>(),
+  { hard: () => [], showHard: true },
+);
 const emit = defineEmits<{ set: [id: string] }>();
 
 const t = ru.parent;
@@ -59,29 +63,31 @@ const same = computed(() => pick.value === props.current || pick.value === '');
     >
       {{ t.lesson.hint }}
     </p>
-    <h3>{{ ru.club.hardKeys }}</h3>
-    <ul
-      v-if="hard.length > 0"
-      class="pa-keys"
-    >
-      <li
-        v-for="k in hard"
-        :key="k.ch"
+    <template v-if="showHard">
+      <h3>{{ ru.club.hardKeys }}</h3>
+      <ul
+        v-if="hard.length > 0"
+        class="pa-keys"
       >
-        <span class="pa-cap">{{ k.ch.toUpperCase() }}</span>{{ k.misses }} {{ plural(k.misses, t.keys.errors) }}
-      </li>
-    </ul>
-    <p
-      v-else
-      class="pa-hint"
-    >
-      {{ t.keys.none }}
-    </p>
-    <p
-      v-if="hard.length > 0"
-      class="pa-hint"
-    >
-      {{ t.keys.hint }}
-    </p>
+        <li
+          v-for="k in hard"
+          :key="k.ch"
+        >
+          <span class="pa-cap">«{{ k.ch }}»</span>{{ k.misses }} {{ plural(k.misses, t.keys.errors) }}
+        </li>
+      </ul>
+      <p
+        v-else
+        class="pa-hint"
+      >
+        {{ t.keys.none }}
+      </p>
+      <p
+        v-if="hard.length > 0"
+        class="pa-hint"
+      >
+        {{ t.keys.hint }}
+      </p>
+    </template>
   </div>
 </template>

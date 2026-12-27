@@ -22,7 +22,7 @@ defineEmits<{ out: [] }>();
       class="out"
       @click="$emit('out')"
     >
-      {{ ru.learn.end.base }} · {{ ru.kit.esc }}
+      {{ ru.kit.back }} · {{ ru.kit.esc }}
     </KitChip>
   </div>
 </template>

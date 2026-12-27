@@ -36,10 +36,47 @@ export function emblemN(mask: number): number {
 
 export const EMBLEM_FULL = KINDS.length;
 export const EXPERT_AT = cfg.expertAt;
+/** Минимум медальных туров самой Школы для звания «Знаток» (076-Р1 Момент 5). */
+const EXPERT_MIN_MEDALS = 10;
+/** Бонусных верных задач сверх медальных туров на +1 зачётный шаг (076-Р1 Момент 5). */
+const EXPERT_BONUS_STEP = 5;
 
-/** Туров с медалью для звания «Знаток Двора»; повторы не считаются — то же правило, что у газетных фактов. */
-export function medalTours(school: School): number {
-  return school.tours.filter((t) => t.kind !== REPEAT_KIND && t.medal >= 1).length;
+export interface ExpertProgress {
+  /** Нумерованных туров «Школы» с медалью (повторы не считаются). */
+  medals: number;
+  /** Верных с 1-й попытки задач внутри медальных туров (без двойного учёта). */
+  medalTasks: number;
+  /** Бонусных задач сверх медальных туров (пенальти, штрафные, туры без медали). */
+  extraTasks: number;
+  /** Зачётных шагов из бонусных задач (кап `0..(EXPERT_AT - 10)`). */
+  bonusSteps: number;
+  /** Всего зачётных шагов (`medals + bonusSteps`). */
+  steps: number;
+  /** Порог звания (`EXPERT_AT`). */
+  target: number;
+  /** Обязательный минимум медальных туров Школы (`10`). */
+  minMedals: number;
+  /** Звание получено: минимум 10 медальных туров и `steps >= EXPERT_AT`. */
+  done: boolean;
+  /** Остаток шагов до звания с учётом минимума 10 медальных туров. */
+  left: number;
+}
+
+/**
+ * Единый расчёт прогресса к званию «Знаток Двора» (076-Р1 Момент 5):
+ * каждые 5 бонусных задач сверх медальных туров дают +1 шаг к порогу 15 с капом `bonusSteps <= EXPERT_AT - 10` (0..5),
+ * поэтому без обязательных 10 медальных туров Школы звание и 100 % не достигаются.
+ */
+export function expertProgress(school: School): ExpertProgress {
+  const medaled = school.tours.filter((t) => t.kind !== REPEAT_KIND && t.medal >= 1);
+  const medals = medaled.length;
+  const medalTasks = medaled.reduce((sum, t) => sum + t.first, 0);
+  const extraTasks = Math.max(0, school.knower - medalTasks);
+  const bonusSteps = Math.min(Math.max(0, EXPERT_AT - EXPERT_MIN_MEDALS), Math.floor(extraTasks / EXPERT_BONUS_STEP));
+  const steps = medals + bonusSteps;
+  const done = medals >= EXPERT_MIN_MEDALS && steps >= EXPERT_AT;
+  const left = Math.max(0, Math.max(EXPERT_MIN_MEDALS - medals, EXPERT_AT - steps));
+  return { medals, medalTasks, extraTasks, bonusSteps, steps, target: EXPERT_AT, minMedals: EXPERT_MIN_MEDALS, done, left };
 }
 
 /** Часть за первую медаль вида: один раз на вид; нет медали или вид без части — маска та же. */

@@ -391,7 +391,7 @@ describe('068-Т8: после матча — строка тренера и ит
       expect(strip(noteMatch(null, D1, { ...quiet, letters: 'ыв' })).s.head.key).toBe('train');
       let log = noteMatch(null, D1, { ...quiet, passedLesson: 3, letters: 'ыв' });
       log = noteMatch(log, D1, { ...quiet, passedLesson: 4, letters: 'ва' });
-      expect(strip(log).v.head).toBe('В составе новенькие: Ы, В, А');
+      expect(strip(log).v.head).toBe('В составе новенькие: ы, в, а');
     });
 
     it('К78 stage: прохождение урока, после которого достраивается ступень (2 — ворота), — «Во дворе — ворота»; другой урок — нет', () => {
@@ -548,7 +548,7 @@ describe('068-Т8 доправка: день на экране итога', () =
     // Ловит: `rhythm.returned` / `letters` не доходят из useResultDay в журнал.
     const r = useResultDay({ ...deps({ pid: 'pR78', view: view({ newStars: 1, starsAll: 1 }), no: 2, letters: 'ыв', rhythm: { line: null, summary: true, tired: null, returned: true } }).d });
     expect(stripOf(r)?.head).toBe('Капитан вернулся — и сразу в игру!');
-    expect(stripOf(r)?.items.join('|')).toContain('В составе новенькие: Ы, В');
+    expect(stripOf(r)?.items.join('|')).toContain('В составе новенькие: ы, в');
   });
 
   describe('068-Р70: итог дня, пришедшийся на «Застрял», — на следующем матче дня', () => {

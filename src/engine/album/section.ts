@@ -21,6 +21,8 @@ export interface Album {
   prize: string[];
   /** Надетая пара бутс (071 Т8, ТЗ-3.15: любая своя); `null` — не выбрана: Дом и Раздевалка берут лучшую купленную (старое сохранение, 071-Р40). */
   boots: BootId | null;
+  /** Источник каждого выданного пака по порядку (`lesson:<id>` или `cup:<round>`); у старых сохранений может отсутствовать. */
+  sources?: string[];
 }
 
 export const albumDef: SectionDef<Album> = {
@@ -38,6 +40,7 @@ export const albumDef: SectionDef<Album> = {
     if (!Array.isArray(d.prize) || !d.prize.every(isId) || new Set(d.prize).size !== d.prize.length || !d.prize.every((p) => PRIZE_IDS.includes(p))) why.push('prize');
     // чужой id пары (запись новее или битая) разделом не бракуется: читатели сводят его к `null`; бракуется только не-id
     if (d.boots !== undefined && d.boots !== null && !isId(d.boots)) why.push('boots');
+    if (d.sources !== undefined && (!Array.isArray(d.sources) || !d.sources.every((s) => typeof s === 'string'))) why.push('sources');
     return why;
   },
 };

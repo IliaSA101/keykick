@@ -5,8 +5,9 @@
  */
 import { expectedHit, expectedThumb } from '../../engine/typing/typing';
 import { findChar, type Keymap, type Layout, type Thumb } from '../../engine/typing/keymap';
-import { totalOf, type RunningMatch } from '../../engine/match';
+import { starCeiling, totalOf, type RunningMatch, type StrictPreset } from '../../engine/match';
 import type { FrameShow } from '../../app/match/frame';
+import { attackStatusOf, fingerPulseOf, missedListOf, statusWarnOf, type AttackStatusView } from '../../app/match/statusView';
 import { ru } from '../../i18n/ru';
 import { plural } from '../../i18n/plural';
 
@@ -20,13 +21,19 @@ export interface MatchView {
   line: { n: number; of: number } | null;
   /** Запас ошибок: по шарику на каждую ошибку до гола соперника, `true` — шарик погашен. */
   balls: boolean[];
-  /** Код клавиши-цели (`KeyboardEvent.code`) и половина пробела, если цель — пробел. */
-  target: { code: string; thumb: Thumb | null; finger: string } | null;
-  /** Знаки строки: напечатано, текущая, следующие строки атаки. */
-  typed: { text: string; pos: number } | null;
+  /** Двухслойные шарики запаса и живой статус зоны (073 Т2, Момент 1). */
+  attackStatus?: AttackStatusView;
+  /** Код клавиши-цели (`KeyboardEvent.code`), флаг Shift и половина пробела, если цель — пробел. */
+  target: { code: string; shift: boolean; thumb: Thumb | null; finger: string } | null;
+  /** Знаки строки: напечатано, текущая, опциональный след ошибок и вспышка промаха; следующие строки атаки. */
+  typed: { text: string; pos: number; err?: boolean; missed?: readonly number[]; errSeq?: number } | null;
   next: string[];
-  /** Существующая подсказка движка о чужой раскладке; Caps, Numpad и палец здесь не расширяются (065 Т12). */
+  /** Существующая подсказка движка о чужой раскладке (065 Т12). */
   layoutHint?: string | null;
+  /** Полное предупреждение строки статуса от движка (раскладка, Caps Lock, Numpad; 073 Т2). */
+  warnHint?: string | null;
+  /** Пульс кольца целевого пальца на клавиатуре при ошибках (073 Т2). */
+  fingerPulse?: boolean;
 }
 
 /** Коды клавиш новых букв урока — на клавиатуре вступления они светятся (Э1.01: В и Л). */
@@ -39,7 +46,40 @@ export const attacksText = (n: number): string => `${n} ${plural(n, ru.match.int
 export function matchFlow(plan: RunningMatch['plan']): string[] {
   const t = ru.match.intro;
   const perHalf = (phase: 'half1' | 'half2'): number => plan.filter((a) => a.phase === phase).length;
-  return [t.flowWarm, `${t.flowHalf1}: ${attacksText(perHalf('half1'))}`, t.flowBreak, `${t.flowHalf2}: ${attacksText(perHalf('half2'))}`];
+  const hasWarm = plan.some((a) => a.phase === 'warmup');
+  const steps = [`${t.flowHalf1}: ${attacksText(perHalf('half1'))}`, t.flowBreak, `${t.flowHalf2}: ${attacksText(perHalf('half2'))}`];
+  return hasWarm ? [t.flowWarm, ...steps] : steps;
+}
+
+export interface IntroRuleItem {
+  dot: 'goal' | 'save' | 'conceded';
+  text: string;
+}
+
+/** Динамические пороги атаки во вступлении матча (074-Р3, Момент 9 и 24 ч. 2). */
+export function introRules(r: Pick<RunningMatch['rules'], 'goalMax' | 'concedeMin'>): IntroRuleItem[] {
+  const tr = ru.match.rules;
+  const errUnit = ru.parent.keys.errors;
+  const goalText = r.goalMax === 0
+    ? tr.goal
+    : `0–${r.goalMax} ${plural(r.goalMax, errUnit)} — ${ru.result.goals.unit.one}`;
+  const out: IntroRuleItem[] = [{ dot: 'goal', text: goalText }];
+  if (r.concedeMin - r.goalMax > 1) {
+    const from = r.goalMax + 1;
+    const to = r.concedeMin - 1;
+    const range = from === to ? `${from}` : `${from}–${to}`;
+    out.push({ dot: 'save', text: `${range} ${plural(to, errUnit)} — ${ru.parent.attack.saved}` });
+  }
+  out.push({ dot: 'conceded', text: `${r.concedeMin} ${tr.concede}` });
+  return out;
+}
+
+/** Подпись цели ★★★ во вступлении матча по числу строк атаки и пресету строгости (074-Р3, Момент 24 ч. 2). */
+export function starGoalText(rows: number, preset: StrictPreset = 'classic'): string {
+  const tr = ru.match.rules;
+  const ceiling = starCeiling(rows, preset);
+  if (ceiling !== null) return tr.threeStarErrors.replace('{n}', String(ceiling));
+  return preset === 'soft' ? tr.threeStarSoft : tr.threeStarCustom;
 }
 
 const phaseName = (p: RunningMatch['phase']): string => {
@@ -72,16 +112,24 @@ export function viewOf(s: RunningMatch): MatchView {
   const errors = s.attackErrors + (s.typing?.lineErrors ?? 0);
   const hit = s.typing === null ? null : expectedHit(s.keymap, s.typing);
   const thumb = s.typing === null ? null : expectedThumb(s.keymap, s.typing);
+  const missed = missedListOf(s.typing);
+  const err = s.typing?.last === 'error';
+  const errSeq = s.typing?.stats.errors ?? s.typing?.streak ?? 0;
   return {
     phase: phaseName(s.phase),
     detail,
     score: totalOf(s), // на табло — с голом пенальти (ТЗ-2.6: в звёзды он не идёт, это решает итог)
     line: playing ? { n: s.row + 1, of: attack.rows.length } : null,
     balls: Array.from({ length: s.rules.concedeMin }, (_, i) => i < errors),
-    target: hit === null ? null : { code: hit.key.code, thumb, finger: fingerName(hit.key.finger, thumb) },
-    typed: s.typing === null ? null : { text: s.typing.text, pos: s.typing.pos },
+    attackStatus: attackStatusOf(errors, s.rules),
+    target: hit === null ? null : { code: hit.key.code, shift: hit.shift, thumb, finger: fingerName(hit.key.finger, thumb) },
+    typed: s.typing === null
+      ? null
+      : { text: s.typing.text, pos: s.typing.pos, ...(err ? { err: true } : {}), ...(missed.length > 0 ? { missed } : {}), ...(errSeq > 0 ? { errSeq } : {}) },
     next: playing ? attack.rows.slice(s.row + 1) : [],
     layoutHint: s.typing?.hint === 'layout' ? ru.match.status.layout : null,
+    warnHint: statusWarnOf(s.typing?.hint),
+    fingerPulse: fingerPulseOf(s.typing, s.typing?.streak ?? 0),
   };
 }
 
@@ -99,7 +147,7 @@ export function withShow(v: MatchView, show: FrameShow | undefined, keymap: Keym
     const key = keymap.byCode.get(show.target);
     if (key === undefined) throw new Error(`withShow: unknown key ${show.target}`);
     const thumb = key.finger === 'th' ? (show.thumb ?? 'right') : null;
-    out.target = { code: key.code, thumb, finger: fingerName(key.finger, thumb) };
+    out.target = { code: key.code, shift: false, thumb, finger: fingerName(key.finger, thumb) };
   }
   return out;
 }

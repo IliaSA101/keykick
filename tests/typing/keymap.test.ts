@@ -167,9 +167,9 @@ describe('трудные клавиши для статистики', () => {
   it('больше ошибок — раньше, ничья — по коду, нули отброшены, подпись — символ раскладки', () => {
     const weak = weakKeys({ KeyF: 2, KeyJ: 5, KeyD: 2, KeyK: 0, Space: 1 }, keymap, 'jcuken-win', 4);
     expect(weak.map((w) => [w.label, w.errors])).toEqual([
-      ['О', 5],
-      ['В', 2],
-      ['А', 2],
+      ['о', 5],
+      ['в', 2],
+      ['а', 2],
       // Слово «пробел» подставляет экран: в движке русских текстов нет.
       [' ', 1],
     ]);
@@ -177,6 +177,6 @@ describe('трудные клавиши для статистики', () => {
 
   it('пусто — пустой список; лимит соблюдается', () => {
     expect(weakKeys({}, keymap, 'jcuken-win')).toEqual([]);
-    expect(weakKeys({ KeyA: 1, KeyS: 2, KeyD: 3 }, keymap, 'qwerty-win', 2).map((w) => w.label)).toEqual(['D', 'S']);
+    expect(weakKeys({ KeyA: 1, KeyS: 2, KeyD: 3 }, keymap, 'qwerty-win', 2).map((w) => w.label)).toEqual(['d', 's']);
   });
 });

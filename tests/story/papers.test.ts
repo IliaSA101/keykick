@@ -16,8 +16,9 @@ import { numbersOf, paperFacts, type PaperIn } from '../../src/app/story/paperFa
 import { paperView } from '../../src/app/story/paperView';
 import { emptyCup } from '../../src/engine/cup';
 import { bestSpeedOf, paperInOf } from '../../src/app/story/paperIn';
-import { headWithoutClub, isLongClub, newsFoot, newsKey, nbText, photoKey } from '../../src/components/story/news';
+import { headWithoutClub, homeNewsContext, isLongClub, newsContextOf, newsFoot, newsKey, newsPinsShown, newsStandArt, nbText, photoKey, standNewsUsesYardBg } from '../../src/components/story/news';
 import { ENTER_DELAY } from '../../src/components/panel/focusCycle';
+import { readFileSync } from 'node:fs';
 import { emptyDay } from '../../src/engine/day/section';
 import { rivalName } from '../../src/app/home/texts';
 
@@ -170,23 +171,51 @@ describe('вход на Дом (068 Т7)', () => {
     expect(enterHome(a.story, { cur: 1, cup: none, day: 0 }).window).toBeNull();
   });
 
-  it('К4: С1 — за вход одно окно: комикс раньше выпуска, выпуск ждёт следующего входа', () => {
-    // Ловит: два сюжетных окна подряд (ТЗ-10.11): выпуск 1 выходит вместе с «Завязкой», но открывается позже.
+  it('К4 / К5: С1 — за вход одно окно: комикс → автопремьера видео → выпуск газеты', () => {
+    // Ловит: два сюжетных окна подряд (ТЗ-10.11, 074-Р6): на cur = 6 открыты «Завязка», видео 1 и выпуск 1.
     const a = enterHome(emptyStory(), { cur: 6, cup: none, day: 3 });
     expect(a.window).toEqual({ kind: 'comic', id: 'intro' });
     expect(a.story.papers['1']).toEqual({ day: 3, shown: false });
     const b = enterHome(a.story, { cur: 6, cup: none, day: 3 });
-    expect(b.window).toEqual({ kind: 'paper', n: 1 });
-    expect(b.story.papers['1']?.shown).toBe(true);
-    expect(enterHome(b.story, { cur: 6, cup: none, day: 3 }).window).toBeNull();
+    expect(b.window).toEqual({ kind: 'video', id: '1' });
+    expect(b.story.videos?.['1']).toBe(3);
+    const c = enterHome(b.story, { cur: 6, cup: none, day: 3 });
+    expect(c.window).toEqual({ kind: 'paper', n: 1 });
+    expect(c.story.papers['1']?.shown).toBe(true);
+    expect(enterHome(c.story, { cur: 6, cup: none, day: 3 }).window).toBeNull();
   });
 
   it('К4: две вехи за вход — выпуски по одному, по номеру (050-Р33)', () => {
     // Ловит: оба выпуска в одном входе или показ не по порядку.
-    const s = enterHome(emptyStory(), { cur: 10, cup: none, day: 3 }).story; // комикс «Завязка»
+    const s0 = enterHome(emptyStory(), { cur: 10, cup: none, day: 3 }).story; // комикс «Завязка»
+    const s = enterHome(s0, { cur: 10, cup: none, day: 3 }).story; // автопремьера видео 1
     const a = enterHome(s, { cur: 10, cup: none, day: 3 });
     expect(a.window).toEqual({ kind: 'paper', n: 1 });
     expect(enterHome(a.story, { cur: 10, cup: none, day: 3 }).window).toEqual({ kind: 'paper', n: 2 });
+  });
+
+  it('К5 (074 Т5): правило схлопывания очереди видео — показывается только самая поздняя серия, ранние молча помечаются показанными', () => {
+    // Ловит: завал игрока 3–4 роликами подряд при входе со старым сохранением после обновления.
+    const base = { ...emptyStory(), comics: { intro: 1 } };
+    const a = enterHome(base, { cur: 33, cup: none, day: 12 });
+    expect(a.window).toEqual({ kind: 'video', id: '4' });
+    expect(a.story.videos).toEqual({ '1': 12, '2': 12, '3': 12, '4': 12 });
+    // Повторный вход с тем же cur не показывает ранние видео; при взятии золотого Кубка открывается 5-я серия.
+    const gold: Milestones = { first: true, group: true, semi: true, final: 'gold' };
+    const afterComics = { ...a.story, comics: { intro: 1, group: 5, final: 12 } };
+    const b = enterHome(afterComics, { cur: 33, cup: gold, day: 14 });
+    expect(b.window).toEqual({ kind: 'video', id: '5' });
+    expect(b.story.videos?.['5']).toBe(14);
+  });
+
+  it('К5 (074 Т5): storyDef.check валидирует необязательное поле videos? без смены v: 1', () => {
+    // Ловит: слом старых сохранений без videos, или пропуск невалидного id/значения в videos.
+    expect(storyDef.v).toBe(1);
+    expect(storyDef.check(emptyStory())).toEqual([]);
+    expect(storyDef.check({ ...emptyStory(), videos: { '1': 0, '5': 14 } })).toEqual([]);
+    expect(storyDef.check({ ...emptyStory(), videos: { '6': 1 } })).toContain('videos');
+    expect(storyDef.check({ ...emptyStory(), videos: { '1': -1 } })).toContain('videos');
+    expect(storyDef.check({ ...emptyStory(), videos: 'bad' })).toContain('videos');
   });
 
   it('К4: комикс «Выход из группы» — по вехе группы, раньше её выпуска 5', () => {
@@ -242,6 +271,60 @@ describe('лист газеты и окно выпуска (068 Т7)', () => {
     expect(newsFoot('home', 'home')).toEqual({ more: 'Ещё матч', main: 'В Дом', sub: 'Enter' });
     expect(newsFoot('close', 'home')).toEqual({ more: null, main: 'Дом · Esc', sub: null });
     expect(newsFoot('close', 'museum')).toEqual({ more: null, main: 'Музей · Esc', sub: null });
+  });
+
+  it('К13 / К6 (075 Т6): 3 контекста чтения газеты (yard / museum / stand) — порог ур. 31, подложка и кнопки nw-pin', () => {
+    // Ловит: доски ещё не построенной Стенгазеты или кнопки в воздухе до ур. 31, кнопки на планшете Музея и пропажу кнопок на стенде 31+.
+    expect(homeNewsContext(6)).toBe('yard');
+    expect(homeNewsContext(30)).toBe('yard');
+    expect(homeNewsContext(31)).toBe('stand');
+    expect(homeNewsContext(33)).toBe('stand');
+    expect(newsContextOf('museum', 6)).toBe('museum');
+    expect(newsContextOf('museum', 33)).toBe('museum');
+    expect(newsContextOf('home', 19)).toBe('yard');
+    expect(newsContextOf('home', 31)).toBe('stand');
+    expect(newsStandArt('yard')).toBeNull();
+    expect(newsStandArt('museum')).toBe('storyPaperMuseum1920');
+    expect(newsStandArt('stand')).toBe('storyPaperStandV31920');
+    expect(newsPinsShown('yard')).toBe(false);
+    expect(newsPinsShown('museum')).toBe(false);
+    expect(newsPinsShown('stand')).toBe(true);
+    expect(newsPinsShown('stand', 'silver')).toBe(true);
+    expect(newsPinsShown('stand', 'champ')).toBe(false);
+    expect(newsPinsShown('yard', 'champ')).toBe(false);
+    expect(newsPinsShown('museum', 'champ')).toBe(false);
+  });
+
+  it('К13 / К6 (075 Т6): лист paper-sheet-1920 на .nw-sheet с isolation: isolate и проп context во всех 4 хостах NewsWindow', () => {
+    // Ловит: просвечивание mix-blend-mode: multiply на двор/планшет без isolation: isolate и забытый проп context в одном из 4 хостов.
+    const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+    const css = src('src/components/story/news.css');
+    const sheetBlock = css.match(/\.nw-sheet\s*\{[\s\S]*?\}/)?.[0] ?? '';
+    expect(sheetBlock).toContain('isolation: isolate');
+    expect(sheetBlock).toContain('var(--u-paper)');
+    expect(src('src/components/story/NewsSheet.vue')).toContain('storyPaperSheet1920');
+    expect(src('src/screens/home/HomeScreen.vue')).toContain(':context="homeNewsContext(input.cur)"');
+    expect(src('src/screens/museum/MuseumScreen.vue')).toContain('context="museum"');
+    const res = src('src/screens/result/ResultScreen.vue');
+    expect(res).toContain(':context="newsContext"');
+    expect(res).toContain(':yard-bg="newsYardBg"');
+    expect(res).toContain('baseOf(headData.value?.view.stadium.built');
+    expect(src('src/screens/dev/StandNews.vue')).toContain(':context="context"');
+  });
+
+  it('К13 / К6 (075 Т6): StandNews вычисляет yardBg по маршруту фикстуры (route=result или foot=home), а не по браузерному useRoute', () => {
+    // Ловит: мёртвое условие useRoute().path === '/result' на адресах стенда #/f/… и #/dev/frame/…
+    expect(standNewsUsesYardBg('yard', 'result')).toBe(true);
+    expect(standNewsUsesYardBg('yard', 'home', 'home')).toBe(true);
+    expect(standNewsUsesYardBg('yard', 'home', 'close')).toBe(false);
+    expect(standNewsUsesYardBg('yard')).toBe(false);
+    expect(standNewsUsesYardBg('stand', 'result', 'home')).toBe(false);
+    expect(standNewsUsesYardBg('museum', 'result', 'home')).toBe(false);
+    const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+    const standNews = src('src/screens/dev/StandNews.vue');
+    expect(standNews).toContain('standNewsUsesYardBg(');
+    expect(standNews).not.toContain('useRoute');
+    expect(src('src/screens/frame/FrameStand.vue')).toContain(':route="shellRoute"');
   });
 
   it('К10 длинное имя: клуб длиннее 20 знаков — шапка в две строки, заголовок без повтора имени; 20 знаков — обычная шапка', () => {
@@ -327,6 +410,21 @@ describe('числа выпуска фиксируются в день выхо�
     expect(numbersOf(input)).toMatchObject({ tours: 1, title: false });
     const story = { ...emptyStory(), papers: { '1': { day: 3, shown: true, facts: fx({ tours: 7, title: true }) } } };
     expect(paperFacts(1, { ...input, story })).toMatchObject({ medalTours: 7, title: true });
+  });
+
+  it('К1 076-Р1: рубрика газеты учитывает пенальти в knower и звание через expertProgress (кап 5)', () => {
+    const mkTours = (n: number) => Array.from({ length: n }, (_, k) => ({ n: k + 1, kind: 'number', medal: 1, first: 3, day: '2026-11-19' }));
+    // 9 медалей + 50 бонусных задач: кап bonusSteps<=5 не даёт звание без 10 медалей
+    const nine = numbersOf({ ...now, school: { ...school, tours: mkTours(9), knower: 27 + 50 } });
+    expect(nine).toMatchObject({ tasks: 77, tours: 9, title: false });
+    // 10 медалей + 24 бонусных задачи -> 14/15, звания ещё нет; +25 -> 15/15, звание есть
+    const near = numbersOf({ ...now, school: { ...school, tours: mkTours(10), knower: 30 + 24 } });
+    expect(near).toMatchObject({ tasks: 54, tours: 10, title: false });
+    expect(paperView(paperFacts(1, { ...now, school: { ...school, tours: mkTours(10), knower: 54 } }), opts).rubric.text).toContain('Решено задач — 54');
+    const done = numbersOf({ ...now, school: { ...school, tours: mkTours(10), knower: 30 + 25 } });
+    expect(done).toMatchObject({ tasks: 55, tours: 10, title: true });
+    // Старое сохранение, где solved.length > knower: берётся максимум
+    expect(numbersOf({ ...now, school: { ...school, knower: 2, solved: ['a', 'b', 'c', 'd'] } }).tasks).toBe(4);
   });
 
   it('068-Т11-К1 (068-Р44): серебро выпуска 8 — в снимке «как вышел»: после выигранной переигровки архив остаётся серебряным', () => {
@@ -430,7 +528,9 @@ describe('комиксы Двора на Доме (068 Т7-3)', () => {
     expect(a.window).toEqual({ kind: 'comic', id: 'intro' });
     expect(a.story.comics.intro).toBe(3);
     expect(a.story.papers['1']?.shown).toBe(false);
-    expect(enterHome(a.story, { ...got.ctx, cup: none }).window).toEqual({ kind: 'paper', n: 1 });
+    const b = enterHome(a.story, { ...got.ctx, cup: none });
+    expect(b.window).toEqual({ kind: 'video', id: '1' });
+    expect(enterHome(b.story, { ...got.ctx, cup: none }).window).toEqual({ kind: 'paper', n: 1 });
   });
 
   it('068-Т7-К6 условия входа: стенд, повторный вход, вторая вкладка, нет игрока или входа правил — вход не считается; иначе числа клуба идут в выпуски', () => {

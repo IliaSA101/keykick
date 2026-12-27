@@ -65,7 +65,8 @@ export const isFinished = finished;
 
 /**
  * Задачи тура: пул одной линии (линия — по зерну среди тех, где хватает задач), нерешённые раньше решённых, нужный уровень
- * раньше прочих. `fresh` — сколько из них не решено ещё. Задач меньше `size` — сколько есть.
+ * раньше прочих. Если в целевой линии задач меньше `size`, добирает из соседних линий того же пула (того же класса/уровня)
+ * без дублей (Момент 6 ч. 2). `fresh` — сколько из них не решено ещё. Задач меньше `size` во всём пуле — сколько есть.
  */
 export function pickTasks(pool: readonly Task[], size: number, school: School, rnd: () => number): { tasks: Task[]; line: string; fresh: number } {
   const done = new Set(school.solved);
@@ -76,6 +77,17 @@ export function pickTasks(pool: readonly Task[], size: number, school: School, r
   const level = levelOf(school, line);
   const rank = (t: Task): number => (done.has(t.id) ? 2 : 0) + (t.level === level ? 0 : 1);
   const tasks = mine.sort((a, b) => rank(a) - rank(b)).slice(0, size);
+  if (tasks.length < size) {
+    const picked = new Set(tasks.map((t) => t.id));
+    const others = shuffle(rnd, pool.filter((t) => lineOf(t) !== line && !picked.has(t.id)))
+      .sort((a, b) => rank(a) - rank(b));
+    for (const t of others) {
+      if (tasks.length >= size) break;
+      if (picked.has(t.id)) continue;
+      picked.add(t.id);
+      tasks.push(t);
+    }
+  }
   return { tasks, line, fresh: tasks.filter((t) => !done.has(t.id)).length };
 }
 

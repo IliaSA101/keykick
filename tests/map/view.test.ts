@@ -5,9 +5,12 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { clampSel, defaultSel, enterLesson, mapView, navigate, pickYard, type MapInput, type MapKey, type MapSel } from '../../src/engine/map';
+import { clampSel, cloudVariant, defaultSel, enterLesson, mapView, navigate, pickYard, yardFogStages, type MapInput, type MapKey, type MapSel } from '../../src/engine/map';
 import { busFacing, leagueSheet, SHEET_LEFT_FROM, travelOf, type SheetInput } from '../../src/engine/map';
-import { alongPath } from '../../src/screens/map/geometry';
+import { alongPath, PICK_CARD_W, pickCardBox, yardAt } from '../../src/screens/map/geometry';
+import { offOf as yardOffOf } from '../../src/components/home/yardGeometry';
+import { stageScale } from '../../src/components/shell/stageScale';
+import { findNewlyClearedFog, fogIdsOf, fogScopeOf } from '../../src/screens/map/fog';
 import { selectedPickRow, type PickRow } from '../../src/components/panel/pickRow';
 import { isAway, lessonsOf, ROUNDS, stageOf } from '../../src/engine/home';
 import mapYard from '../../src/content/map-yard.json';
@@ -150,17 +153,19 @@ describe('навигация ← → ↑ ↓', () => {
 });
 
 describe('золотая ступень при наведении (Э2.102)', () => {
-  it('Ловит: все уроки пройденного двора на ★★★ и порог 15★ дают золото; неполный двор, текущий и недобор — нет', () => {
-    // Ловит: карточка появляется по id кадра, без порога звёзд лиги, у текущего или не полностью золотого двора.
-    const stars = { 1: 3, 2: 3, 3: 2, 4: 1, 5: 2, 6: 1, 7: 2, 8: 1, 9: 0, 10: 1, 11: 2, 12: 1, 13: 0, 14: 1, 15: 2, 16: 1 };
-    const mid = mapView(input(17, { stars }));
-    expect(mid.nodes[0]).toMatchObject({ passed: true, full: 2, gold: true });
-    expect(mid.nodes[1]).toMatchObject({ passed: true, gold: false });
-    expect(mid.nodes[4]).toMatchObject({ passed: false, gold: false });
-    expect(mapView(input(3, { stars: { 1: 3, 2: 3 } })).nodes[0]?.gold).toBe(false);
-    expect(mapView(input(3, { stars: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 } })).nodes[1]?.gold).toBe(false);
-    const enough = mapView(input(6, { stars: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 } }));
-    expect(enough.nodes.slice(0, 2).map((n) => n.gold)).toEqual([true, true]);
+  it('Ловит: все уроки пройденного двора на ★★★ и порог 70★ дают золото; неполный двор, текущий и недобор — нет', () => {
+    // Ловит: карточка появляется по id кадра, без порога 70 ★, у текущего или не полностью золотого двора.
+    const stars69 = Object.fromEntries(Array.from({ length: 23 }, (_, k) => [k + 1, 3]));
+    const below = mapView(input(25, { stars: stars69 }));
+    expect(below.nodes[0]).toMatchObject({ passed: true, full: 2, gold: false });
+    expect(below.nodes.every((n) => !n.gold)).toBe(true);
+
+    const stars70 = { ...stars69, 24: 1 };
+    const at70 = mapView(input(25, { stars: stars70 }));
+    expect(at70.nodes.slice(0, 6).every((n) => n.passed && n.gold)).toBe(true);
+    expect(at70.nodes[6]).toMatchObject({ passed: true, gold: false }); // урок 24 на 1★ — двор 7 неполный
+    expect(at70.nodes[7]).toMatchObject({ passed: false, gold: false }); // текущий двор 8
+    expect(mapView(input(6, { stars: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 } })).nodes[0]?.gold).toBe(false);
   });
 });
 
@@ -278,5 +283,79 @@ describe('Ц2.6 · безпрыжковая карточка уроков PickCa
     expect(vue).toContain("@click=\"$emit('pick', row.n ?? i)\"");
     expect(css).toContain('.pickcard .lrow:not(.sel):hover');
     expect(css).toContain('.pickcard .pick-foot');
+  });
+
+  it('К13 (Ц2.8, 072 Т41) MapBoard / YardClouds / MapScreen: общие облака тумана и расхождение (≤ 480 мс, один раз, pointer-events: none, без стенда)', () => {
+    // Ловит: блокировку клика туманом, повторное рассеивание, запуск на стенде, игнор prefers-reduced-motion или расхождение облаков Карты/Пути.
+    const board = readFileSync('src/screens/map/MapBoard.vue', 'utf8');
+    const clouds = readFileSync('src/components/map/YardClouds.vue', 'utf8');
+    const screen = readFileSync('src/screens/map/MapScreen.vue', 'utf8');
+    expect(screen).toContain(':static-motion="stand !== null"');
+    expect(board).toContain('YardClouds');
+    expect(board).toContain('lastFogByScope');
+    expect(board).toContain('findNewlyClearedFog');
+    expect(board).toContain('pointer-events: none');
+    expect(clouds).toContain('clear-l');
+    expect(clouds).toContain('clear-r');
+    expect(clouds).toContain('@keyframes fog-part-l');
+    expect(clouds).toContain('@keyframes fog-part-r');
+    expect(clouds).toContain('460ms');
+    expect(clouds).toContain('pointer-events: none');
+    expect(clouds).toContain('@media (prefers-reduced-motion: no-preference)');
+    expect(clouds).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(clouds).toContain('var(--motion-k, 1)');
+  });
+
+  it('К13 (072 Т41) yardFogStages совпадает с туманными узлами mapView для всех уроков 1..33', () => {
+    // Ловит: рассинхрон тумана на уровне 1 Пути клуба и на Карте Двора.
+    for (let cur = 1; cur <= 32; cur++) {
+      const fromMap = mapView(input(cur)).nodes.filter((n) => n.state === 'fog').map((n) => n.stage);
+      expect(yardFogStages(cur, false), `cur ${cur}`).toEqual(fromMap);
+    }
+    expect(yardFogStages(32, true)).toEqual([]);
+    expect(yardFogStages(33, false)).toEqual([]);
+    expect(cloudVariant(0, 0)).toBe(1);
+    expect(cloudVariant(3, 1)).toBe(2);
+  });
+
+  it('К13 (Ц2.8) findNewlyClearedFog: первый вход и повтор без открытий молчат; после матча открытые из fog узлы возвращаются ровно один раз', () => {
+    // Ловит: туман не расходится при возврате на Карту после матча (после размонтирования), запускается при первом входе или повторяется без новых открытий.
+    const before = mapView(input(1)).nodes; // cur=1: stage 1=cur, 2=near, 3..10=fog
+    const afterMatch = mapView(input(3)).nodes; // cur=3: stage 1=done, 2=cur, 3=near, 4..10=fog
+    expect(fogScopeOf(before)).toBe(fogScopeOf(afterMatch));
+    expect(findNewlyClearedFog(undefined, before)).toEqual([]);
+    const prevFog = fogIdsOf(before);
+    expect(prevFog.has('3')).toBe(true);
+    expect(findNewlyClearedFog(prevFog, before)).toEqual([]);
+    expect(findNewlyClearedFog(prevFog, afterMatch)).toEqual([3]);
+    const nextFog = fogIdsOf(afterMatch);
+    expect(findNewlyClearedFog(nextFog, afterMatch)).toEqual([]);
+    // Сброс прогресса (тумана стало больше) не вызывает расхождения
+    expect(findNewlyClearedFog(nextFog, before)).toEqual([]);
+  });
+
+  it('К8 (074 Т8): PickCard 396 px зажат в границы сцены на 1920 и 1024, а --tail-x привязан к точке двора', () => {
+    // Ловит: карточка уроков двора обрезает длинные названия (320 вместо 396) или вылезает за края сцены 1024/1920.
+    expect(PICK_CARD_W).toBe(396);
+    for (const [vw, vh] of [[1920, 920], [1024, 640]] as const) {
+      const W = stageScale(vw, vh).width;
+      const inset = Math.max(0, yardOffOf(W));
+      for (let stage = 1; stage <= 10; stage++) {
+        const at = yardAt(W, stage);
+        const box = pickCardBox(W, inset, at);
+        expect(box.width).toBe(396);
+        expect(box.left, `${vw} stage ${stage}`).toBeGreaterThanOrEqual(12 + inset);
+        expect(box.left + box.width, `${vw} stage ${stage}`).toBeLessThanOrEqual(W - inset - 12);
+        expect(box.tailX, `${vw} stage ${stage}`).toBeGreaterThanOrEqual(24);
+        expect(box.tailX, `${vw} stage ${stage}`).toBeLessThanOrEqual(396 - 24);
+        const rawTail = Math.round(at[0] - box.left);
+        if (rawTail >= 24 && rawTail <= 396 - 24) expect(box.tailX).toBe(rawTail);
+      }
+    }
+    const panelsCss = readFileSync(new URL('../../src/styles/kit/panels.css', import.meta.url), 'utf8');
+    expect(panelsCss).toContain('grid-template-columns: minmax(0, 1fr) auto');
+    expect(panelsCss).toContain('text-overflow: ellipsis');
+    const boardVue = readFileSync(new URL('../../src/screens/map/MapBoard.vue', import.meta.url), 'utf8');
+    expect(boardVue).toContain('if (props.hideHere) return null;');
   });
 });

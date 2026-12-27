@@ -7,7 +7,7 @@ import newsJson from '../../src/content/news.json';
 import { APP_VERSION, createPlayer } from '../../src/engine/save/envelope';
 import { SECTIONS } from '../../src/app/save/sections';
 import { seenDef } from '../../src/engine/seen/section';
-import { NEWS_FROM, NEWS_KID_MAX, compareVersions, markNewsSeen, parentNews, pendingNews, systemWindow, updateLines, type NewsEntry } from '../../src/engine/versions/news';
+import { NEWS_FROM, NEWS_KID_MAX, compareVersions, latestKidNews, markNewsSeen, parentNews, pendingNews, shortVersionOf, splitNewsLine, systemWindow, updateLines, type NewsEntry } from '../../src/engine/versions/news';
 
 const e = (version: string, kid: string[] = []): NewsEntry => ({ version, date: '', kid, parent: [] });
 const NEWS = [e('2.2.0', ['три']), e('2.1.0', ['два']), e('2.0.1'), e('2.0.0', ['раз']), e('0.10.0', ['старое'])];
@@ -92,5 +92,26 @@ describe('«Что нового»: кому и сколько', () => {
       ['отметка «виденным» не легла: статус стал quota → квота', { status: 'quota' }, 'quota'],
     ];
     for (const [what, patch, want] of rows) expect(systemWindow({ ...base, ...patch }), what).toBe(want);
+  });
+
+  it('К13 072 Т36: news.json 2.0.0 содержит 4 детские карточки (кириллица); latestKidNews отдаёт их для ручного окна, а автопоказ 010-Р4 новичку молчит', () => {
+    // Ловит: пустое окно «Что нового» при ручном клике с заставки/PlayerMenu, латиницу в детских пунктах или сломанный 010-Р4.
+    const list = newsJson as NewsEntry[];
+    const items = latestKidNews(list, APP_VERSION);
+    expect(items).toHaveLength(4);
+    for (const line of items) {
+      expect(/[A-Za-z]/.test(line), line).toBe(false);
+      const parts = splitNewsLine(line);
+      expect(parts.head.endsWith(':')).toBe(true);
+      expect(parts.body.length).toBeGreaterThan(10);
+    }
+    expect(splitNewsLine('Без двоеточия')).toEqual({ head: '', body: 'Без двоеточия' });
+    expect(shortVersionOf('2.0.0')).toBe('2.0');
+
+    // Автопоказ 010-Р4: новичок с seen.news = APP_VERSION ничего не получает, вернувшийся с 1.9.0 получает 4 пункта один раз.
+    const fresh = createPlayer({ pid: 'p-fresh', name: 'Новичок' }, SECTIONS);
+    const freshSeen = (fresh.sections.seen!.data as { news: string }).news;
+    expect(pendingNews(list, freshSeen, APP_VERSION)).toEqual([]);
+    expect(pendingNews(list, '1.9.0', APP_VERSION)).toEqual(items);
   });
 });

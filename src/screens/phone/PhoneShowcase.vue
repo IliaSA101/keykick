@@ -91,7 +91,7 @@ onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey));
       md
       @click="emit('back')"
     >
-      {{ ru.handsHelp.back }}
+      {{ ru.kit.back }}
     </KeyButton>
   </div>
 </template>

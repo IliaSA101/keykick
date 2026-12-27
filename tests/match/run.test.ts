@@ -18,7 +18,7 @@ import type { MatchEvent, MatchSave, RunningMatch } from '../../src/engine/match
 import { expectedHit } from '../../src/engine/typing/typing';
 import { keymap } from '../../src/engine/typing/layouts';
 import { attacksText, matchFlow, viewOf } from '../../src/screens/match/view';
-import { shownOf } from '../../src/app/match/effects';
+import { clearGoal, goalLetters, shownOf } from '../../src/app/match/effects';
 import { finishRun, type FinishDeps } from '../../src/app/match/finish';
 import { putFinished, takeFinished } from '../../src/app/match/handoff';
 import { buildStart, comebackLesson, feed, hold, keyEventOf, prepareLessonRun, release, startRun, sync, ui, type Run } from '../../src/app/match/run';
@@ -61,11 +61,27 @@ describe('К13 (071-Т65-Р2): старт обычного матча с пер�
     expect(buildStart(lesson, 7, dictionary, { goalMax: 3, concedeMin: 1 }).rules).toEqual({ goalMax: 3, concedeMin: 4, breakMs: 5000 });
   });
 
-  it('К13 обычная подготовка матча берёт 1/4 из раздела match текущего игрока', () => {
-    // Ловит: удаление чтения match из реальной подготовки MatchScreen — матч молча возвращается к 0/3.
+  it('К13 обычная подготовка матча: без custom берёт методические пороги урока g/c и потолок ★★★, с custom — ручные 1/4, при переигровке убирает разминку', () => {
+    // Ловит: удаление чтения match/course из prepareLessonRun, игнор presetRules(lesson) или незачищенную разминку на переигровке.
+    const multiRow = courseLessons.find((l) => l.rows === 3)!;
+    const byMethod = prepareLessonRun(multiRow, 7, {});
+    expect(typing(byMethod).rules).toEqual({ goalMax: multiRow.g, concedeMin: multiRow.c, breakMs: 5000, maxErrors: 4, twoStarPermille: 970 });
+    expect(typing(byMethod).plan.some((a) => a.phase === 'warmup')).toBe(true);
+
     const sections = { match: { data: { goalMax: 1, concedeMin: 4, custom: true } } };
     const run = prepareLessonRun(lesson, 7, sections);
-    expect(typing(run).rules).toEqual({ goalMax: 1, concedeMin: 4, breakMs: 5000 });
+    expect(typing(run).rules).toEqual({ goalMax: 1, concedeMin: 4, breakMs: 5000, maxErrors: 2, twoStarPermille: 970 });
+
+    const softRun = prepareLessonRun(multiRow, 7, { match: { data: { goalMax: 0, concedeMin: 3, custom: false, preset: 'soft' } } });
+    expect(typing(softRun).rules).toEqual({ goalMax: 2, concedeMin: 6, breakMs: 5000, maxErrors: null, twoStarPermille: 0, threeStarPermille: 975 });
+
+    const strictRun = prepareLessonRun(multiRow, 7, { match: { data: { goalMax: 0, concedeMin: 3, custom: false, preset: 'strict' } } });
+    expect(typing(strictRun).rules).toEqual({ goalMax: 1, concedeMin: 4, breakMs: 5000, maxErrors: 2, twoStarPermille: 970 });
+
+    const replaySections = { 'course:ru': { data: { current: multiRow.id, lessons: { [multiRow.id]: { stars: 1, best: 100, tries: 2 } }, archive: {}, leaguesDone: {} } } };
+    const replayRun = prepareLessonRun(multiRow, 7, replaySections);
+    expect(typing(replayRun).lesson.attempt).toBe(2);
+    expect(typing(replayRun).plan.some((a) => a.phase === 'warmup')).toBe(false);
   });
 });
 
@@ -253,6 +269,20 @@ describe('К-Т9: клавиши и эффекты', () => {
     expect(shownOf([{ kind: 'goal', side: 'opp', phase: 'half1', index: 1 }]).bump).toBe('rival');
     expect(shownOf([{ kind: 'penalty' }]).penalty).toBe(true);
   });
+
+  it('К13 072-Т39: веер букв гола сохраняет честный регистр без .toUpperCase(), а clearGoal снимает гол при новом нажатии', () => {
+    // Ловит: .toUpperCase() на веере букв, потерю пробелов/координат, несбрасываемый гол и потерю prevScore.
+    const fx = [{ kind: 'goal', side: 'me', phase: 'half1', index: 0 } as const];
+    const s = shownOf(fx, { goalText: 'Фыв Олд', prevScore: 2 });
+    expect(s).toMatchObject({ shout: 'goal', bump: 'us', goalText: 'Фыв Олд', prevScore: 2 });
+    const letters = goalLetters(s.goalText!);
+    expect(letters.map((l) => l.ch)).toEqual(['Ф', 'ы', 'в', 'О', 'л', 'д']);
+    expect(letters.every((l) => l.size > 0 && l.opacity > 0 && l.stagger >= 0 && l.stagger < 6)).toBe(true);
+    expect(goalLetters('   ')).toEqual([]);
+    expect(clearGoal(s)).toMatchObject({ shout: null, bump: null, goalText: null, prevScore: null });
+    const save = shownOf([{ kind: 'sound', sound: 'save' }]);
+    expect(clearGoal(save)).toBe(save);
+  });
 });
 
 /** Верная печать до конца разминки; дальше — первая атака 1-го тайма. */
@@ -297,7 +327,7 @@ describe('К-Т9б: что показывает экран', () => {
     for (let i = 0; i < 1000; i++) {
       const s = typing(r);
       const line = s.typing!;
-      if (line.text[line.pos] === 'а' && line.pos < line.text.length - 1) break;
+      if (line.text[line.pos] === 'а' && line.pos > 0 && line.pos < line.text.length - 1) break;
       t += 150;
       r = feed(r, { type: 'key', code: expectedHit(keymap, line)!.key.code, key: line.text[line.pos] ?? '', t }).run;
     }
@@ -532,5 +562,16 @@ describe('068-Т8 доправка: свисток и ритм дня', () => {
     s.set({ day: { ...dayDef.empty(), last: 1_000 } });
     const near = finishRun(playToWhistle(fresh()), { ...c('m-r9', 1), now: 1_000 + 5 * DAYMS - 1 }, s.d);
     expect(near.kind === 'done' && near.rhythm?.returned).toBe(false);
+  });
+
+  it('073-К1: prepareLessonRun обнуляет разминку при переигровке, но сохраняет её при возвращении после паузы ≥ 5 дней', () => {
+    // Ловит: пропажу разминки при возвращении (comeback=true) или лишнюю разминку при обычной переигровке (attempt > 0).
+    const sections = {
+      [ruCourseDef.name]: { data: { ...ruCourseDef.empty(), lessons: { [lesson.id]: { stars: 0, best: 0, tries: 1, fails: 1, back: false } } } },
+    };
+    const replay = prepareLessonRun(lesson, 42, sections, false);
+    expect(replay.state.phase).toBe('half1');
+    const returned = prepareLessonRun(lesson, 42, sections, true);
+    expect(returned.state.phase).toBe('warmup');
   });
 });

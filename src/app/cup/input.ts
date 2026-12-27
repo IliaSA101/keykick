@@ -34,12 +34,11 @@ function groupLine(view: CupView): { place: number; pts: string } {
   return { place: i + 1, pts: `${n} ${plural(n, ru.cup.pointsForms)}` };
 }
 
-/** Карточка до матча раунда, который ещё не на главной кнопке (якорь не пройден или день раньше 3-го): строка итога и «что дальше». */
+/** Карточка до матча раунда, который ещё не на главной кнопке (якорь не пройден): строка итога и «что дальше». */
 function waitingCard(view: CupView): CupData | null {
   const n = view.next;
   const round = n.round;
   if (round === null || n.flag === null) return null;
-  if (n.state === 'later' || n.state === 'day3') return { key: t.later, params: { sub: ru.home.cup.look } };
   const street = streetOf(n.rival);
   if (GROUP.includes(round)) {
     const played = GROUP.indexOf(round);

@@ -122,7 +122,7 @@ const open = { left: SHIFT + OPENING.x * 1920, top: OPENING.y * 1080, width: OPE
       :class="{ faint: !zone, hot: inZone }"
       :style="{ left: `${plate.x}px`, top: `${plate.y}px` }"
     >
-      {{ letter.toUpperCase() }}
+      {{ letter }}
     </div>
     <RecordSign
       v-if="sign !== null && sign !== undefined"

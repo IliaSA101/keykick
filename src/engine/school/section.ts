@@ -46,7 +46,7 @@ export interface School {
 export const TOURS_MAX = 400;
 /** Сколько неразобранных промахов хранит запись тура. */
 export const MISS_MAX = 5;
-export const SOLVED_MAX = 500;
+export const SOLVED_MAX = 2000;
 export const EMBLEM_MAX = 1023;
 
 const tourOk = (t: unknown): boolean =>

@@ -11,7 +11,7 @@ import { artFiles } from '../../art/assets';
 import ClubFlag from '../../components/league/ClubFlag.vue';
 import { ru } from '../../i18n/ru';
 
-const props = withDefaults(defineProps<{ scale: PathDot[]; level: League; nudge?: number; hover: string | null; flag: string }>(), { nudge: 0 });
+const props = withDefaults(defineProps<{ scale: PathDot[]; level: League; nudgeAt?: League | null; hover: string | null; flag: string }>(), { nudgeAt: null });
 const base = import.meta.env.BASE_URL;
 const emit = defineEmits<{ hover: [league: string | null]; select: [league: League] }>();
 const names: Record<string, string> = ru.league.names;
@@ -28,17 +28,16 @@ watch(() => props.level, async () => {
 
 <template>
   <div
-    :key="nudge"
     ref="root"
     class="scale"
-    :class="{ nudge: nudge > 0 }"
+    :class="{ nudge: nudgeAt !== null }"
   >
     <button
       v-for="d in scale"
       :key="d.league"
       type="button"
       class="dv"
-      :class="[d.kind, { on: d.league === level, done: d.done, hov: hover === d.league, stop: nudge > 0 && d.league === 'district' }]"
+      :class="[d.kind, { on: d.league === level, done: d.done, hov: hover === d.league, stop: d.league === nudgeAt }]"
       :data-league="d.league"
       :aria-pressed="d.league === level"
       :tabindex="d.league === level ? 0 : -1"

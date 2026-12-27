@@ -154,7 +154,6 @@ const misses = computed(() => game.value?.misses ?? 0);
         </p>
         <small>{{ endText }}</small>
         <FunEndButtons
-          :left="end.left"
           @again="run.begin"
           @out="toBase"
         />

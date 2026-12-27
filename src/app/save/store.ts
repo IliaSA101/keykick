@@ -259,6 +259,55 @@ export function createStore(opts: StoreOptions): Store {
       return { ok: true, value };
     },
 
+    dropSlot(pid, slot) {
+      if (!validPid(pid)) return { ok: true };
+      return copies.dropSlot(pid, slot);
+    },
+
+    clearCopies(pid) {
+      if (pid === undefined) return copies.dropAll();
+      if (!validPid(pid)) return { ok: true, value: 0 };
+      let removed = 0;
+      for (let n = 1; n <= RING; n++) {
+        const k = copies.key(pid, n);
+        if (!kv.read(k).ok) continue;
+        if (!kv.remove(k).ok) return { ok: false, err: 'denied' };
+        removed++;
+      }
+      return { ok: true, value: removed };
+    },
+
+    purgePlayer(pid) {
+      if (!validPid(pid)) return { ok: true };
+      if (busy.has(pid)) return { ok: false, err: 'busy' };
+      const pKey = playerKey(pid);
+      if (kv.read(pKey).ok && !kv.remove(pKey).ok) return { ok: false, err: 'denied' };
+      const tKey = trashKey(pid);
+      if (kv.read(tKey).ok) kv.remove(tKey);
+      copies.drop(pid);
+      quar.drop(pid);
+      readOnly.delete(pid);
+      unbacked.delete(pid);
+      brokenRaw.delete(pid);
+      return { ok: true };
+    },
+
+    wipeAll() {
+      const listed = kv.keys(p);
+      if (!listed.ok) return listed;
+      for (const k of listed.value) {
+        if (!kv.remove(k).ok) return { ok: false, err: 'denied' };
+      }
+      session?.remove(sessionTabKey);
+      readOnly.clear();
+      busy.clear();
+      unbacked.clear();
+      brokenRaw.clear();
+      deviceNewer = false;
+      deviceBroken = undefined;
+      return { ok: true };
+    },
+
     quarantined(owner) {
       return quar.list(owner);
     },
@@ -309,6 +358,21 @@ export function createStore(opts: StoreOptions): Store {
       const put = copies.put(pid, got.value);
       if (!put.ok) return put;
       kv.remove(trashKey(pid));
+      return { ok: true };
+    },
+
+    dropTrash(pid) {
+      if (!validPid(pid)) return { ok: false, err: 'absent' };
+      if (busy.has(pid)) return { ok: false, err: 'busy' };
+      const key = trashKey(pid);
+      const got = kv.read(key);
+      if (!got.ok) return got;
+      if (!kv.remove(key).ok) return { ok: false, err: 'denied' };
+      const live = kv.read(playerKey(pid));
+      if (!live.ok && live.err === 'absent') {
+        copies.drop(pid);
+        quar.drop(pid);
+      }
       return { ok: true };
     },
 

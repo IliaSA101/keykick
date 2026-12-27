@@ -22,6 +22,7 @@ import { backLine, clubCard, swapCoach } from '../../engine/club/card';
 import { clubDef, type Club } from '../../engine/club/section';
 import { COACHES } from '../../engine/club/start';
 import type { CoachKeys } from '../../engine/coach/section';
+import { recentAccuracy } from '../../engine/day/activity';
 import { emptyDay, type Day } from '../../engine/day/section';
 import type { Stadium } from '../../engine/home/section';
 import type { School } from '../../engine/school/section';
@@ -37,15 +38,17 @@ const club = computed<Club>(() => data<Club>('club', clubDef.empty()));
 const who = useCoach();
 const coachId = computed(() => who.value.id);
 /** Числа окна — из разделов сеанса (счёт — `engine/club/card.ts`); трудные клавиши стенда кадра — вместо раздела `coach`. */
-const card = computed(() =>
-  clubCard({
-    played: data<Day>('day', emptyDay()).played,
+const card = computed(() => {
+  const day = data<Day>('day', emptyDay());
+  return clubCard({
+    played: day.played,
     goals: data<Stadium>('stadium', { fans: 0, goals: 0 }).goals,
     solved: data<School | null>('school', null)?.solved.length ?? 0,
     course: data('course:ru', { lessons: {}, archive: {} }),
+    accuracy: recentAccuracy(day),
     hardKeys: stand?.hardKeys ?? providedHardKeys({ coach: data<CoachKeys | null>('coach', null) }),
-  }),
-);
+  });
+});
 const back = computed(() => backLine(club.value.backName, club.value.backNumber));
 const shirtBack = computed(() => ({ name: club.value.backName, number: club.value.backNumber }));
 

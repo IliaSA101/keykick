@@ -6,16 +6,23 @@
  */
 import yard from '../../content/yard.json';
 import { markShownTo } from '../album/award';
+import { PACKS_YARD } from '../album/order';
 import { albumDef, type Album } from '../album/section';
-import { awardRound, emptyCup, recordKo, recordTour } from '../cup';
+import { awardRound, cupMilestones, emptyCup, recordKo, recordTour } from '../cup';
 import type { Cup, RoundKey } from '../cup';
 import { emptyStadium } from '../home/section';
 import type { AlbumPurse } from '../rewards/cash';
+import { setGrade } from '../school/level';
 import { emptySchool } from '../school/section';
+import { emptyStory, markComicShown, markPaperShown, markVideosShown, openVideos, releasePapers, releasedPapers, type Story } from '../story';
 
 /** Состояние Кубка по последнему выигранному: `sf` — полуфинал выигран, впереди финал. */
 export const CUP_STATES = ['none', 'tour1', 'group', 'r16', 'qf', 'sf', 'final-lost', 'title'] as const;
 export type CupState = (typeof CUP_STATES)[number];
+
+/** Режим показа сюжета при входе в Дом (Момент 4, 13.12). */
+export const STORY_MODES = ['by-lesson', 'replay', 'silent'] as const;
+export type StoryMode = (typeof STORY_MODES)[number];
 
 export interface ProbeInput {
   /** 1…`order.length + 1`; последнее значение — Двор пройден: текущий остаётся последним уроком, пройдены все. */
@@ -31,6 +38,10 @@ export interface ProbeInput {
   cup: CupState;
   /** Купить вещи каталога Двора, открытые к этому уроку. */
   bought: boolean;
+  /** Сюжет при входе в Дом: `by-lesson` (по умолчанию), `replay`, `silent`. */
+  story?: StoryMode;
+  /** Класс игрока 1…8 или `null` (Момент 7). */
+  grade?: number | null;
 }
 
 export interface ProbeCtx {
@@ -44,6 +55,42 @@ export interface ProbeCtx {
 
 /** Образец дня для урока — как в принятых кадрах (0,55 игрового дня на урок). */
 export const defaultDay = (lesson: number): number => Math.max(1, Math.round(lesson * 0.55));
+
+/** Естественный темп курса (Момент 4, 13.12): на 1-м уроке без Кубка — 0/0; ~18 монет и ~700 болельщиков за пройденный урок + вклад матчей Кубка. */
+export function defaultCounters(lesson: number, cup: CupState, totalLessons = 32): { coins: number; fans: number } {
+  const all = Math.max(1, Math.trunc(totalLessons));
+  const passed = clamp(lesson, 1, all + 1) - 1;
+  const cupMatches = TOURS_WON[cup] + KO_WON[cup] + (cup === 'final-lost' ? 1 : 0);
+  if (passed === 0 && cupMatches === 0) return { coins: 0, fans: 0 };
+  return {
+    coins: passed * 18 + cupMatches * 10,
+    fans: passed * 700 + cupMatches * 500,
+  };
+}
+
+/** Живая сумма звёзд за пройденные уроки и максимум курса (`totalLessons * 3`, без жёсткой константы в шаблоне). */
+export function totalStars(lesson: number, stars: number, totalLessons: number): { earned: number; max: number; passed: number } {
+  const all = Math.max(0, Math.trunc(totalLessons));
+  const passed = Math.min(all, Math.max(0, Math.trunc(lesson) - 1));
+  const per = clamp(stars, 0, 3);
+  return { earned: passed * per, max: all * 3, passed };
+}
+
+/** Раздел `story` по выбранному режиму показа при входе в Дом (Момент 4, 13.12). */
+export function storyAt(mode: StoryMode, lesson: number, cup: Cup, day: number): Story {
+  if (mode === 'replay') return emptyStory();
+  const milestones = cupMilestones(cup);
+  const atStart = lesson <= 1 && !milestones.first && !milestones.group && !milestones.semi && milestones.final === null;
+  if (mode === 'by-lesson' && atStart) return emptyStory();
+  let story = releasePapers(emptyStory(), { cur: lesson, cup: milestones, day });
+  for (const n of releasedPapers(story)) story = markPaperShown(story, n);
+  story = markComicShown(story, 'intro', 0);
+  if (milestones.group) story = markComicShown(story, 'group', day);
+  if (milestones.final === 'gold') story = markComicShown(story, 'final', day);
+  if (milestones.final === 'silver') story = markComicShown(story, 'silver', day);
+  story = markVideosShown(story, openVideos(lesson, milestones.final === 'gold'), day);
+  return story;
+}
 
 /** Целое в границах; не число — нижняя граница. */
 const clamp = (n: number, lo: number, hi: number): number => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.trunc(n))) : lo);
@@ -100,6 +147,19 @@ export function presetPatch(input: ProbeInput, ctx: ProbeCtx): Record<string, un
     lessons[ctx.order[n - 1]!] = { stars, best: 0, tries: 1, done: ctx.dayAgo(Math.max(0, Math.round((day - 1) * (1 - n / lesson)))), fails: 0 };
   }
   const sections = cupSectionsAt(input.cup, ctx.dayAgo(0));
+  // Паки за пройденные уроки курса (`lesson - 1`) плюс паки выигранных раундов Кубка (076 Т4a, Момент 3 п. 2); показ пройден (`markShownTo`).
+  const lessonPacks = lesson - 1;
+  const totalPacks = Math.min(PACKS_YARD, sections.album.packs + lessonPacks);
+  const album = lessonPacks > 0
+    ? markShownTo(
+        {
+          ...sections.album,
+          packs: totalPacks,
+          sources: [...ctx.order.slice(0, lessonPacks).map((id) => `lesson:${id}`), ...(sections.album.sources ?? [])].slice(0, totalPacks),
+        },
+        totalPacks,
+      )
+    : sections.album;
   // матчей сыграно: сегодняшние, по 1,5 на пройденный урок и каждый матч Кубка (образец — `club-model.mjs`); день без матчей не бывает — `played ≥ days`
   const seen = Math.max(todayN, Math.round((lesson - 1) * 1.5) + sections.matches);
   const played = seen > 0 ? Math.max(seen, day) : 0;
@@ -122,7 +182,9 @@ export function presetPatch(input: ProbeInput, ctx: ProbeCtx): Record<string, un
     },
     stadium: { fans: clamp(input.fans, 0, 9_999_999), goals: 0 },
     cup: sections.cup,
-    album: sections.album,
+    album,
     shop: { bought: input.bought ? yard.catalog.filter((c) => c.from <= lesson).map((c) => c.id) : [] },
+    story: storyAt(input.story ?? 'by-lesson', lesson, sections.cup, played > 0 ? day : 0),
+    ...(input.grade === undefined ? {} : { school: input.grade === null ? emptySchool() : setGrade(emptySchool(), input.grade) }),
   };
 }

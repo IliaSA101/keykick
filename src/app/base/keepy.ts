@@ -9,7 +9,7 @@ import { isLetter } from '../../engine/typing/keymap';
 import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
 import { fill } from '../home/texts';
-import { dayLine, endNote, finishGame, isRecord, lessonLetters, pressedChar, seenPatch, type FunEnd } from './play';
+import { endNote, finishGame, isRecord, lessonLetters, pressedChar, seenPatch, type FunEnd } from './play';
 import type { baseOf } from './run';
 
 type Sections = Parameters<typeof baseOf>[0];
@@ -66,9 +66,6 @@ export interface KeepyStand {
 }
 
 export { seenPatch };
-
-/** Строка «Сегодня: игра N из 2» (см. `dayLine`). */
-export const keepyDay = dayLine;
 
 /** Записать итог партии Чеканки: счёт — касания подряд (см. `finishGame`). */
 export const finishKeepy = (sections: Sections, save: (patch: Record<string, unknown>) => { ok: boolean }, score: number, run: string, day: string): KeepyEnd => finishGame('keepy', sections, save, score, run, day);

@@ -4,7 +4,7 @@
  * Главная кнопка — одна на экран: ранний неначатый раунд Кубка; иначе следующий урок; после 32 — «В Район» или «За звёздами».
  */
 import cfg from '../../content/yard.json';
-import type { CupCard, Dream, HomeInput, HouseId, HouseView, MainAction } from './input';
+import type { CupCard, Dream, HomeInput, HouseId, HouseView, MainAction, ShopOffer } from './input';
 import { isAway, isControl, isHomeRound, lessonsOf, stageOf, streetOf, YARD_LESSONS } from './yard';
 
 const starsOf = (i: HomeInput, lesson: number): number => i.stars[lesson] ?? 0;
@@ -47,14 +47,41 @@ export function mainAction(i: HomeInput): MainAction {
   };
 }
 
-/** Мечта в шапке (ТЗ-10.1): в день 1 — наклейка, пока не куплена; дальше ближайшая некупленная вещь дороже порога. */
+/** Мечта в шапке (ТЗ-10.1, Момент 17): в день 1 — наклейка, пока не куплена; дальше ближайшая некупленная вещь дороже порога. Процент накопления всегда честный. */
 export function dreamOf(i: HomeInput): Dream {
   const first = cfg.catalog[0];
   const pick = i.day === 1 && first && !i.bought.includes(first.id) ? first : cfg.catalog.find((c) => c.price > cfg.dream.above && !i.bought.includes(c.id));
   if (!pick) return { kind: 'done', pct: 100 };
-  if (i.cur < pick.from) return { kind: 'locked', item: pick.id, from: pick.from, pct: 0 };
+  const pct = Math.min(100, Math.round((i.coins / pick.price) * 100));
+  if (i.cur < pick.from) return { kind: 'locked', item: pick.id, from: pick.from, pct };
   if (i.coins >= pick.price) return { kind: 'buy', item: pick.id, pct: 100 };
-  return { kind: 'save', item: pick.id, left: pick.price - i.coins, pct: Math.round((i.coins / pick.price) * 100) };
+  return { kind: 'save', item: pick.id, left: pick.price - i.coins, pct };
+}
+
+/** Есть ли в Лавке на текущем уроке хотя бы одна открытая некупленная вещь, на которую уже хватает монет (точка-индикатор на чипе монет, Момент 17). */
+export function canBuyAnyShop(i: HomeInput): boolean {
+  return cfg.catalog.some((c) => i.cur >= c.from && !i.bought.includes(c.id) && i.coins >= c.price);
+}
+
+/**
+ * Доп. подсказка чипа монет о доступной открытой вещи Лавки (Момент 17):
+ * 1) открытая некупленная вещь, на которую уже хватает монет (отличная от уже открытой Мечты);
+ * 2) иначе при закрытой Мечте — ближайшая открытая некупленная вещь, до которой копить меньше, чем до Мечты.
+ */
+export function openShopOffer(i: HomeInput, dream: Dream = dreamOf(i)): ShopOffer | null {
+  const open = cfg.catalog.filter((c) => i.cur >= c.from && !i.bought.includes(c.id));
+  if (open.length === 0) return null;
+  const dreamOpenId = dream.kind === 'buy' || dream.kind === 'save' ? dream.item : null;
+  const buyable = open.find((c) => i.coins >= c.price && c.id !== dreamOpenId);
+  if (buyable) return { item: buyable.id, canBuy: true, left: 0 };
+  if (dream.kind !== 'locked') return null;
+  const dreamItem = cfg.catalog.find((c) => c.id === dream.item);
+  if (!dreamItem) return null;
+  const dreamLeft = Math.max(0, dreamItem.price - i.coins);
+  const nearer = open
+    .filter((c) => c.id !== dream.item && c.price - i.coins > 0 && c.price - i.coins < dreamLeft)
+    .sort((a, b) => a.price - b.price)[0];
+  return nearer ? { item: nearer.id, canBuy: false, left: nearer.price - i.coins } : null;
 }
 
 /** Свежий выпуск газеты — «вышел сегодня» (023-Р35а): живёт до конца дня вехи и после первого матча дня. */
@@ -94,7 +121,8 @@ function houseBase(id: HouseId, i: HomeInput): HouseView {
     const { day, matches } = cfg.locks.base;
     const left = matches - i.played;
     if (i.day < day && left > 0) return { ...none, lock: { key: 'matches', n: left, alt: i.day < 2 ? 'day3' : 'next' } };
-    return { ...none, sub: mt === 0 ? { key: 'afterMatch' } : ev ? { key: 'event', event: ev } : null, mark: i.day === cfg.locks.newMarkDay.base && mt >= 1 ? 'new' : '' };
+    // без ежедневного «после матча» (076-Р1 Момент 1); метка «новое» на 3-й день — если вчера База была закрыта (`left > 0`, как у Школы)
+    return { ...none, sub: ev ? { key: 'event', event: ev } : null, mark: i.day === cfg.locks.newMarkDay.base && left > 0 ? 'new' : '' };
   }
   if (i.end) return { ...none, sub: { key: 'goldAward' } };
   if ((i.extras.papers ?? 0) < 1) return { ...none, lock: { key: 'firstPaper', n: cfg.papers.firstCur - 1, alt: null } };

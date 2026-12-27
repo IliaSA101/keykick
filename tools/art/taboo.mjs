@@ -1,10 +1,10 @@
-// Проверка сочетания цветов в текстовых запросах генерации изображений.
-const BLUE = /\b(blue|navy|azure|cobalt|cyan|sapphire|ultramarine|indigo)\b|син|голуб|лазур|бирюз/i
+// Проверка сочетания цветов в текстовых запросах генерации изображений (ТАБУ «без фанатизма», 17.12: бирюзовый и тёмно-индиговый не считаются синим).
+const BLUE = /\b(blue|navy|azure|cobalt|cyan|sapphire|ultramarine)\b|син|голуб|лазур/i
 const YELLOW = /\b(yellow|gold|golden|amber|mustard|lemon|ochre)\b|жёлт|желт|золот|янтар|горчич|лимон/i
 const Y_EN = '(?:yellow|gold|golden|amber|mustard|lemon|ochre)\\w*'
 const Y_RU = '(?:жёлт|желт|золот)\\S*'
-const B_EN = '(?:blue|navy|azure|cobalt|cyan|sapphire|ultramarine|indigo)\\w*'
-const B_RU = '(?:син|голуб|лазур|бирюз)\\S*'
+const B_EN = '(?:blue|navy|azure|cobalt|cyan|sapphire|ultramarine)\\w*'
+const B_RU = '(?:син|голуб|лазур)\\S*'
 const NEG_B = new RegExp(
   `\\b(?:no|without|not|avoid|never|zero|exclude|excluding)\\s+(?:any\\s+)?(?:[a-z-]+\\s+)?${B_EN}(?:\\s*(?:,|or|and|nor)\\s*${B_EN})*` +
     `|(?:без|никак\\S*|не)\\s+(?:\\S+\\s+)?${B_RU}(?:\\s*(?:,|и|или|ни)\\s*${B_RU})*`,

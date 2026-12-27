@@ -157,7 +157,7 @@ function lettersByFinger(learned: readonly string[]): Map<Finger, string[]> {
 function pairsFingers(b: Build): FormsTask {
   const by = lettersByFinger(b.learned);
   const picked = shuffle(b.rnd, [...by.keys()]).slice(0, 4 + randomInt(b.rnd, 2));
-  const list = picked.map((f) => [f, pick(b.rnd, by.get(f)!).toUpperCase()] as const);
+  const list = picked.map((f) => [f, pick(b.rnd, by.get(f)!)] as const);
   return make(b, 'pairsFinger', {}, matchOf(b.rnd, list), 'finger');
 }
 

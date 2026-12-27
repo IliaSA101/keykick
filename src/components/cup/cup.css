@@ -187,7 +187,9 @@
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5));
 }
 .ch-tm > span {
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 .ch-tm b {
   display: block;
@@ -196,12 +198,20 @@
   line-height: 1.1;
   color: #f4f8f1;
   white-space: normal; /* одноимённый клуб — «двор на …»: имя переносится, а не наезжает на счёт */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-tm b.long {
+  font-size: clamp(11.5px, 1.1vw, 13px);
+  white-space: nowrap;
 }
 .ch-tm small {
   display: block;
   font-size: 11px;
   color: #c4dbc9;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ch-tr.our .ch-tm b {
   color: #a6f5c6;
@@ -293,6 +303,7 @@
   filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.55));
 }
 .ch-nt {
+  flex: 1;
   min-width: 0;
   text-align: left;
 }
@@ -303,10 +314,12 @@
 }
 .ch-nt .op {
   display: block;
-  font-size: 30px;
+  font-size: clamp(20px, 2.4vw, 30px);
   font-weight: 800;
   line-height: 1.1;
   color: #fbf6ea;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ch-nt .wh {
   display: block;
@@ -368,6 +381,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
+  min-width: 0;
   font-size: 11px;
   line-height: 12px; /* 4 команды в карточке (038-Р40) — строка ниже, блок тем же размером по ширине */
   white-space: nowrap;
@@ -379,7 +393,10 @@
   width: auto;
 }
 .ch-ot b {
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 600;
 }
 .ch-ot.lead b,
@@ -479,7 +496,7 @@
   width: auto;
 }
 .narrow .ch-nt .op {
-  font-size: 27px;
+  font-size: clamp(18px, 2.2vw, 27px);
 }
 .narrow .ch-wt {
   margin-top: 4px;

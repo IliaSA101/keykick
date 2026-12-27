@@ -36,23 +36,30 @@ export interface LearnView {
   rights: RightsCard | null;
 }
 
+/** Накопленная доля банка игры по ступени медали (075-Р3, Момент 8): Бронза 20 %, Серебро 50 %, Золото 100 %. */
+export const CUM_MEDAL_SHARE: Readonly<Record<Step, number>> = { 0: 0, 1: 0.2, 2: 0.5, 3: 1 };
+
 export function finishLearn(save: LearnSave, run: LearnRun, ctx: LearnCtx, moment: Moment = 'break'): { save: LearnSave; view: LearnView | null } {
   const step = stepOf(run);
   const def = GAMES.find((g) => g.id === run.game);
   if (step === null || def === undefined || run.ms === null || isPaid(save.wallet, run.id)) return { save, view: null };
   const prev = gameOf(save.learn, run.game);
-  const stepAll = Math.max(prev.step, step) as Step;
+  const prevStep = prev.step as Step;
+  const stepAll = Math.max(prevStep, step) as Step;
   const best = prev.best === null ? run.ms : Math.min(prev.best, run.ms);
 
-  // монеты: на «золоте» — 0, остаток копится в сотых и переходит дальше (ТЗ-3.3)
-  const paying = prev.step < 3;
-  const total = (save.learn.rest ?? 0) + (paying ? rateHundredths(ctx.speeds, def.norm) : 0);
-  const coins = paying ? Math.floor(total / 100) : 0;
+  // монеты: строго за новые ступени медали (stepAll > prevStep) с доплатой разницы, накоплением rest и мин. 1 ●; повтор — 0 ●
+  const paying = stepAll > prevStep;
+  const added = paying ? Math.round(rateHundredths(ctx.speeds, def.norm) * (CUM_MEDAL_SHARE[stepAll] - CUM_MEDAL_SHARE[prevStep])) : 0;
+  const total = (save.learn.rest ?? 0) + added;
+  const rawCoins = paying ? Math.floor(total / 100) : 0;
+  const coins = paying ? Math.max(1, rawCoins) : 0;
+  const nextRest = paying ? (rawCoins < 1 ? 0 : total % 100) : (save.learn.rest ?? 0);
   const purse = credit({ wallet: save.wallet, school: save.school, stadium: save.stadium }, 'learn-coins', coins, run.id);
 
   const games = { ...save.learn.games, [run.game]: { step: stepAll, plays: prev.plays + 1, best, last: ctx.day } };
   const recent = [...save.learn.recent.filter((id) => id !== run.game), run.game].slice(-RECENT_MAX);
-  const learn: Learn = { games, recent, rest: paying ? total % 100 : (save.learn.rest ?? 0) };
+  const learn: Learn = { games, recent, rest: nextRest };
   const view: LearnView = {
     step,
     stepAll,

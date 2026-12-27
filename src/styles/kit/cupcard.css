@@ -6,6 +6,16 @@
   padding: 5px 8px 6px;
   border-radius: 12px;
   line-height: 1.3;
+  transition: box-shadow 120ms ease, filter 120ms ease;
+}
+@media (hover: hover) {
+  button.kb-cupcard:not(:disabled):hover {
+    box-shadow:
+      inset 0 0 0 2px #fff,
+      0 0 18px 2px rgb(255 246 224 / 0.45),
+      0 12px 28px rgb(0 0 0 / 0.4);
+    filter: brightness(1.06);
+  }
 }
 .kb-cupcard .cc-lk {
   font-weight: 800; /* была лента .lk из kit: вес оставлен как был */

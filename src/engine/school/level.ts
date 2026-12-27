@@ -12,8 +12,28 @@ import type { Task } from './tasks';
 export type LineTask = Task & { grade?: number; line?: string };
 
 export const DEFAULT_LINE = 'main';
+export const GRADE_MIN = 1;
+export const GRADE_MAX = 8;
+export const GRADES = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+/** Стартовый возрастной коридор, когда класс игрока ещё не выбран (`grade === null`). */
+export const DEFAULT_GRADE_RANGE: readonly [number, number] = [3, 4];
 
 export const lineOf = (t: Task): string => (t as LineTask).line ?? DEFAULT_LINE;
+
+/** Возрастной коридор класса: `[max(1, grade - 1), grade]`, при `grade === null` — стартовый `3–4` кл. */
+export function gradeRange(grade: number | null): readonly [number, number] {
+  if (grade === null) return DEFAULT_GRADE_RANGE;
+  const g = Math.max(GRADE_MIN, Math.min(GRADE_MAX, Math.trunc(grade)));
+  return [Math.max(GRADE_MIN, g - 1), g];
+}
+
+/** Задача попадает в возрастной коридор класса (или не имеет метки класса). */
+export function inGradeCorridor(t: Task, grade: number | null, pad = 0): boolean {
+  const g = (t as LineTask).grade;
+  if (g === undefined) return true;
+  const [lo, hi] = gradeRange(grade);
+  return g >= Math.max(GRADE_MIN, lo - pad) && g <= Math.min(GRADE_MAX, hi + pad);
+}
 
 /** Класс задачи годится игроку: у задачи класса нет, у игрока класса нет или задача не старше его класса. */
 export function gradeOk(t: Task, grade: number | null): boolean {

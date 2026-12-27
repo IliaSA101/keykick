@@ -4,7 +4,7 @@
  * open — окно ярлыка открыто (золотом над затемнением); on — выбран; sm — мелкий; disabled — погашен (только просмотр). Подсказка — не кнопка: строки колонкой.
  */
 defineProps<{ sm?: boolean; on?: boolean; open?: boolean; tip?: string[]; disabled?: boolean }>();
-defineEmits<{ click: [] }>();
+defineEmits<{ click: [e: MouseEvent] }>();
 </script>
 
 <template>
@@ -24,7 +24,7 @@ defineEmits<{ click: [] }>();
     class="kb-chip"
     :class="{ sm, on, open }"
     :disabled="disabled"
-    @click="$emit('click')"
+    @click="$emit('click', $event)"
   >
     <slot />
   </button>

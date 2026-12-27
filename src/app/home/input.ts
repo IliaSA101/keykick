@@ -76,6 +76,12 @@ export function homeInputOf(s: HomeSections, facts: PackFacts, extras: HomeExtra
   const day = gameDay(s.day, today);
   const pause5 = pausedLong(s.day, today);
   const cupIn = cupHome(s.cup ?? emptyCup(), { cur, day: today, dayN: day, pause5, seed: s.seed ?? 0 });
+  const pendingPacks = Math.max(0, (s.album?.packs ?? 0) - (s.album?.shown ?? 0));
+  const mergedExtras: HomeExtras = { ...storyExtras(s.story ?? emptyStory()), ...(cupIn.card === null ? {} : { cup: cupIn.card }), silver: cupIn.silver, ...extras };
+  if (pendingPacks > 0) {
+    mergedExtras.events = { ...mergedExtras.events, locker: mergedExtras.events?.locker ?? { key: 'pendingPack', params: { n: pendingPacks } } };
+    if (!mergedExtras.fresh?.includes('locker')) mergedExtras.fresh = [...(mergedExtras.fresh ?? []), 'locker'];
+  }
   return {
     cur,
     day,
@@ -95,6 +101,6 @@ export function homeInputOf(s: HomeSections, facts: PackFacts, extras: HomeExtra
     region: false,
     festive: titleFestive(s.cup ?? emptyCup(), today),
     pause5,
-    extras: { ...storyExtras(s.story ?? emptyStory()), ...(cupIn.card === null ? {} : { cup: cupIn.card }), silver: cupIn.silver, ...extras },
+    extras: mergedExtras,
   };
 }

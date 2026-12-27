@@ -79,14 +79,14 @@ const diveTo = computed(() => (phase.value === 'play' && dive.value !== null && 
 const saves = computed(() => results.value.filter(Boolean).length);
 const club = computed(() => clubOf(sections.value));
 const worn = computed(() => wornOf(sections.value));
-const aim = computed(() => (target.value === null ? '' : (secs.value[target.value]?.key ?? '').toUpperCase()));
+const aim = computed(() => (target.value === null ? '' : (secs.value[target.value]?.key ?? '')));
 const unitShots = plural(keeperShots, t.shotsUnit);
 /** Соперник урока: цвет формы бьющего и подпись «бьёт двор на …» (067-Р231, Р232). */
 const rival = computed(() => rivalOf(props.lesson));
 const strikerText = computed(() => strikerOf(props.lesson));
 const who = computed(() => `${club.value.backName} ${club.value.backNumber}`.toUpperCase());
 const pips = computed(() => seriesPips(results.value, keeperShots, phase.value === 'play', 'save'));
-const rowText = (from: number, to: number): string => secs.value.slice(from, to).map((x) => x.key.toUpperCase()).join(' ');
+const rowText = (from: number, to: number): string => secs.value.slice(from, to).map((x) => x.key).join(' ');
 const half = secs.value.length / 2;
 </script>
 
@@ -123,7 +123,7 @@ const half = secs.value.length / 2;
         v-for="s in keeperDemo"
         :key="s.key"
         :class="{ c: !s.open }"
-      >{{ s.open ? s.key.toUpperCase() : '×' }}</i></span>
+      >{{ s.open ? s.key : '×' }}</i></span>
       <small>{{ t.demoTail }}</small>
     </div>
 

@@ -79,8 +79,8 @@ export function placedOf(cur: number, outline = true): Placed[] {
 /** Подпись игрока при наведении и фокусе: пришедший — позиция, клавиша; контур — «придёт с буквами …» (все буквы группы) и урок. Строки — `ru.home.team`. */
 export function mateTag(p: Placed): { name: string; rows: string[] } {
   const t = ru.home.team;
-  if (!p.soon) return { name: fingerName(p.mate.finger), rows: [fill(t.key, { key: p.mate.key }), t.open] };
-  const keys = SQUAD.filter((m) => m.from === p.mate.from).map((m) => m.key).join(ru.club.hardAnd);
+  if (!p.soon) return { name: fingerName(p.mate.finger), rows: [fill(t.key, { key: `«${p.mate.key}»` }), t.open] };
+  const keys = SQUAD.filter((m) => m.from === p.mate.from).map((m) => `«${m.key}»`).join(ru.club.hardAnd);
   return { name: fill(t.soon, { keys }), rows: [fill(t.soonFrom, { lesson: p.mate.from }), t.open] };
 }
 

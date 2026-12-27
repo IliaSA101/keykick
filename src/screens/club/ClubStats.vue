@@ -20,8 +20,9 @@ const rows = computed(() => [
   [t.goals, String(props.card.goals)],
   [t.tasks, String(props.card.tasks)],
   [t.speed, fill(t.speedValue, { n: props.card.bestSpeed, unit: plural(props.card.bestSpeed, ru.home.signs) })],
+  [ru.result.acc, props.card.accuracy === null ? t.hardNone : `${props.card.accuracy}\u00a0%`],
 ]);
-const note = computed(() => fill(t.hardNote, { keys: props.card.minute.join(t.hardAnd) }));
+const note = computed(() => fill(t.hardNote, { keys: props.card.minute.map((k) => `«${k}»`).join(t.hardAnd) }));
 </script>
 
 <template>

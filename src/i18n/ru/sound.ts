@@ -7,9 +7,11 @@ export const sound = {
   pauseOff: 'Звук выключен',
   all: 'Весь звук',
   sfx: 'Звуки игры',
+  stands: 'Трибуны',
   keyClick: 'Щелчок клавиш',
   music: 'Музыка',
   voice: 'Голос',
+  levels: 'Уровни',
   volume: 'Громкость',
   percent: '{n} %',
 } as const;

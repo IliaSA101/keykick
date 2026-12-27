@@ -12,7 +12,7 @@ import { fill } from '../../app/home/texts';
 import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 
-const props = defineProps<{ bs: BracketScreen; narrow: boolean; hover: string; motion: KoRound | null; fieldH: number }>();
+const props = defineProps<{ bs: BracketScreen; narrow: boolean; hover: string; motion: KoRound | null; fieldH: number; loading?: boolean }>();
 defineEmits<{ play: []; hover: [name: string] }>();
 const t = ru.cup.screen;
 
@@ -158,13 +158,13 @@ const rectIds = computed(() => props.bs.pairs.map((p) => ({ p, ring: p.cls.inclu
             :height="emb(p.kind)"
           >
           <template v-if="p.kind === 'h'">
-            <span><b>{{ sl.name }}</b><small>{{ sl.sub }}</small></span>
+            <span><b :class="{ long: sl.name.length >= 12 }">{{ sl.name }}</b><small :class="{ long: sl.sub.length >= 12 }">{{ sl.sub }}</small></span>
           </template>
           <template v-else-if="p.kind === 'f'">
-            <span><b>{{ sl.name }}</b></span>
+            <span><b :class="{ long: sl.name.length >= 12 }">{{ sl.name }}</b></span>
           </template>
           <template v-else>
-            <b>{{ sl.name }}</b><small>{{ sl.sub }}</small>
+            <b :class="{ long: sl.name.length >= 12 }">{{ sl.name }}</b><small :class="{ long: sl.sub.length >= 12 }">{{ sl.sub }}</small>
           </template>
         </div>
         <div
@@ -195,7 +195,7 @@ const rectIds = computed(() => props.bs.pairs.map((p) => ({ p, ring: p.cls.inclu
         :width="ew(20)"
         height="20"
       >
-      <b>{{ ourSlot.name }}</b><small>{{ ourSlot.sub }}</small>
+      <b :class="{ long: ourSlot.name.length >= 12 }">{{ ourSlot.name }}</b><small :class="{ long: ourSlot.sub.length >= 12 }">{{ ourSlot.sub }}</small>
     </div>
     <template v-if="bs.step">
       <div
@@ -205,9 +205,10 @@ const rectIds = computed(() => props.bs.pairs.map((p) => ({ p, ring: p.cls.inclu
       >
         <KeyButton
           quiet
+          :loading="loading"
           @click="$emit('play')"
         >
-          {{ bs.step.action }}
+          {{ loading ? ru.kit.going : bs.step.action }}
         </KeyButton>
       </div>
       <div
@@ -245,9 +246,10 @@ const rectIds = computed(() => props.bs.pairs.map((p) => ({ p, ring: p.cls.inclu
             primary
             md
             :sub="ru.kit.enter"
+            :loading="loading"
             @click="$emit('play')"
           >
-            {{ bs.step.action }}
+            {{ loading ? ru.kit.going : bs.step.action }}
           </KeyButton>
         </div>
       </div>

@@ -24,7 +24,7 @@ export interface HeadData {
   stars: string;
   fans: number;
   coins: number;
-  dream: { text: string; pct: number };
+  dream: { text: string; pct: number; canBuy: boolean };
   /** Имя клуба без кавычек; нет — «Прогресс». */
   club: string;
   /** Город; нет — «Тверь» (одинаково на всех экранах). */

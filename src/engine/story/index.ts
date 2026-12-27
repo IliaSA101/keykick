@@ -6,5 +6,7 @@ export { firstTitleIn, markPaperShown, museumOpen, releasePapers, releasedPapers
 export type { Milestones, PaperCtx } from './papers';
 export { entryWindow } from './queue';
 export type { EntryInput, EntryWindow } from './queue';
-export { COMIC_IDS, emptyStory, PAPER_COUNT, storyDef } from './section';
-export type { ComicId, Paper, PaperFixed, Story } from './section';
+export { COMIC_IDS, emptyStory, PAPER_COUNT, storyDef, VIDEO_IDS } from './section';
+export type { ComicId, Paper, PaperFixed, Story, VideoId } from './section';
+export { dueVideo, dueVideos, markVideosShown, openVideos, videoTitleOf, YARD_VIDEOS } from './videos';
+export type { YardVideo, YardVideoKey } from './videos';

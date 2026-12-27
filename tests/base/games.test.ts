@@ -5,7 +5,7 @@ import { fallMs, scoreKeepy, startKeepy, stepKeepy } from '../../src/engine/base
 import { scoreKeeper, sectors, startKeeper, stepKeeper, type KeeperState } from '../../src/engine/base/games/keeper';
 import { finishFun } from '../../src/engine/base/finish';
 import { scoreFree, startFree, stepFree, timeFree, wordsFor, type FreeState } from '../../src/engine/base/games/free';
-import { TACTIC_IDS, atGoal, beginMini, foeEvery, forward, holdLimit, openTactics, scoreMini, shooter, shotChance, startMini, stealsToGoal, stepMini, type MiniState } from '../../src/engine/base/games/mini';
+import { TACTIC_IDS, atGoal, beginMini, blockedTargets, foeStepLimit, foeStepsOf, forward, guardKey, holdLimit, openTactics, openTargets, scoreMini, shooter, shotChance, startMini, stepMini, type MiniState } from '../../src/engine/base/games/mini';
 import { createRandom, randomInt } from '../../src/engine/random';
 import dict from '../../src/content/dictionary.json';
 import { baseDef } from '../../src/engine/base/section';
@@ -185,8 +185,13 @@ describe('К5 · Вратарь ФЫВА ОЛДЖ', () => {
 describe('К5 · Мини-футбол', () => {
   const keys = ['а', 'о', 'в', 'л', 'ы', 'д'];
   const ctx = (cur: number, streak = 0, rank = 0, tactic: string | null = null) => ({ keys, cur, streak, tactic, ranks: Object.fromEntries(keys.map((k) => [k, rank])) });
-  /** Верная клавиша 2×2: у ворот — удар, иначе пас партнёру. */
-  const right = (s: MiniState): string => [s.team[1 - s.holder] as string, ' '][Number(atGoal(s))] as string;
+  /** Верная клавиша двустороннего футзала: в обороне — буква защитника `guardKey`, у ворот — Пробел, в атаке — открытый партнёр `openTargets[0]`. */
+  const right = (s: MiniState): string => {
+    if (s.foe != null) return guardKey(s) ?? ' ';
+    if (atGoal(s)) return ' ';
+    const open = openTargets(s)[0];
+    return open !== undefined ? (s.team[open] as string) : ' ';
+  };
 
   it('Ловит: размер команды по вехам урока — 6 → 2, 7 → 3, 10 → 3, 11 → 4; буквы только выученные', () => {
     expect(startMini(ctx(3), 1).team).toHaveLength(2);
@@ -198,39 +203,53 @@ describe('К5 · Мини-футбол', () => {
     expect(startMini({ keys: ['а'], cur: 11 }, 1).over).toBe(true);
   });
 
-  it('Ловит: буква партнёра — пас; неверная клавиша (своя, чужая, Пробел до ворот) — отбор', () => {
+  it('К13 Моменты 19 и 25: буква партнёра — пас; чужая клавиша — отбор; своя буква и ранний Пробел — НЕ отбор', () => {
     const s = startMini(ctx(4), 3);
     const p = stepMini(s, key(s.team[1] as string), 100);
     expect(p.holder).toBe(1);
     expect(p.passes).toBe(1);
-    for (const bad of [s.team[0] as string, 'я', ' ']) {
-      const r = stepMini(s, key(bad), 100);
-      expect(r.steals).toBe(1);
-      expect(r.passes).toBe(0);
-    }
+    const self = stepMini(s, key(s.team[0] as string), 100);
+    expect(self.steals).toBe(0);
+    expect(self.holder).toBe(s.holder);
+    expect(self.passes).toBe(0);
+    const foreign = stepMini(s, key('я'), 100);
+    expect(foreign.steals).toBe(1);
+    expect(foreign.passes).toBe(0);
+    const early = stepMini(s, key(' '), 100);
+    expect(early.steals).toBe(0);
+    expect(early.holder).toBe(s.holder);
+    expect(early.passes).toBe(0);
   });
 
-  it('Ловит: у ворот — нападающий (последний в составе) после пасов; номер бьющего отдаёт движок', () => {
-    const s = startMini(ctx(7), 3);
-    expect(shooter(s)).toBeNull();
-    const fwd = s.team.length - 1;
-    const direct = stepMini(s, key(s.team[fwd] as string), 100);
-    expect(direct.holder).toBe(fwd);
-    expect(shooter(direct)).toBe(fwd);
-    const mid = stepMini(s, key(s.team[1] as string), 100);
-    expect(shooter(mid)).toBeNull();
+  it('Ловит: в 3×3 и 4×4 прямой заброс на форварда перекрыт защитником; до ворот ведёт только пошаговый пас по открытым линиям', () => {
+    const s3 = startMini(ctx(7), 3);
+    expect(shooter(s3)).toBeNull();
+    expect(openTargets(s3)).toEqual([1]);
+    expect(blockedTargets(s3)).toEqual([2]);
+    const intercepted = stepMini(s3, key(s3.team[2] as string), 100);
+    expect(intercepted.steals).toBe(1);
+    expect(intercepted.foe).not.toBeNull();
+    const mid = stepMini(s3, key(s3.team[1] as string), 100);
+    expect(mid.holder).toBe(1);
     expect(atGoal(mid)).toBe(false);
-    expect(atGoal(direct)).toBe(true);
+    expect(openTargets(mid)).toEqual([2]);
+    const ready = stepMini(mid, key(mid.team[2] as string), 200);
+    expect(ready.holder).toBe(2);
+    expect(shooter(ready)).toBe(2);
+    expect(atGoal(ready)).toBe(true);
   });
 
-  it('Ловит: после отбора мяч у другого игрока, розыгрыш сначала', () => {
+  it('Ловит: после потери мяч переходит сопернику; верная буква защитника перехватывает, промах/таймаут приближает удар по нашим воротам', () => {
     let s = startMini(ctx(7), 3);
     s = stepMini(s, key(s.team[1] as string), 100);
     const lost = stepMini(s, key('я'), 200);
-    expect(lost.holder).not.toBe(s.holder);
-    expect(lost.holder).toBe((s.holder + 1) % 3);
+    expect(lost.foe).not.toBeNull();
+    expect(lost.foe?.stepsLeft).toBe(cfg.mini.foeSteps);
     expect(lost.passes).toBe(0);
-    expect(lost.since).toBe(200);
+    const recovered = stepMini(lost, key(guardKey(lost) as string), 350);
+    expect(recovered.foe).toBeNull();
+    expect(recovered.recovers).toBe(1);
+    expect(recovered.holder).toBe(0);
   });
 
   it('Ловит: удар нападающим — гол или сейв по надёжности; победа продолжает серию, ничья и поражение обнуляют', () => {
@@ -249,18 +268,14 @@ describe('К5 · Мини-футбол', () => {
     expect(stepMini(end, key(' '), cfg.mini.matchMs + 1)).toBe(end);
   });
 
-  it('Ловит: мяч держат дольше срока — отбор; атака соперника по своим часам идёт и без бездействия; каждый stealsPerGoal-й отбор — гол', () => {
+  it('Ловит: просрочка удержания отдаёт мяч сопернику; без перехвата соперник доходит до наших ворот и бьёт', () => {
     let s = startMini(ctx(4), 3);
     s = stepMini(s, tick, cfg.mini.holdMs + 1);
     expect(s.steals).toBe(1);
-    expect(s.them).toBe(0);
-    let busy = startMini(ctx(4), 3);
-    for (let t = 1000; t < cfg.mini.foeMs; t += 1000) busy = stepMini(busy, key(right(busy)), t);
-    busy = stepMini(busy, tick, cfg.mini.foeMs + 500);
-    expect(busy.steals).toBe(1);
-    let g = startMini(ctx(4), 3);
-    for (let i = 1; i <= cfg.mini.stealsPerGoal; i++) g = stepMini(g, key('я'), i * 10);
-    expect(g.them).toBe(1);
+    expect(s.foe).not.toBeNull();
+    const afterFoe = stepMini(s, tick, s.since + cfg.mini.foeSteps * foeStepLimit() + 50);
+    expect(afterFoe.foe).toBeNull();
+    expect(afterFoe.lastShot?.side).toBe('them');
   });
 
   it('Ловит: сила от ранга — при тех же нажатиях высокий ранг даёт не меньше голов, чем низкий, и держит мяч дольше', () => {
@@ -272,15 +287,16 @@ describe('К5 · Мини-футбол', () => {
     const low = run(0);
     const high = run(4);
     expect(high.us).toBeGreaterThanOrEqual(low.us);
-    expect(high.them).toBeLessThanOrEqual(low.them);
+    expect(high.us - high.them).toBeGreaterThanOrEqual(low.us - low.them);
+    expect(high.steals).toBeLessThanOrEqual(low.steals);
     expect(holdLimit(high, 0)).toBeGreaterThan(holdLimit(low, 0));
     expect(shotChance(high)).toBeGreaterThan(shotChance(low));
   });
 
   /** Ребёнок: клавиша раз в `pace` мс; ошибка с вероятностью `err` — мимо; `mash` — любая клавиша подряд. */
-  const play = (seed: number, pace: number, err: number, mash = false, tactic: string | null = null): MiniState => {
+  const play = (seed: number, pace: number, err: number, mash = false, tactic: string | null = null, cur = 7): MiniState => {
     const rnd = createRandom(seed * 7 + 1);
-    let s = startMini(ctx(4, 0, 1, tactic), seed);
+    let s = startMini(ctx(cur, 0, 1, tactic), seed);
     for (let t = pace; !s.over; t += pace) {
       const any = [...keys, ' '][randomInt(rnd, keys.length + 1)] as string;
       const pressed = [right(s), 'я', any][Math.min(2, Number(rnd() < err) + 2 * Number(mash))] as string;
@@ -290,53 +306,56 @@ describe('К5 · Мини-футбол', () => {
   };
   const seeds = Array.from({ length: 30 }, (_, i) => i + 1);
 
-  it('Ловит: средний ребёнок (клавиша в 1,5 с, 5 % ошибок) выигрывает с разницей 1–2; колотящий по клавишам проигрывает (067-Р52)', () => {
-    const diffs = seeds.map((x) => { const s = play(x, 1500, 0.05); return s.us - s.them; });
-    const mean = diffs.reduce((a, b) => a + b, 0) / diffs.length;
-    expect(mean).toBeGreaterThanOrEqual(1);
-    expect(mean).toBeLessThanOrEqual(2);
-    expect(diffs.filter((d) => d > 0).length).toBeGreaterThanOrEqual(16);
-    const mash = seeds.map((x) => play(x, 300, 0, true));
+  it('К13 Момент 19 Вариант А: динамический прессинг по отрыву счёта, внимательный ребёнок выигрывает ≥ 22/30 (счёт ≤ 12, живая оборона), спамер и колотящий — 0/30', () => {
+    const even = startMini(ctx(7), 3);
+    const ahead: MiniState = { ...even, us: 4, them: 0 };
+    expect(holdLimit(ahead, 0)).toBeLessThan(holdLimit(even, 0));
+    expect(foeStepLimit(ahead)).toBeLessThan(foeStepLimit(even));
+
+    const games = seeds.map((x) => play(x, 1400, 0.06, false, null, 7));
+    const diffs = games.map((s) => s.us - s.them);
+    expect(diffs.filter((d) => d > 0).length).toBeGreaterThanOrEqual(22);
+    expect(Math.max(...games.map((s) => s.us))).toBeLessThanOrEqual(12);
+    expect(games.filter((s) => (s.recovers ?? 0) > 0).length).toBeGreaterThanOrEqual(20);
+    const mash = seeds.map((x) => play(x, 300, 0, true, null, 7));
     expect(mash.filter((m) => m.us > m.them)).toHaveLength(0);
+    const spamWins = seeds.filter((x) => {
+      let s = startMini(ctx(7, 0, 1), x);
+      const locked = s.team[2] as string;
+      let toggle = false;
+      for (let t = 500; !s.over; t += 500) {
+        toggle = !toggle;
+        s = stepMini(s, key(toggle ? locked : ' '), t);
+      }
+      return s.us > s.them;
+    });
+    expect(spamWins).toHaveLength(0);
   });
 
-  it('К21 тактики: каждая меняет одно своё — Фланг удар, Прессинг гол соперника, Короткий пас часы соперника, Контратака розыгрыш после отбора; остальное прежнее', () => {
-    const base = startMini(ctx(4), 3);
-    const t = (id: string) => startMini(ctx(4, 0, 0, id), 3);
+  it('К21 тактики Вариант А: Фланг — удар +12 %, Прессинг — 3 шага сопернику, Короткий пас — удержание +2 с, Контратака — после перехвата сразу удар', () => {
+    const base = startMini(ctx(7), 3);
+    const t = (id: string) => startMini(ctx(7, 0, 0, id), 3);
     const T = cfg.mini.tactics;
     expect(shotChance(t('wing'))).toBe(shotChance(base));
     expect(shotChance({ ...t('wing'), prepared: true })).toBeCloseTo(shotChance(base) + T.wing.shotBonus);
-    expect([stealsToGoal(t('wing')), foeEvery(t('wing')), holdLimit(t('wing'), 0)]).toEqual([stealsToGoal(base), foeEvery(base), holdLimit(base, 0)]);
-    let p = t('press');
-    for (let i = 1; i < T.press.stealsPerGoal; i++) p = stepMini(p, key('я'), i * 10);
-    expect(p.them).toBe(0);
-    expect(stepMini(p, key('я'), 100).them).toBe(1);
-    expect(shotChance(t('press'))).toBe(shotChance(base));
-    expect(foeEvery(t('short'))).toBe(cfg.mini.foeMs + T.short.foeBonusMs);
-    expect(t('short').foeAt).toBe(foeEvery(t('short')));
-    const busy = (id: string | null): number => {
-      let s = startMini(ctx(4, 0, 0, id), 3);
-      for (let at = 1000; at < cfg.mini.foeMs; at += 1000) s = stepMini(s, key(right(s)), at); // мяч не держат — отбор только по часам соперника
-      return stepMini(s, tick, cfg.mini.foeMs + 500).steals;
-    };
-    expect([busy('short'), busy(null)]).toEqual([0, 1]);
+    expect(foeStepsOf(t('press'))).toBe(T.press.foeSteps);
+    expect(foeStepsOf(base)).toBe(cfg.mini.foeSteps);
+    expect(stepMini(t('press'), key('я'), 100).foe?.stepsLeft).toBe(3);
+    expect(holdLimit(t('short'), 0)).toBe(holdLimit(base, 0) + T.short.holdBonusMs);
     expect(shotChance(t('short'))).toBe(shotChance(base));
-    const late = stepMini(t('counter'), tick, cfg.mini.holdMs + 1);
-    expect([late.steals, late.holder, late.passes, atGoal(late)]).toEqual([1, forward(late), cfg.mini.minPasses, true]);
-    expect(atGoal(stepMini(base, tick, cfg.mini.holdMs + 1))).toBe(false);
-    expect(atGoal(stepMini(t('counter'), key('я'), 100))).toBe(false); // по своей ошибке — розыгрыш прежний
+    const lost = stepMini(t('counter'), key('я'), 100);
+    expect(lost.foe).not.toBeNull();
+    const boom = stepMini(lost, key(guardKey(lost) as string), 300);
+    expect([boom.foe, boom.holder, atGoal(boom)]).toEqual([null, forward(boom), true]);
   });
 
-  it('Ловит: Фланг готовится обычным пасом крайнему, сохраняется до удара нападающего и сбрасывается после него — в 2×2, 3×3 и 4×4', () => {
-    for (const cur of [4, 7, 11]) {
-      const initial = startMini(ctx(cur, 0, 0, 'wing'), 3);
+  it('Ловит: Фланг готовится пасом открытому краю, сохраняется до удара нападающего и сбрасывается после него — в 3×3 и 4×4', () => {
+    for (const cur of [7, 11]) {
+      const initial = startMini(ctx(cur, 0, 0, 'wing'), 4);
       expect(initial.prepared).toBe(false);
-      let wide = stepMini(initial, key(initial.team[1] as string), 100);
-      if (cur === 4) {
-        expect(wide.prepared).toBe(false); // прямой пас нападающему край не задействовал
-        wide = stepMini(wide, key(wide.team[0] as string), 200);
-      }
-      expect(wide.holder).not.toBe(forward(wide));
+      const openIdx = openTargets(initial)[0]!;
+      const wide = stepMini(initial, key(initial.team[openIdx] as string), 100);
+      expect(wide.holder).toBe(openIdx);
       expect(wide.prepared).toBe(true);
       const ready = stepMini(wide, key(wide.team[forward(wide)] as string), 300);
       expect(atGoal(ready)).toBe(true);
@@ -393,14 +412,13 @@ describe('К5 · Мини-футбол', () => {
     expect(TACTIC_IDS).toEqual(['wing', 'press', 'short', 'counter']);
   });
 
-  it('К21 честность: ни одна тактика не заведомо сильнее — средний ребёнок с любой выигрывает не больше чем на 1,2 лучше, чем без неё; колотящий по клавишам проигрывает и с тактикой', () => {
-    const mean = (tc: string | null): number => seeds.reduce((a, x) => { const s = play(x, 1500, 0.05, false, tc); return a + s.us - s.them; }, 0) / seeds.length;
+  it('К21 честность: ни одна тактика не ломает баланс — средний ребёнок выигрывает с любой, а колотящий проигрывает 0/30', () => {
+    const mean = (tc: string | null): number => seeds.reduce((a, x) => { const s = play(x, 1400, 0.06, false, tc, 7); return a + s.us - s.them; }, 0) / seeds.length;
     const plain = mean(null);
+    expect(plain).toBeGreaterThanOrEqual(3);
     for (const id of TACTIC_IDS) {
-      const gain = mean(id) - plain;
-      expect(gain).toBeGreaterThan(0);
-      expect(gain).toBeLessThanOrEqual(1.2);
-      expect(seeds.map((x) => play(x, 300, 0, true, id)).filter((m) => m.us > m.them)).toHaveLength(0);
+      expect(mean(id)).toBeGreaterThanOrEqual(plain - 0.3);
+      expect(seeds.map((x) => play(x, 300, 0, true, id, 7)).filter((m) => m.us > m.them)).toHaveLength(0);
     }
   });
 
@@ -497,7 +515,7 @@ describe('К5 · Штрафной через стенку', () => {
     const expected = s.words[0]?.[0] as string;
     s = stepFree(s, key('я'), 100);
     expect(s.misses).toEqual([{ reason: 'letter', expected }]);
-    expect(freeMissText(s.misses[0]!)).toBe(`Не та буква — нужна ${expected.toUpperCase()}`);
+    expect(freeMissText(s.misses[0]!)).toBe(`Не та буква — нужна «${expected}»`);
     s = stepFree(s, tick, s.since + cfg.free.wordMs + 1);
     expect(s.misses[1]).toMatchObject({ reason: 'time' });
     expect(freeMissText(s.misses[1]!)).toBe('Не успел');

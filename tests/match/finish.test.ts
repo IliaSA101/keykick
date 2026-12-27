@@ -219,12 +219,28 @@ describe('К2: минута тренера (ТЗ-3.4)', () => {
 describe('К2: разделы сборки', () => {
   it('К2: check берёт пустое и отвергает порчу', () => {
     // Ловит: раздел принимает минус, дробь, чужую форму.
-    for (const d of [walletDef, dayDef, schoolDef, formDef]) expect(d.check(d.empty() as never)).toEqual([]);
+    for (const d of [walletDef, dayDef, schoolDef, formDef]) expect(d.check(d.empty())).toEqual([]);
     expect(walletDef.check({ coins: -1, rest: 20, paid: [1] })).toEqual(['coins', 'rest', 'paid']);
     expect(dayDef.check({ played: 1.5, days: 0, today: '2026-13-01', todayN: 0, last: -1 })).toEqual(['played', 'today', 'last']);
     // школа v2 (067 Т1): та же порча — минус у «Знатока», остальные поля целые
     expect(schoolDef.check({ ...schoolDef.empty(), knower: -1 })).toEqual(['knower']);
     expect(SECTIONS.map((d) => d.name)).toEqual(expect.arrayContaining(['wallet', 'day', 'school', 'form']));
+  });
+
+  it('К61: забитый пенальти записывает penaltyTaskId в school.solved без дублей и проходит check (SOLVED_MAX = 2000)', () => {
+    // Ловит: потерянную запись забитого пенальти в school.solved или отказ check при > 500 решённых задачах.
+    const a = finishMatch(empty(), result(3, 0, 80, { penalty: true }), { ...ctx('m-pen-1'), penaltyTaskId: 'yard.g4.001' });
+    expect(a.save.school.knower).toBe(1);
+    expect(a.save.school.solved).toContain('yard.g4.001');
+    // Повторный матч с тем же id задачи не дублирует запись в solved
+    const b = finishMatch(a.save, result(3, 0, 80, { penalty: true }), { ...ctx('m-pen-2'), penaltyTaskId: 'yard.g4.001' });
+    expect(b.save.school.solved.filter((x) => x === 'yard.g4.001')).toHaveLength(1);
+    // Промах пенальти не записывает задачу в solved
+    const c = finishMatch(empty(), result(3, 0, 80, { penalty: false }), { ...ctx('m-pen-3'), penaltyTaskId: 'yard.g4.002' });
+    expect(c.save.school.solved).toEqual([]);
+    // 600 решённых задач проходят проверку (SOLVED_MAX поднят до 2000)
+    const many = Array.from({ length: 600 }, (_, i) => `yard.g1.${i + 1}`);
+    expect(schoolDef.check({ ...schoolDef.empty(), solved: many })).toEqual([]);
   });
 });
 

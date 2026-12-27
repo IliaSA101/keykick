@@ -8,7 +8,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
 import type { CoachFrame } from '../../app/coach/frame';
-import { clockText, endMinute, minuteLesson, minuteOf, pct, keysText, tileLine } from '../../app/coach/run';
+import { clockText, endMinute, lineCells, minuteLesson, minuteOf, pct, keysText, targetHint, tileLine } from '../../app/coach/run';
 import { fill } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { dictionaryOf, keyEventOf } from '../../app/match/run';
@@ -115,7 +115,7 @@ const line = computed(() => {
   const ty = run.value?.typing;
   return ty ? { text: ty.text, next: '', pos: ty.pos, missed: [...ty.missed] } : { text: '', next: '', pos: 0, missed: [] as number[] };
 });
-const chars = computed(() => Array.from(line.value.text).map((ch, i) => ({ ch, cls: ch === ' ' ? 'sp' : i < line.value.pos ? (line.value.missed.includes(i) ? 'miss' : 'ok') : i === line.value.pos ? 'cur' : '' })));
+const chars = computed(() => lineCells(line.value.text, line.value.pos, line.value.missed));
 const nextChars = computed(() => Array.from(line.value.next));
 const leftMs = computed(() => {
   if (props.frame?.play) return props.frame.play.leftMs;
@@ -127,7 +127,7 @@ const clock = computed(() => clockText(leftMs.value));
 const total = computed(() => run.value?.ms ?? 60000);
 const correct = computed(() => props.frame?.play?.correct ?? run.value?.stats.correct ?? 0);
 const errors = computed(() => props.frame?.play?.errors ?? run.value?.stats.errors ?? 0);
-const target = computed(() => (line.value.text[line.value.pos] ?? '').toUpperCase());
+const target = computed(() => targetHint(line.value.text[line.value.pos] ?? ''));
 const fingerName = (ch: string): string => {
   const f = fingerOf(ch);
   return f === null ? '' : (ru.match.status.fingers[f as keyof typeof ru.match.status.fingers] ?? '');
@@ -145,7 +145,7 @@ const noHead = computed(() => input.value === null);
     <div class="dim" />
     <ScreenHead
       :title="t.title"
-      :chips="[`${ru.learn.end.base} · ${ru.kit.esc}`]"
+      :chips="[`${ru.kit.back} · ${ru.kit.esc}`]"
       :input="input"
       sub="club"
       @chip="leave"
@@ -167,7 +167,7 @@ const noHead = computed(() => input.value === null);
       class="say"
     >
       <b>{{ who.name }}</b>
-      <p>{{ leftMs <= 0 ? t.play.overtime : fill(t.play.errors, { n: errors }) }}</p>
+      <p>{{ leftMs <= 0 ? t.play.overtime : t.play.lead }}</p>
     </div>
 
     <section
@@ -182,7 +182,7 @@ const noHead = computed(() => input.value === null);
           class="tile"
         >
           <KeyCap class="big">
-            {{ k.ch.toUpperCase() }}
+            {{ k.ch }}
           </KeyCap>
           <b class="acc">{{ pct(k.permille) }}</b>
           <span class="rank"><TierMedal
@@ -221,16 +221,20 @@ const noHead = computed(() => input.value === null);
           <span>{{ t.right }}</span><b>{{ correct }}</b>
         </div>
       </div>
-      <div class="line">
+      <div
+        class="line"
+        :style="{ '--n': Math.max(1, chars.length) }"
+      >
         <i
           v-for="(c, i) in chars"
           :key="i"
-          :class="[c.cls, { sp: c.cls === 'sp' }]"
-        >{{ c.cls === 'sp' ? '' : c.ch }}</i>
+          :class="c.cls"
+        >{{ c.sp ? '' : c.ch }}</i>
       </div>
       <div
         v-if="nextChars.length"
         class="line next"
+        :style="{ '--n': Math.max(1, nextChars.length) }"
       >
         <i
           v-for="(c, i) in nextChars"
@@ -239,7 +243,7 @@ const noHead = computed(() => input.value === null);
         >{{ c === ' ' ? '' : c }}</i>
       </div>
       <p class="hint">
-        {{ ru.match.status.finger }} <b>{{ target }}</b> — {{ fingerName(target.toLowerCase()) }}
+        {{ ru.match.status.finger }} <b>{{ target.label }}</b> — {{ target.finger }}
       </p>
       <p class="foot">
         <span>{{ fill(t.play.errors, { n: errors }) }}</span><span>{{ t.play.leave }}</span>
@@ -264,7 +268,7 @@ const noHead = computed(() => input.value === null);
           class="res"
         >
           <KeyCap class="big sm">
-            {{ k.before.ch.toUpperCase() }}
+            {{ k.before.ch }}
           </KeyCap>
           <span class="was"><TierMedal
             :tier="tier(k.before.rank)"
@@ -323,7 +327,7 @@ const noHead = computed(() => input.value === null);
 .card h2 { margin: 0; font-size: 28px; }
 .pay { margin: 0; font-size: 15px; color: var(--text-muted); }
 .btns { margin-top: 4px; }
-.big { min-width: 96px; height: 96px; font-size: 64px; border-radius: 16px; background: #fff; color: #1b1a3a; box-shadow: 0 6px 0 #9fb58a; }
+.big { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 96px; height: 96px; padding: 0 0 0.1em; line-height: 1; font-size: 64px; border-radius: 16px; background: #fff; color: #1b1a3a; box-shadow: 0 6px 0 #9fb58a; }
 .big.sm { min-width: 44px; height: 44px; font-size: 28px; border-radius: 10px; box-shadow: 0 3px 0 #9fb58a; }
 .tiles { display: flex; gap: 18px; }
 .tile { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px 12px; border-radius: 14px; background: rgb(255 255 255 / 0.07); border: 1px solid rgb(255 255 255 / 0.14); }
@@ -338,11 +342,12 @@ const noHead = computed(() => input.value === null);
 .count { display: flex; flex-direction: column; align-items: flex-end; }
 .count span { font-size: 15px; color: var(--text-muted); }
 .count b { font-size: 44px; line-height: 1; color: #6fd89c; }
-.line { display: flex; justify-content: center; align-items: flex-end; gap: 4px; padding: 14px 12px; border-radius: 14px; background: rgb(21 20 58 / 0.7); }
-.line i { display: grid; place-items: center; width: 36px; height: 56px; border-radius: 8px; font-style: normal; font-size: 42px; line-height: 1; color: var(--text); }
-.line i.sp { width: 22px; }
+.line { container-type: inline-size; --n: 16; --w: min(36px, calc((100cqw - 24px - (var(--n) - 1) * 4px) / var(--n))); display: flex; justify-content: center; align-items: flex-end; gap: 4px; padding: 14px 12px; border-radius: 14px; background: rgb(21 20 58 / 0.7); overflow: hidden; }
+.line i { display: grid; place-items: center; flex: 0 0 auto; width: var(--w); height: clamp(34px, calc(var(--w) * 1.55), 56px); border-radius: 8px; font-style: normal; font-size: clamp(20px, calc(var(--w) * 1.16), 42px); line-height: 1; color: var(--text); }
+.line i.sp { width: clamp(12px, calc(var(--w) * 0.62), 22px); }
 .line i.ok { color: #6fd89c; }
 .line i.miss { color: #fff; background: rgb(255 107 107 / 0.55); }
+.line i.sp.miss { box-shadow: inset 0 -4px 0 #ff6b6b; }
 .line i.cur { background: rgb(255 255 255 / 0.2); box-shadow: 0 0 0 3px var(--text); }
 .line.next { padding: 8px 12px; background: transparent; opacity: 0.55; }
 .line.next i { height: 38px; font-size: 30px; }

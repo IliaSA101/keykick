@@ -112,6 +112,73 @@ export function hardWord(rnd: () => number, pool: readonly string[], weights: Re
   return best;
 }
 
+// Гласные русского алфавита в Unicode-кодах (страж кириллицы tests/guards.test.ts).
+const RU_VOWELS = '\u0430\u043e\u044b\u044d\u0435\u0438\u0443\u044f\u044e\u0451';
+
+/** Делит длинное слово (≥ 6 букв) на 2–3 естественных слога длиной ≥ 2 букв для слоговой сборки (Момент 26). */
+export function splitSyllables(word: string): string[] {
+  const chars = [...word];
+  if (chars.length < 6) return [word];
+  const vowels: number[] = [];
+  chars.forEach((ch, i) => {
+    if (RU_VOWELS.includes(ch)) vowels.push(i);
+  });
+  if (vowels.length < 2) return [word];
+  const cuts: number[] = [];
+  for (let i = 0; i < vowels.length - 1; i++) {
+    const v1 = vowels[i]!;
+    const v2 = vowels[i + 1]!;
+    const between = v2 - v1 - 1;
+    // Закрытый слог при ≥ 2 согласных между гласными («фор-вард»), иначе открытый («про-рыв», «во-до-пад»).
+    const cut = between >= 2 ? v1 + 2 : v1 + 1;
+    const prev = cuts.at(-1) ?? 0;
+    if (cut - prev >= 2 && chars.length - cut >= 2) cuts.push(cut);
+  }
+  if (cuts.length === 0) return [word];
+  // Не больше 3 слогов: лишние внутренние разрезы склеиваем в последний слог.
+  const limited = cuts.slice(0, 2);
+  const out: string[] = [];
+  let start = 0;
+  for (const c of limited) {
+    out.push(chars.slice(start, c).join(''));
+    start = c;
+  }
+  out.push(chars.slice(start).join(''));
+  return out;
+}
+
+/** Слоговая сборка длинного слова: «во до пад водопад», «про рыв прорыв», «фор вард форвард». */
+export function syllableBuild(
+  rnd: () => number,
+  pool: readonly string[],
+  weights: ReadonlyMap<string, number>,
+  room: number,
+): string[] | null {
+  const longs = pool.filter((w) => w.length >= 6 && w.length <= 10 && w.length * 2 + 3 <= room);
+  if (longs.length === 0) return null;
+  for (let i = 0; i < 6; i++) {
+    const w = hardWord(rnd, longs, weights);
+    const syls = splitSyllables(w);
+    if (syls.length < 2) continue;
+    const chain = [...syls, w];
+    if (chain.join(' ').length <= room) return chain;
+  }
+  return null;
+}
+
+/**
+ * Ритмическая серия 2–3× одного трудного перехода/слога или перевёртыша («фыва авыф», «фж жф», «фол фол»).
+ * Никогда не возвращает 4+ повторов подряд (Момент 26).
+ */
+export function rhythmBurst(rnd: () => number, base: string, room: number, allowMirror: boolean): string[] {
+  const rev = [...base].reverse().join('');
+  const useMirror = allowMirror && rev !== base && rnd() < 0.5;
+  const want = rnd() < 0.65 ? 2 : 3;
+  const seq = Array.from({ length: want }, (_, i) => (useMirror && i % 2 === 1 ? rev : base));
+  while (seq.length > 1 && seq.join(' ').length > room) seq.pop();
+  return seq;
+}
+
 /**
  * Ловушка смены: одна буква, потом другая («в в в в л л л»), смена на TRAP_FROM…TRAP_TO букв строки.
  * Какая первая и где смена — по зерну: место не заучить (003-Р9).

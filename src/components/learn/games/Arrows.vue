@@ -4,9 +4,10 @@ import { computed } from 'vue';
 import cfg from '../../../content/learn.json';
 import type { ArrowsState } from '../../../engine/learn/games/arrows';
 import type { Miss } from '../../../app/learn/view';
+import ClassicBallSvg from '../../kit/ClassicBallSvg.vue';
 import Piece from './Piece.vue';
 
-const props = defineProps<{ s: ArrowsState; miss: Miss | null; body: string; letter: string; rival?: string | undefined }>();
+const props = defineProps<{ s: ArrowsState; miss: Miss | null; body: string; trim?: string | undefined; letter: string; rival?: string | undefined }>();
 const W = 562;
 const H = 320;
 const COLS = cfg.play.arrows.cols;
@@ -150,16 +151,14 @@ const gates = computed(() =>
       :x="cx(s.ball.x)"
       :y="cy(s.ball.y)"
       :body="body"
+      :trim="trim"
       :label="letter"
       ring="solid"
     />
-    <circle
-      :cx="cx(s.ball.x) + 15"
-      :cy="cy(s.ball.y) + 11"
-      r="8"
-      fill="#fff"
-      stroke="#2b2438"
-      stroke-width="2"
+    <ClassicBallSvg
+      :x="cx(s.ball.x) + 15"
+      :y="cy(s.ball.y) + 11"
+      :r="9"
     />
   </svg>
 </template>

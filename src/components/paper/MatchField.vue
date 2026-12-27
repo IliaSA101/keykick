@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Соединялка (Э3.36, Э3.37, Ц2.6): слева строки с точкой, справа — с номером, пары — ломаные дорожки цветом пальца.
+ * Соединялка (Э3.36, Э3.37, Ц2.6, 075-Р2): слева строки с точкой, справа — с номером, пары — гладкие S-кривые Безье спокойной 4-цветной палитры.
  * Мышь/тач: нативный Pointer Events Drag-and-Drop (от любой колонки с живой тянущейся линией и подсветкой кружков)
  * или два клика (строка с одной стороны, затем с другой). Клавиатура (025-Р13): Tab — к строке слева, цифра 1–6 —
  * строка справа (пара готова, фокус — к следующей слева), Backspace — снять связь.
@@ -19,6 +19,7 @@ import {
   hitMatchRow,
   isOverSourceCol,
   linkMatch,
+  matchDragColor,
   matchPick,
   pairColor,
   pendingFor,
@@ -79,14 +80,7 @@ const hoverR = ref<number | null>(null);
 let suppressClick = false;
 
 const dragging = computed(() => props.locked !== true && drag.value?.active === true);
-const dragColor = computed(() => {
-  const d = drag.value;
-  if (!d) return '';
-  if (d.side === 'l') return pairColor(d.from, false, false);
-  if (d.target !== null) return pairColor(d.target, false, false);
-  const lr = linkedRight(d.from);
-  return pairColor(lr >= 0 ? lr : d.from, false, false);
-});
+const dragColor = computed(() => (drag.value ? matchDragColor(drag.value.side, drag.value.from) : ''));
 
 /** Живая тянущаяся линия при активном перетаскивании; при наведении на целевой пункт примагничивается к его кружку. */
 const liveLine = computed(() => {
@@ -145,19 +139,8 @@ const circles = computed(() => [
   ...props.answer.right.map((_, r) => rightCircle(r)),
 ]);
 
-/** Ломаная дорожка пары: из точки слева, на своей полосе вниз или вверх, в точку справа. */
-function route(l: number, r: number): string {
-  const lw = LW.value;
-  const rx = RX.value;
-  const xm = lw + 18 + l * 10;
-  const y0 = y(l);
-  const y1 = y(r);
-  if (y0 === y1) return `M${lw} ${y0} H${rx}`;
-  const k = Math.min(6, Math.abs(y1 - y0) / 2);
-  const s = Math.sign(y1 - y0);
-  return `M${lw} ${y0} H${xm - k} Q${xm} ${y0} ${xm} ${y0 + s * k} V${y1 - s * k} Q${xm} ${y1} ${xm + k} ${y1} H${rx}`;
-}
-const paths = computed(() => links.value.flatMap((r, l) => (r === null ? [] : [{ l, d: route(l, r) }])));
+/** Единая гладкая S-кривая Безье для соединённых пар — без скачка формы при отпускании кнопки мыши (075-Р2). */
+const paths = computed(() => links.value.flatMap((r, l) => (r === null ? [] : [{ l, d: dragPath(LW.value, y(l), RX.value, y(r)) }])));
 
 function emitLinks(next: (number | null)[]): void {
   emit('update:modelValue', { kind: 'match', value: next });
@@ -269,7 +252,7 @@ function onKey(e: KeyboardEvent, l: number): void {
 <template>
   <div
     ref="matchEl"
-    class="match"
+    class="match pf-match"
     :class="{ dragging }"
     :data-kind="answer.kind"
     :style="{ width: `${totalW}px`, height: `${height}px` }"
@@ -290,7 +273,8 @@ function onKey(e: KeyboardEvent, l: number): void {
         :d="p.d"
         fill="none"
         :stroke="colorOf(p.l)"
-        stroke-width="2.5"
+        stroke-width="3"
+        stroke-linecap="round"
         :stroke-dasharray="isBad(p.l) ? '6 4' : undefined"
         :opacity="isDimPath(p.l) ? 0.25 : 1"
       />

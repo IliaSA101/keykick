@@ -64,7 +64,10 @@ describe('голден плана урока Двора (К25)', () => {
         expect(plan.filter((a) => a.phase === 'half1').map((a) => a.rows.join(' ')), l.id).toEqual(want.half1);
         expect(plan.filter((a) => a.phase === 'half2').map((a) => a.rows.join(' ')), l.id).toEqual(want.half2);
         expect(plan.at(-1)!.rows.join(' '), l.id).toBe(want.extra);
-        for (const a of plan.filter((x) => x.phase !== 'warmup')) expect(a.rows, l.id).toEqual(wrapRows(a.rows.join(' '), l.rowWidth));
+        for (const a of plan.filter((x) => x.phase !== 'warmup')) {
+          if (l.recipe) expect(a.rows.every((r) => r.length > 0 && r.length <= l.rowWidth), l.id).toBe(true);
+          else expect(a.rows, l.id).toEqual(wrapRows(a.rows.join(' '), l.rowWidth));
+        }
         expect(plan.map((a) => a.index), l.id).toEqual([
           ...want.warmup.map((_, i) => i),
           ...want.half1.map((_, i) => i),
@@ -90,7 +93,7 @@ describe('раскладка урока — id из курса (долг Т8)', 
     const en = structuredClone(yardPack) as unknown as { lessons: Pack['lessons']; text: Pack['text'] };
     const ids = ['ru.yard.ao', 'ru.yard.ao-pairs'];
     en.lessons = { ...en.lessons, order: ids, stages: [{ n: 1, newKeys: 'fj' }], lessons: Object.fromEntries(ids.map((id) => [id, yardPack.lessons.lessons[id]])) as Pack['lessons']['lessons'] };
-    const pack: Pack = { ...yardPack, lessons: en.lessons };
+    const pack: Pack = { manifest: yardPack.manifest, lessons: en.lessons, text: yardPack.text };
     const lessons = parseLessons(pack, { ...yardContext, layout: 'qwerty-win', lessons: 2 });
     const dict = parseDictionary({ en: { words: ['ff', 'fj', 'jf', 'jj'], phrases: [], chants: [] } }, keymap, 'qwerty-win', 'en');
     for (const l of lessons) {

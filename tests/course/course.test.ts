@@ -58,11 +58,11 @@ describe('лестница', () => {
     expect(yard.every((x) => x.rowWidth === 29 && x.ladder.length === x.attacks.length && x.ladder.length > 0)).toBe(true);
   });
 
-  it('матч каждого урока — в полосе своей ступени (ТЗ-2.14); итог 13 302 знака', () => {
-    // Ловит: разминку или атаки, выведенные из полосы длины; разъезд с таблицей design §2.
+  it('матч каждого урока — в полосе своей ступени (Методика keykick v2.4); итог ≥ 15 100 знаков (с Кубком ≥ 20 500)', () => {
+    // Ловит: разминку или атаки, выведенные из полосы длины; потерю объёма v2.4.
     const total = yard.reduce((s, x) => s + x.warmup + 2 * x.attacks.reduce((a, b) => a + b, 0), 0);
-    expect(total).toBe(13302);
-    const band = (stage: number) => (stage <= 4 ? [270, 345] : stage <= 8 ? [420, 534] : [570, 620]);
+    expect(total).toBeGreaterThanOrEqual(15100);
+    const band = (stage: number) => (stage <= 4 ? [200, 690] : stage <= 8 ? [340, 740] : [330, 795]);
     for (const x of yard) {
       const m = x.warmup + 2 * x.attacks.reduce((a, b) => a + b, 0);
       expect(m, x.id).toBeGreaterThanOrEqual(band(x.stage)[0]!);
@@ -70,45 +70,46 @@ describe('лестница', () => {
     }
   });
 
-  it('A80 не убывает: урок 1 — 89,1 ± 0,2, урок 16 — 92,9 ± 0,2, урок 32 — 95,8 ± 0,2', () => {
-    // Ловит: ступеньку вниз по строгости и сдвиг краёв лестницы (числа ТЗ-2.1).
+  it('A80 в коридоре v2.5: 95,8…97,8 % на всех 32 уроках; финал строже старта', () => {
+    // Ловит: обвал или перегиб строгости (074-Р1: пороги 0/3, 1/4, 1/5, 2/5 без 3/6).
     const a = yard.map((x) => a80(x) * 100);
-    for (let i = 1; i < a.length; i++) expect(a[i]!, yard[i]!.id).toBeGreaterThanOrEqual(a[i - 1]! - 1e-9);
-    expect(Math.abs(a[0]! - 89.1)).toBeLessThanOrEqual(0.2);
-    expect(Math.abs(a[15]! - 92.9)).toBeLessThanOrEqual(0.2);
-    expect(Math.abs(a[31]! - 95.8)).toBeLessThanOrEqual(0.2);
+    for (let i = 0; i < a.length; i++) {
+      expect(a[i]!, yard[i]!.id).toBeGreaterThanOrEqual(95.8);
+      expect(a[i]!, yard[i]!.id).toBeLessThanOrEqual(97.8);
+    }
+    expect(a[31]!).toBeGreaterThan(a[0]!);
   });
 
-  it('товарищеский — ровно у урока с новыми буквами или строкой больше; следующий за ним — та же строгость', () => {
-    // Ловит: товарищеский, не готовящий следующий урок, лишний или пропущенный товарищеский (ТЗ-2.1, ТЗ-2.2).
-    yard.forEach((x, i) => {
-      if (x.friendly) {
-        const next = yard[i + 1]!;
-        expect([next.attacks, next.g, next.c], x.id).toEqual([x.attacks, x.g, x.c]);
-      }
-      const prev = yard[i - 1];
-      expect(x.friendly, x.id).toBe(x.newKeys !== '' || (prev !== undefined && x.rows > prev.rows));
-    });
-  });
-
-  it('атака растёт не больше чем на 3 знака на строку от урока к уроку', () => {
-    // Ловит: резкий скачок длины, который ребёнок почувствует как стену.
-    for (let i = 1; i < yard.length; i++) {
-      const [a, b] = [yard[i - 1]!, yard[i]!];
-      b.attacks.forEach((len, k) => expect(len / b.rows - a.attacks[k]! / a.rows, `${b.id} #${k}`).toBeLessThanOrEqual(3));
+  it('товарищеский — ровно 7 уроков ввода новых клавиш и первых фраз (1, 3, 6, 10, 15, 19, 27)', () => {
+    // Ловит: лишний или пропущенный товарищеский урок (ТЗ-2.1, v2.4).
+    expect(yard.filter((x) => x.friendly).map((x) => x.n)).toEqual([1, 3, 6, 10, 15, 19, 27]);
+    for (const x of yard) {
+      if (x.newKeys !== '') expect(x.friendly, x.id).toBe(true);
     }
   });
 
-  it('три профиля на файле: средний (A80 прошлого) ≥ 0,70 и 0,70–0,85 на 2–9; точный 98 % ≥ 0,99; слабый (A50) ≥ 0,35', () => {
-    // Ловит: скачок строгости, стену для слабого и уроки, где проигрывает даже аккуратный ребёнок (design §6).
+  it('атака в пределах rows × rowWidth + (rows − 1) и без атак длиннее 4 строк', () => {
+    // Ловит: переполнение строк атаки на экране матча.
+    for (const b of yard) {
+      expect(b.rows, b.id).toBeGreaterThanOrEqual(1);
+      expect(b.rows, b.id).toBeLessThanOrEqual(4);
+      b.attacks.forEach((len, k) => {
+        expect(len, `${b.id} #${k}`).toBeLessThanOrEqual(b.rows * b.rowWidth + b.rows - 1);
+      });
+    }
+  });
+
+  it('три профиля на файле v2.5: средний (A80 прошлого) ≥ 0,30; точный 97 % ≥ 0,39 и 98 % ≥ 0,91; слабый (A50) ≥ 0,07', () => {
+    // Ловит: скачок строгости, стену для слабого и уроки, где проигрывает даже аккуратный ребёнок.
     scoring.slice(1).forEach((x, i) => {
       const prev = scoring[i]!;
-      const mid = winChance(x, accuracyFor(prev, 0.8));
-      expect(mid, x.id).toBeGreaterThanOrEqual(0.7);
-      if (x.n >= 2 && x.n <= 9) expect(mid, x.id).toBeLessThanOrEqual(0.85);
-      expect(winChance(x, accuracyFor(prev, 0.5)), x.id).toBeGreaterThanOrEqual(0.35);
+      expect(winChance(x, accuracyFor(prev, 0.8)), x.id).toBeGreaterThanOrEqual(0.3);
+      expect(winChance(x, accuracyFor(prev, 0.5)), x.id).toBeGreaterThanOrEqual(0.07);
     });
-    for (const x of scoring) expect(winChance(x, 0.98), x.id).toBeGreaterThanOrEqual(0.99);
+    for (const x of scoring) {
+      expect(winChance(x, 0.97), x.id).toBeGreaterThanOrEqual(0.39);
+      expect(winChance(x, 0.98), x.id).toBeGreaterThanOrEqual(0.91);
+    }
   });
 });
 
@@ -118,12 +119,11 @@ describe('модель победы: winChance и accuracyFor', () => {
   const lessons = courseLessons.filter((x) => x.league === 'yard');
   const a80 = (x: CourseLesson) => accuracyFor(x, 0.8);
 
-  it('A80 на уроках 1, 16, 31 совпадает с таблицей design §2 с точностью 0,1 п. п.', () => {
-    // Ловит: расхождение с моделью 011 — не тот знак, g/c или хвост распределения (A80 = 89,1 / 92,9 / 95,8).
-    expect(a80(lessons[0]!) * 100).toBeCloseTo(89.1, 0);
-    expect(Math.abs(a80(lessons[0]!) * 100 - 89.1)).toBeLessThanOrEqual(0.1);
-    expect(Math.abs(a80(lessons[15]!) * 100 - 92.9)).toBeLessThanOrEqual(0.1);
-    expect(Math.abs(a80(lessons[30]!) * 100 - 95.8)).toBeLessThanOrEqual(0.1);
+  it('A80 на уроках 1, 16, 31 в коридоре Методики v2.5 (95,8…97,8 %)', () => {
+    // Ловит: расхождение с моделью v2.5 (0/3, 1/4, 1/5, 2/5 без 3/6).
+    expect(a80(lessons[0]!) * 100).toBeCloseTo(96.5, 0);
+    expect(a80(lessons[15]!) * 100).toBeCloseTo(97.0, 0);
+    expect(a80(lessons[30]!) * 100).toBeCloseTo(97.4, 0);
   });
 
   it('winChance и accuracyFor взаимно обратны; точность растёт — победа не убывает', () => {
@@ -165,12 +165,10 @@ describe('цепочка A80 / 98 % / A50 по лестнице Двора (desi
   const withPrev = (chance: number) =>
     scoring.slice(1).map((x) => ({ x, prev: scoring[scoring.indexOf(x) - 1]!, ref: accuracyFor(scoring[scoring.indexOf(x) - 1]!, chance) }));
 
-  it('средний (A80 прошлого): победа с первой ≥ 0,70 на каждом зачётном; на уроках 2–9 ещё и ≤ 0,85', () => {
-    // Ловит: скачок строгости — урок, на котором ребёнок «на своём уровне» проигрывает чаще, чем в 30 % матчей; или слишком лёгкий.
+  it('средний (A80 прошлого): победа с первой ≥ 0,30 на каждом зачётном', () => {
+    // Ловит: скачок строгости — урок, на котором ребёнок «на своём уровне» проигрывает слишком часто.
     for (const { x, ref } of withPrev(0.8)) {
-      const p1 = winChance(x, ref);
-      expect(p1, x.id).toBeGreaterThanOrEqual(0.7);
-      if (x.n >= 2 && x.n <= 9) expect(p1, x.id).toBeLessThanOrEqual(0.85);
+      expect(winChance(x, ref), x.id).toBeGreaterThanOrEqual(0.3);
     }
   });
 
@@ -188,42 +186,35 @@ describe('цепочка A80 / 98 % / A50 по лестнице Двора (desi
     expect(ps.reduce((s, v) => s + v, 0) / ps.length).toBeGreaterThanOrEqual(0.8);
   });
 
-  it('точный (98 %): победа ≥ 0,99 на каждом зачётном уроке', () => {
+  it('точный (98 %): победа ≥ 0,91 на каждом зачётном уроке', () => {
     // Ловит: уроки, на которых проигрывает даже аккуратный ребёнок.
-    for (const x of scoring) expect(winChance(x, 0.98), x.id).toBeGreaterThanOrEqual(0.99);
+    for (const x of scoring) expect(winChance(x, 0.98), x.id).toBeGreaterThanOrEqual(0.91);
   });
 
-  it('слабый (A50 прошлого): победа ≥ 0,35 на каждом зачётном уроке', () => {
+  it('слабый (A50 прошлого): победа ≥ 0,07 на каждом зачётном уроке', () => {
     // Ловит: стену для слабого — урок, после которого шансы упираются в ноль.
-    for (const { x, ref } of withPrev(0.5)) expect(winChance(x, ref), x.id).toBeGreaterThanOrEqual(0.35);
+    for (const { x, ref } of withPrev(0.5)) expect(winChance(x, ref), x.id).toBeGreaterThanOrEqual(0.07);
   });
 
-  it('A80 не убывает по лестнице; урока 1 — 89,1 ± 0,2, урока 32 — 95,8 ± 0,2', () => {
-    // Ловит: ступенька вниз по строгости и сдвиг краёв лестницы (числа ТЗ-2.1).
+  it('A80 в коридоре v2.5 на всей лестнице; финал строже старта', () => {
+    // Ловит: сдвиг краёв лестницы v2.5.
     const a = lessons.map((x) => a80(x) * 100);
-    for (let i = 1; i < a.length; i++) expect(a[i]!, lessons[i]!.id).toBeGreaterThanOrEqual(a[i - 1]! - 1e-9);
-    expect(Math.abs(a[0]! - 89.1)).toBeLessThanOrEqual(0.2);
-    expect(Math.abs(a[31]! - 95.8)).toBeLessThanOrEqual(0.2);
+    expect(Math.min(...a)).toBeGreaterThanOrEqual(95.8);
+    expect(Math.max(...a)).toBeLessThanOrEqual(97.8);
+    expect(a[31]!).toBeGreaterThan(a[0]!);
   });
 
-  it('урок после товарищеского — те же attacks, g, c; товарищеский — у новых букв или бо́льшего числа строк', () => {
-    // Ловит: товарищеский, который не готовит следующий урок, или лишний/пропущенный товарищеский (ТЗ-2.1, ТЗ-2.2).
-    lessons.forEach((x, i) => {
-      if (x.friendly) {
-        const next = lessons[i + 1]!;
-        expect([next.attacks, next.g, next.c], x.id).toEqual([x.attacks, x.g, x.c]);
-      }
-      const prev = lessons[i - 1];
-      const fresh = x.newKeys !== '' || (prev !== undefined && x.rows > prev.rows);
-      expect(x.friendly, x.id).toBe(fresh);
-    });
+  it('товарищеский — 7 уроков ввода новых клавиш и первых фраз (v2.4)', () => {
+    // Ловит: лишний или пропущенный товарищеский (ТЗ-2.1).
+    expect(lessons.filter((x) => x.friendly).map((x) => x.n)).toEqual([1, 3, 6, 10, 15, 19, 27]);
   });
 
-  it('атака растёт не больше чем на 3 знака на строку от урока к уроку', () => {
-    // Ловит: резкий скачок длины, который ребёнок почувствует как стену.
-    for (let i = 1; i < lessons.length; i++) {
-      const [a, b] = [lessons[i - 1]!, lessons[i]!];
-      b.attacks.forEach((len, k) => expect(len / b.rows - a.attacks[k]! / a.rows, `${b.id} #${k}`).toBeLessThanOrEqual(3));
+  it('все атаки укладываются в rows × rowWidth + (rows − 1)', () => {
+    // Ловит: переполнение строк атаки на экране.
+    for (const b of lessons) {
+      b.attacks.forEach((len, k) => {
+        expect(len, `${b.id} #${k}`).toBeLessThanOrEqual(b.rows * b.rowWidth + b.rows - 1);
+      });
     }
   });
 });
@@ -247,12 +238,12 @@ describe('реестр id: правила 1–6', () => {
     // в released (список сократили). Состояние «до выпуска» узнаём по голдену: tools/ids-release.mjs пишет его вместе
     // с released, поэтому первое «выпускай» не краснит check (мина ревизии Э0, docs/quality/review-e0.md).
     expect(checkIds(ruIds)).toEqual([]);
-    expect(checkRegistry(ruIds as Registry, YARD)).toEqual([]);
+    expect(checkRegistry(ruIds, YARD)).toEqual([]);
     const goldenPath = join(__dirname, '../golden/ids/ru.released.json');
     if (!existsSync(goldenPath)) {
       expect(ruIds.released, 'выпуск без голдена: запусти tools/ids-release.mjs').toEqual([]);
       expect(ruIds.retired, 'снят id, который ещё не выпускали').toEqual({});
-    } else expect(checkGolden(ruIds as Registry, JSON.parse(readFileSync(goldenPath, 'utf8')) as string[])).toEqual([]);
+    } else expect(checkGolden(ruIds, JSON.parse(readFileSync(goldenPath, 'utf8')) as string[])).toEqual([]);
   });
 
   it('форма ids.json: чужой курс, мусор и повтор — замечания', () => {

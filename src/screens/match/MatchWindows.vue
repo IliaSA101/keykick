@@ -10,10 +10,10 @@ import KeyButton from '../../components/kit/KeyButton.vue';
 import KitToggle from '../../components/kit/KitToggle.vue';
 import KitModal from '../../components/panel/KitModal.vue';
 import { soundOn, toggleSound } from '../../components/shell/sound';
-import type { HalfTwoSource, RunningMatch } from '../../engine/match';
+import type { HalfTwoSource, RunningMatch, StrictPreset } from '../../engine/match';
 import { ru } from '../../i18n/ru';
 import type { Overlay, UiAction } from '../../app/match/run';
-import { matchFlow } from './view';
+import { introRules, matchFlow, starGoalText } from './view';
 import { nextAfter, type AfterGame, type BreakPlan } from '../../app/break/cards';
 import { gameName, mmss } from '../../app/learn/view';
 import { GAMES } from '../../engine/learn/queue';
@@ -33,14 +33,19 @@ const props = defineProps<{
   after: AfterGame | null;
   /** Поверх открыта микроразминка (068-Р100, как Р84 для вступления): окно перерыва под ней скрыто, а не просвечивает. */
   covered?: boolean;
+  /** Стенд кадров: без пружины медали в карточке итога (Ц2.8). */
+  staticMotion?: boolean;
+  /** Пресет строгости игрока для цели ★★★ (074-Р3, Момент 24 ч. 2). */
+  preset?: StrictPreset;
 }>();
 const emit = defineEmits<{ act: [UiAction]; start: []; second: [source: HalfTwoSource]; learn: [id: string]; 'close-all': []; home: []; leave: [] }>();
 
 const t = ru.match;
 const flow = computed(() => matchFlow(props.state.plan));
-const rules = computed(() => {
-  const r = props.state.rules;
-  return [t.rules.goal, `${r.goalMax + 1}–${r.concedeMin - 1} ${t.rules.save}`, `${r.concedeMin} ${t.rules.concede}`];
+const rules = computed(() => introRules(props.state.rules));
+const starGoal = computed(() => {
+  const rows = props.state.plan.find((a) => a.phase === 'half1')?.rows.length ?? props.state.plan[0]?.rows.length ?? 1;
+  return starGoalText(rows, props.preset ?? 'classic');
 });
 /** Первый opener живёт всю цепочку окон: промежуточное «Выйти» не должно запомнить body вместо него. */
 const opener = ref<HTMLElement | null>(null);
@@ -74,7 +79,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
         {{ t.intro.newKeys }}: <span class="letters"><b
           v-for="k in [...info.keys]"
           :key="k"
-        >{{ k.toUpperCase() }}</b></span>
+        >{{ k }}</b></span>
       </p>
     </div>
     <div class="flow">
@@ -87,15 +92,18 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
     </div>
     <ul class="rules">
       <li
-        v-for="(r, i) in rules"
-        :key="i"
+        v-for="r in rules"
+        :key="r.dot"
       >
         <i
           class="dot"
-          :class="['goal', 'save', 'conceded'][i]"
-        />{{ r }}
+          :class="r.dot"
+        />{{ r.text }}
       </li>
     </ul>
+    <p class="star-goal">
+      {{ starGoal }}
+    </p>
     <p
       v-if="info.tip"
       class="note"
@@ -140,6 +148,7 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
         :end="after.end"
         :name="gameName(after.id)"
         :gold-time="goldTime(after.id)"
+        :static-motion="staticMotion"
       />
       <p class="note">
         {{ ru.learn.end.leadBreak }}
@@ -294,4 +303,5 @@ const goldTime = (id: string): string => mmss((GAMES.find((g) => g.id === id)?.t
 .dot.goal { background: var(--zone-middle); }
 .dot.save { background: var(--zone-index); }
 .dot.conceded { background: var(--error); }
+.star-goal { margin: 0; font-size: 14px; font-weight: 800; color: var(--accent); }
 </style>

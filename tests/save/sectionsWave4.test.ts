@@ -52,14 +52,14 @@ describe('разделы волны 4 (067 Т1, К7)', () => {
   });
 
   it('К7: school.check — журнал туров, решённые, медаль: границы', () => {
-    // Ловит: журнал длиннее 400 туров, решённых больше 500, медаль 4 проходят в сохранение.
+    // Ловит: журнал длиннее 400 туров, решённых больше SOLVED_MAX (2000), медаль 4 проходят в сохранение.
     const tour = { n: 1, kind: 'a', medal: 3, first: 0, day: '2026-02-03' };
     const sc = (o: object) => schoolDef.check({ ...schoolDef.empty(), ...o });
     expect(sc({ tours: Array.from({ length: 400 }, () => tour) })).toEqual([]);
     expect(sc({ tours: Array.from({ length: 401 }, () => tour) })).toEqual(['tours']);
     expect(sc({ tours: [{ ...tour, medal: 4 }] })).toEqual(['tours']);
-    expect(sc({ solved: Array.from({ length: 500 }, () => 'ru.a') })).toEqual([]);
-    expect(sc({ solved: Array.from({ length: 501 }, () => 'ru.a') })).toEqual(['solved']);
+    expect(sc({ solved: Array.from({ length: 2000 }, () => 'ru.a') })).toEqual([]);
+    expect(sc({ solved: Array.from({ length: 2001 }, () => 'ru.a') })).toEqual(['solved']);
   });
 });
 
@@ -69,10 +69,15 @@ describe('раздел match: персональные правила атаки
     expect(matchDef.empty()).toEqual({ goalMax: 0, concedeMin: 3, custom: false });
     expect(matchDef.v).toBe(1);
     expect(matchDef.check(matchDef.empty())).toEqual([]);
-    expect(matchDef.check({ goalMax: 3, concedeMin: 6, custom: true })).toEqual([]);
-    const bad: unknown[] = [null, [], 3, {}, { goalMax: -1, concedeMin: 3, custom: false }, { goalMax: 4, concedeMin: 5, custom: true }, { goalMax: 1.5, concedeMin: 4, custom: true }, { goalMax: 0, concedeMin: 3.5, custom: false }, { goalMax: 1, concedeMin: 0, custom: true }, { goalMax: 1, concedeMin: 7, custom: true }, { goalMax: 1, concedeMin: 1, custom: true }, { goalMax: 2, concedeMin: 1, custom: true }, { goalMax: 1, concedeMin: 4, custom: 1 }];
+    expect(matchDef.check({ goalMax: 3, concedeMin: 7, custom: true })).toEqual([]);
+    expect(matchDef.check({ goalMax: 2, concedeMin: 6, custom: false, preset: 'classic' })).toEqual([]);
+    expect(matchDef.check({ goalMax: 3, concedeMin: 7, custom: false, preset: 'soft' })).toEqual([]);
+    expect(matchDef.check({ goalMax: 1, concedeMin: 5, custom: false, preset: 'strict' })).toEqual([]);
+    expect(matchDef.check({ goalMax: 1, concedeMin: 4, custom: true, preset: 'custom' })).toEqual([]);
+    const bad: unknown[] = [null, [], 3, {}, { goalMax: -1, concedeMin: 3, custom: false }, { goalMax: 4, concedeMin: 5, custom: true }, { goalMax: 1.5, concedeMin: 4, custom: true }, { goalMax: 0, concedeMin: 3.5, custom: false }, { goalMax: 1, concedeMin: 0, custom: true }, { goalMax: 1, concedeMin: 8, custom: true }, { goalMax: 1, concedeMin: 1, custom: true }, { goalMax: 2, concedeMin: 1, custom: true }, { goalMax: 1, concedeMin: 4, custom: 1 }, { goalMax: 1, concedeMin: 4, custom: false, preset: 'turbo' }];
     for (const value of bad) expect(matchDef.check(value), JSON.stringify(value)).not.toEqual([]);
     expect(matchDef.check({ goalMax: 0, concedeMin: 3.5, custom: false })).toEqual(['concedeMin']);
+    expect(matchDef.check({ goalMax: 1, concedeMin: 4, custom: false, preset: 'turbo' })).toEqual(['preset']);
   });
 
   it('К13 (071-Т65-Р2) match зарегистрирован; старый конверт без match открывается с прежним 0/3', () => {

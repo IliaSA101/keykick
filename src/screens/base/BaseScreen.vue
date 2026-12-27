@@ -10,7 +10,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { wornOf } from '../../app/base/play';
 import { baseCtxOf, baseScreen, coachDue, failWhy, firstOpen, seeCoach } from '../../app/base/run';
 import { useBase } from '../../app/base/useBase';
-import { fill } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { breakCtx } from '../../app/learn/entry';
 import { artUrl } from '../../art/assets';
@@ -120,14 +119,7 @@ onUnmounted(() => {
   if (coach.value) closeCoach(); // ушёл с Базы, не закрыв реплику: она была показана — метку первого входа пишем (036-Р11, 067-Р212)
 });
 
-const funHead = computed(() => {
-  const v = view.value;
-  if (!v) return '';
-  const full = v.left + v.spent;
-  return fill(t.funHead[v.left === 0 ? 'spent' : v.spent === 0 ? 'full' : 'left'], { n: v.left === 0 ? full : v.left });
-});
 const field = computed(() => input.value?.cur ?? 1);
-const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.home} · ${ru.kit.esc}`);
 </script>
 
 <template>
@@ -144,7 +136,7 @@ const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.h
     <div class="band" />
     <ScreenHead
       :title="board ? `${ru.home.houses.base} · ${t.recordsSuffix}` : ru.home.houses.base"
-      :chips="[chip]"
+      :chips="[`${ru.kit.back} · ${ru.kit.esc}`]"
       :input="input"
       sub="club"
       @chip="board ? (board = false) : router.push('/home')"
@@ -161,14 +153,7 @@ const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.h
         class="body"
       >
         <div class="hd">
-          <h2>{{ funHead }}</h2>
-          <i
-            v-for="k in view.left + view.spent"
-            :key="k"
-            class="pip"
-            :class="{ on: k <= view.left }"
-          />
-          <span class="hint">{{ t.hint }}</span>
+          <h2>{{ t.funHead }}</h2>
           <span class="end"><button
             type="button"
             class="kb-chip"
@@ -192,21 +177,19 @@ const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.h
             :keys="minuteTiles"
             :fresh="minute.fresh"
             :primary="primary === null"
-            :spent="view.left === 0"
             :off="!canMinute"
             @start="startMinute"
           />
         </div>
+        <!-- тренер в нижней полосе под .bot (075-Р3 Момент 11): 0 px пересечения с карточками и на 1920, и на 1024 -->
+        <CoachBubble
+          class="coach kb-coach-bar"
+          :text="coach ? t.coachFirst : ''"
+          :width="560"
+          @close="closeCoach"
+          @again="coach = true"
+        />
       </div>
-      <!-- свёрнутый тренер (одна голова, как на кадрах Э4.03–07): щелчок по ней — реплика снова -->
-      <CoachBubble
-        v-if="!board"
-        class="coach"
-        :text="coach ? t.coachFirst : ''"
-        :width="340"
-        @close="closeCoach"
-        @again="coach = true"
-      />
     </template>
     <LearnWindow
       v-if="base.entry.value"
@@ -215,6 +198,7 @@ const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.h
       :before="base.entry.value.before"
       :deps="base.deps"
       :kit-body="worn.kit.body"
+      :kit-trim="worn.kit.trim"
       :rival-body="rivalBody"
       layout="jcuken-win"
       :stake="base.entry.value.stake"
@@ -242,14 +226,11 @@ const chip = computed(() => `${board.value ? ru.learn.end.base : ru.frame.menu.h
 .bg { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: #1a1f2a v-bind("`url('${artUrl('baseBgBase')}')`") center bottom / auto 125% no-repeat; }
 /* строка экрана — интерфейс, а не сцена: под ней тёмная полоса на всю ширину окна, чтобы текст читался на любом фоне */
 .band { position: absolute; left: 0; right: 0; top: 0; height: 86px; pointer-events: none; background: linear-gradient(rgb(21 20 58 / 0.94) 0 80%, rgb(21 20 58 / 0)); }
-.body { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); right: calc(var(--stage-inset, 0px) + 16px); top: 96px; bottom: 28px; display: flex; flex-direction: column; gap: 6px; }
-.hd { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.body { position: absolute; left: calc(var(--stage-inset, 0px) + 16px); right: calc(var(--stage-inset, 0px) + 16px); top: 86px; bottom: 8px; display: flex; flex-direction: column; gap: 5px; }
+/* зазор 17 px над .funs (gap 5 + margin 12): метка .fun .mark (top -14 px) не задевает заголовок и «Доску рекордов ›» */
+.hd { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .hd h2 { margin: 0; font-size: 20px; line-height: 1.2; text-shadow: 0 1px 5px rgb(8 8 24 / 0.85); }
 .end { margin-left: auto; }
-.hint { margin-left: 10px; padding: 2px 10px; border-radius: 8px; background: rgb(21 20 58 / 0.85); font-size: 12px; color: var(--text-muted); }
-.pip { box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--text-muted); }
-.pip.on { background: #6fd89c; border-color: #fff; }
 .bot { display: flex; align-items: flex-start; gap: 12px; min-height: 0; }
-.coach { bottom: 62px; }
-.fail { position: absolute; top: 608px; left: 50%; margin: 0 0 0 -450px; width: 900px; text-align: center; font-size: 17px; font-weight: 800; color: var(--text); }
+.fail { position: absolute; bottom: 8px; left: 50%; z-index: 12; box-sizing: border-box; transform: translateX(-50%); margin: 0; max-width: 900px; padding: 5px 16px; border-radius: 10px; background: rgb(21 20 58 / 0.96); box-shadow: inset 0 0 0 1.5px var(--border), 0 6px 16px rgb(0 0 0 / 0.45); text-align: center; font-size: 16px; font-weight: 800; color: var(--text); }
 </style>

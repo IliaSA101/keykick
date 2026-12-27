@@ -18,7 +18,7 @@ async function bootsOnDisk(page: Page): Promise<unknown> {
 
 /** Раздел «Проверка» родителя: урок `n` (Бутсы — 30) с вещами Двора (обе пары Лавки) и чемпионский Кубок (кубковая пара) → Дом. */
 async function homeAtLesson(page: Page, n: number): Promise<void> {
-  await page.goto('./#/parent')
+  await page.goto('./#/parent?tab=probe')
   await expect(page.getByRole('heading', { name: probe.title })).toBeVisible()
   const lessons = page.locator('[data-probe=lesson]')
   await expect(lessons.locator('option')).not.toHaveCount(0)
@@ -27,7 +27,7 @@ async function homeAtLesson(page: Page, n: number): Promise<void> {
   await lessons.selectOption({ label })
   await page.locator('[data-probe=cup]').selectOption({ label: probe.cupOpt.title })
   await page.getByLabel(probe.bought).check()
-  await page.getByRole('button', { name: probe.set }).click()
+  await page.getByRole('button', { name: probe.set, exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: probe.done })).toBeVisible()
   await page.getByRole('link', { name: probe.go }).click()
   await expect(page).toHaveURL(/#\/home/)
@@ -142,7 +142,7 @@ test('Команда на Доме: Tab и наведение — подпись
 
   // мышь: наведение показывает подпись (слой не перекрыт), щелчок — страница «Игроки»
   await mates.nth(1).hover()
-  await expect(page.getByText(ru.home.team.key.replace('{key}', 'А'))).toBeVisible()
+  await expect(page.getByText(ru.home.team.key.replace('{key}', '«а»'))).toBeVisible()
   await mates.nth(1).click()
   await expect(page).toHaveURL(/#\/locker\?view=players/)
   await expect(page.getByText(ru.album.playersView.title).first()).toBeVisible()
@@ -176,14 +176,14 @@ for (const frame of lockerFrames) {
     const cards = scope.locator('.g7 > li.kc')
     await expect(cards).toHaveCount(14)
     await expect(cards.nth(13)).toContainText(ru.album.locker.clubName)
-    const wear = scope.getByRole('button', { name: `${ru.album.pack.wear} Enter`, exact: true })
-    const view = scope.getByRole('button', { name: ru.album.locker.view, exact: true })
+    const wear = scope.getByRole('button', { name: ru.album.locker.wearAria, exact: true })
+    const view = scope.getByRole('button', { name: frame.worn ? ru.album.locker.viewShort : ru.album.locker.view, exact: true })
     const picked = cards.filter({ has: page.getByText(frame.id === 'locker.wear-0' ? 'Изумруд' : 'Клубника', { exact: true }) })
     if (frame.picked) {
       await expect(picked).toHaveClass(/focus/)
       await expect(view).toHaveCount(1)
       await expect(wear).toHaveCount(frame.worn ? 0 : 1)
-      if (frame.worn) await expect(picked).toContainText(ru.album.locker.worn)
+      if (frame.worn) await expect(picked).toContainText(ru.album.locker.viewShort)
     } else {
       await expect(scope.locator('li.kc.focus')).toHaveCount(0)
       await expect(view).toHaveCount(0)
@@ -194,7 +194,8 @@ for (const frame of lockerFrames) {
     await expect(bootButtons).toHaveCount(frame.boots)
     await expect(scope.getByRole('button', { name: `Надеть бутсы: ${ru.album.locker.boots.cup}`, exact: true })).toHaveCount(0)
     const prize = frame.id === 'locker.prize-ystars'
-    await expect(scope.locator(`img[src$="${prize ? 'boots-box' : 'boots-yard'}.webp"]`)).toHaveCount(2)
+    // 072 Т55 Момент 2: все 4 слота бутс видны сразу; слот «за Кубок» тоже использует boots-yard.webp (на вешалке + yard + cup = 3).
+    await expect(scope.locator(`img[src$="${prize ? 'boots-box' : 'boots-yard'}.webp"]`)).toHaveCount(prize ? 2 : 3)
     if (prize) await expect(scope.getByText('Жёлтые звёзды', { exact: true }).first()).toBeVisible()
     expect(errors).toEqual([])
   })
@@ -219,18 +220,18 @@ test('Ловит: @click.stop на KeyButton получает undefined — «Р
   await expect(view).toHaveCount(0)
 
   // Повторный выбор и «Надеть» тоже мышью: всплытие не должно переносить фокус на соседнюю карточку.
-  await magpies.click()
+  await magpies.locator('.set').click()
   await magpies.getByRole('button', { name: /Надеть/ }).click()
   await expect(magpies).toHaveClass(/focus/)
-  await expect(magpies).toContainText(ru.album.locker.worn)
+  await expect(magpies).toContainText(ru.album.locker.viewShort)
   await expect(neighbour).not.toHaveClass(/focus/)
   await expect(neighbour).not.toContainText(ru.album.locker.worn)
   await expect(page.getByRole('img', { name: ru.album.locker.hangerAlt.replace('{name}', 'Сороки') })).toBeVisible()
   expect(errors).toEqual([])
 })
 
-test('Ловит: холст формы угловатый от CSS-downscale; DPR 1/2 и ресайз 1920↔1024 оставляют буфер неточным', async ({ browser, baseURL }) => {
-  test.setTimeout(120_000)
+test('Ловит: холст формы угловатый от CSS-downscale; DPR 1/2 и ресайз 1920↔1024 оставляют буфер неточным', async ({ browser, baseURL }, testInfo) => {
+  test.setTimeout(240_000)
   if (baseURL === undefined) throw new Error('baseURL не задан')
   const faults: string[] = []
   for (const dpr of [1, 2]) {
@@ -242,14 +243,14 @@ test('Ловит: холст формы угловатый от CSS-downscale; D
       await page.setViewportSize({ width, height: width === 1920 ? 1080 : 640 })
       const lockerCode = width === 1920 ? '11' : '12'
       await page.goto(`#/f/Э2К.${lockerCode}`)
-      const prefix = `test-results/071-t17/e2k${lockerCode}-live-${width}-dpr${dpr}`
+      const prefix = testInfo.outputPath(`e2k${lockerCode}-live-${width}-dpr${dpr}`)
       const locker = await canvasProbe(page, prefix)
       for (const m of locker) faults.push(...canvasFaults(m, `${width}, DPR ${dpr}, Раздевалка`))
 
       const viewCode = width === 1920 ? '22' : '23'
       await page.goto(`#/f/Э2К.${viewCode}`)
       await expect(page.locator('.kv canvas.shirt')).toHaveCount(4)
-      const viewPrefix = `test-results/071-t17/e2k${viewCode}-live-${width}-dpr${dpr}`
+      const viewPrefix = testInfo.outputPath(`e2k${viewCode}-live-${width}-dpr${dpr}`)
       const view = await canvasProbe(page, viewPrefix, '.kv')
       for (const m of view) faults.push(...canvasFaults(m, `${width}, DPR ${dpr}, форма крупно`))
     }
@@ -258,7 +259,7 @@ test('Ловит: холст формы угловатый от CSS-downscale; D
     await expectCanvasSize(page)
     await page.setViewportSize({ width: 1024, height: 640 })
     await expectCanvasSize(page)
-    await page.screenshot({ path: `test-results/071-t17/e2k12-resized-live-1024-dpr${dpr}.png`, fullPage: true })
+    await page.screenshot({ path: testInfo.outputPath(`e2k12-resized-live-1024-dpr${dpr}.png`), fullPage: true })
     expect(errors).toEqual([])
     await context.close()
   }

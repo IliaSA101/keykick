@@ -118,4 +118,15 @@ describe('К4 (067 Т17): скорости матчей из журнала дл
     expect(parseEntry({ ...e('x', 1), cpm: 'много' })?.cpm).toBeUndefined();
     expect(exportJournal([e('m', 1, 44)])[0]?.cpm).toBe(44);
   });
+
+  it('К26.6 evenness в JournalEntry: parseEntry и createJournal сохраняют ровность темпа 0…1 и отбрасывают мусор', async () => {
+    expect(parseEntry({ ...e('x', 1, 50), evenness: 0.842 })?.evenness).toBe(0.842);
+    expect(parseEntry({ ...e('x', 1), evenness: 1.5 })?.evenness).toBeUndefined();
+    expect(parseEntry({ ...e('x', 1), evenness: -0.1 })?.evenness).toBeUndefined();
+    expect(parseEntry({ ...e('x', 1), evenness: 'ровно' })?.evenness).toBeUndefined();
+    const j = createJournal({ db: memoryDb(), now: () => 500, onFail: () => {} });
+    await j.put('m-p1-500', { seed: 7, events: [], cpm: 62, evenness: 0.785 });
+    const all = await j.all();
+    expect(all[0]?.evenness).toBe(0.785);
+  });
 });

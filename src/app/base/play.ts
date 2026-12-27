@@ -6,7 +6,7 @@
 import { starsTotal } from '../../engine/album/prizes';
 import { albumDef, type Album } from '../../engine/album/section';
 import { markSeen } from '../../engine/base/finish';
-import { FUN_PER_DAY, spentOn, type FunId } from '../../engine/base/open';
+import type { FunId } from '../../engine/base/open';
 import { judge, type RecordKind } from '../../engine/base/records';
 import type { Base, FunRecord } from '../../engine/base/section';
 import { clubDef, type Club } from '../../engine/club/section';
@@ -61,13 +61,13 @@ export const takeSeed = (next: number, now: number): { seed: number; next: numbe
 
 /**
  * Начинает ли Enter новую партию (на старте — «Играть», на итоге — «Ещё раз»). Нет: клавишу держат (`repeat`), фокус на кнопке
- * (Enter нажмёт её сам), идёт игра. На итоге ещё: игры дня остались (`left > 0`, иначе партия не запишется — Б-З1) и прошла пауза
- * `delay` с показа итога (`openedAt`, `now` — часы страницы): Enter сразу после последнего хода не начинает новую игру.
+ * (Enter нажмёт её сам), идёт игра. На итоге ещё: прошла пауза `delay` с показа итога (`openedAt`, `now` — часы страницы):
+ * Enter сразу после последнего хода не начинает новую игру.
  */
-export function canBegin(o: { phase: Phase; left: number; repeat: boolean; onButton: boolean; openedAt: number; now: number; delay: number }): boolean {
+export function canBegin(o: { phase: Phase; repeat: boolean; onButton: boolean; openedAt: number; now: number; delay: number }): boolean {
   if (o.repeat || o.onButton) return false;
   if (o.phase === 'start') return true;
-  return o.phase === 'end' && o.left > 0 && o.now - o.openedAt >= o.delay;
+  return o.phase === 'end' && o.now - o.openedAt >= o.delay;
 }
 
 /** Итог доигранной партии для окна итога. */
@@ -78,9 +78,7 @@ export interface FunEnd {
   /** Рекорд после игры и до неё (0 — рекорда не было). */
   best: number;
   prev: number;
-  /** Сколько игр на интерес осталось сегодня после этой. */
-  left: number;
-  /** Сеанс не записал итог: показан, лимит дня не потрачен. */
+  /** Сеанс не записал итог: показан без сохранения. */
   unsaved: boolean;
   /** Игры со временем (Штрафной): время этой серии, рекорд после игры и до неё — целые секунды; у остальных игр нет. */
   t?: number;
@@ -128,9 +126,6 @@ export const bestLine = (id: FunId, best: FunRecord | null): string => (best ===
 export const endLine = (id: FunId, end: FunEnd | null, status: Parameters<typeof failWhy>[0], withUnit: boolean): string =>
   end === null ? '' : endNote(end, failWhy(status), withUnit ? unitOf(id, end.score) : undefined);
 
-/** Строка «Сегодня: игра N из 2»: N — сыграно сегодня + 1, не больше лимита. */
-export const dayLine = (sections: Sections, day: string): { n: number; of: number } => ({ n: Math.min(FUN_PER_DAY, spentOn(baseOf(sections), day) + 1), of: FUN_PER_DAY });
-
 /**
  * Исходы ударов серии (`true` — удар удался: сейв, гол): сравнивает состояние до и после шага движка — удар сменился (или серия кончилась) — прошлый кончился,
  * `hit` — он удался. Шаг без смены удара ряд не меняет. Общее у Вратаря и Штрафного: ряд точек «удар за ударом» на панели.
@@ -158,14 +153,12 @@ export function finishGame(id: string, sections: Sections, save: (patch: Record<
   const prev = before.records[id]?.n;
   const prevT = before.records[id]?.t;
   const view = recordFun(sections, save, { id, score, run, ...(t === undefined ? {} : { t }) }, day);
-  const wrote = view !== null && view !== 'closed' && view !== 'unsaved';
   const record = view === 'closed' || view === null ? 'same' : judge(id, score, prev, t, prevT);
   return {
     score,
     record,
     best: record === 'same' ? (prev ?? 0) : score,
     prev: prev ?? 0,
-    left: Math.max(0, FUN_PER_DAY - spentOn(before, day) - (wrote ? 1 : 0)),
     unsaved: view === 'unsaved',
     ...(t === undefined ? {} : { t, bestT: record === 'same' ? (prevT ?? 0) : t, prevT: prevT ?? 0 }),
   };

@@ -3,7 +3,7 @@
  * контекст; часов и случайности нет. У каждого теста строка «Ловит:».
  */
 import { describe, expect, it } from 'vitest';
-import { createFilePlayer, createPlayer, type AudioLike } from '../../src/app/sound/play';
+import { createFilePlayer, createPlayer, createSfxPlayer, STUDIO_SFX, type AudioLike, type StudioSfxName } from '../../src/app/sound/play';
 import { createBackground } from '../../src/app/sound/music';
 import { matchCues } from '../../src/app/sound/match';
 import { createSoundPrefs } from '../../src/app/sound/prefs';
@@ -13,7 +13,8 @@ import { tasks } from '../../src/app/school/tasks';
 import { correctInput } from '../../src/engine/school/answers';
 import { RECIPES, render, type CtxLike, type SynthName } from '../../src/app/sound/synth';
 import { newDevice } from '../../src/app/save/store';
-import { DEFAULT_SOUND, allows, levelOf, soundFrom, withSound } from '../../src/engine/sound/settings';
+import { duckTarget, initialDuck, onDuckSurge, onDuckTyping, STANDS_DUCK, standsVolume, stepDuck } from '../../src/engine/sound/ducking';
+import { DEFAULT_LEVELS, DEFAULT_SOUND, allows, levelOf, setChannelLevel, shownLevel, soundFrom, toggleChannel, withSound } from '../../src/engine/sound/settings';
 import { setup } from '../fixtures/storageKit';
 
 const withPlayers = () => ({ ...newDevice(), players: [{ pid: 'p1', order: 0 }] });
@@ -305,14 +306,15 @@ describe('sound: фон вне печати (071 Т13)', () => {
 });
 
 
-describe('sound: выбор сцены на экране матча (071 Т13, ревью)', () => {
-  it('К1 071 Т13: ввод пенальти и учебной игры — stands-loop, а не музыка перерыва', () => {
-    // Ловит: `flow`/`learn` без различения активного ответа включает match-a под печатью; пауза и вердикт должны дать break.
+describe('sound: выбор сцены на экране матча (071 Т13, Момент 14)', () => {
+  it('К1 071 Т13 / Момент 14: ввод пенальти и учебной игры — тишина (off), пауза и вердикт — музыка перерыва', () => {
+    // Ловит: при чтении задачи пенальти или в учебной игре перерыва играет музыка перерыва или фоновый гул трибун.
     const task = tasks.find((x) => x.answer.kind === 'choice')!;
     const ask = openPenalty(task);
     const base = { started: true, phase: 'half2' as const, overlay: 'none' as const, learning: false, covered: false };
-    expect(matchSoundScene({ ...base, penalty: ask.stage })).toBe('match');
-    expect(matchSoundScene({ ...base, penalty: null, learning: true, phase: 'break' })).toBe('match');
+    expect(matchSoundScene({ ...base, penalty: ask.stage })).toBe('off');
+    expect(matchSoundScene({ ...base, penalty: null, learning: true, phase: 'break' })).toBe('off');
+    expect(matchSoundScene({ ...base, penalty: null })).toBe('match');
     const done = submitPenalty(typeInto(ask, correctInput(task.answer))).flow;
     expect(done.stage).toBe('done');
     expect(matchSoundScene({ ...base, penalty: done.stage })).toBe('break');
@@ -392,5 +394,184 @@ describe('sound: живые вкладки и активные файлы (071 �
     expect(made[2]?.listeners.size).toBe(0);
     play.stop();
     expect(made[2]?.pauses).toBe(0);
+  });
+});
+
+describe('sound: канал трибун, ползунки каналов и обратная совместимость (072 Т54, Момент 14)', () => {
+  it('К-Ц4.3: старое сохранение device.sound без stands и levels читается 100 % совместимо', () => {
+    // Ловит: старое сохранение из localStorage (без stands и levels) роняет soundFrom или гасит трибуны/каналы.
+    const legacy = { on: true, sfx: false, keyClick: true, music: true, voice: false, vol: 0.6 };
+    const got = soundFrom(legacy);
+    expect(got).toEqual({
+      on: true,
+      sfx: false,
+      stands: true,
+      keyClick: true,
+      music: true,
+      voice: false,
+      vol: 0.6,
+      levels: DEFAULT_LEVELS,
+    });
+    expect(levelOf(got, 'stands')).toBeCloseTo(0.6);
+    expect(levelOf(got, 'sfx')).toBe(0);
+    // Кривые поля в levels не роняют чтение и сжимаются в 0…1.
+    const dirty = soundFrom({ levels: { music: 2.5, stands: -0.4, sfx: NaN, keyClick: 'да', voice: 0.3 } });
+    expect(dirty.levels).toEqual({ sfx: 1, stands: 0, music: 1, keyClick: 1, voice: 0.3 });
+  });
+
+  it('К-Ц4.3: выключение тумблера и увод ползунка в 0 запоминают прошлый уровень и возвращают его при включении', () => {
+    // Ловит: выключение канала сбрасывает сохранённую громкость в 0, и повторное включение оставляет канал немым.
+    let s = soundFrom({ vol: 0.8, levels: { music: 0.65, stands: 0.5 } });
+    expect(shownLevel(s, 'music')).toBeCloseTo(0.65);
+
+    // Выключили тумблер music: ползунок показывает 0, но levels.music = 0.65 запомнен.
+    s = soundFrom({ ...s, ...toggleChannel(s, 'music') });
+    expect(s.music).toBe(false);
+    expect(s.levels.music).toBeCloseTo(0.65);
+    expect(shownLevel(s, 'music')).toBe(0);
+    expect(levelOf(s, 'music')).toBe(0);
+
+    // Включили тумблер music обратно: вернулся прошлый уровень 0.65.
+    s = soundFrom({ ...s, ...toggleChannel(s, 'music') });
+    expect(s.music).toBe(true);
+    expect(shownLevel(s, 'music')).toBeCloseTo(0.65);
+    expect(levelOf(s, 'music')).toBeCloseTo(0.8 * 0.65);
+
+    // Увели ползунок stands в 0: тумблер выключился, но levels.stands = 0.5 сохранился.
+    s = soundFrom({ ...s, ...setChannelLevel(s, 'stands', 0) });
+    expect(s.stands).toBe(false);
+    expect(s.levels.stands).toBeCloseTo(0.5);
+    // Обратное включение тумблера восстанавливает 0.5.
+    s = soundFrom({ ...s, ...toggleChannel(s, 'stands') });
+    expect(s.stands).toBe(true);
+    expect(shownLevel(s, 'stands')).toBeCloseTo(0.5);
+
+    // Движение ползунка выключенного канала включает его на новом уровне.
+    s = soundFrom({ ...s, ...toggleChannel(s, 'voice') });
+    expect(s.voice).toBe(false);
+    const patch = setChannelLevel(s, 'voice', 0.4);
+    s = soundFrom({ ...s, ...patch, levels: { ...s.levels, ...patch.levels } });
+    expect(s.voice).toBe(true);
+    expect(s.levels.voice).toBeCloseTo(0.4);
+
+    // Если уровень был 0 в сохранении, включение тумблера восстанавливает значение по умолчанию.
+    const zeroed = soundFrom({ on: false, vol: 0, stands: false, levels: { stands: 0 } });
+    expect(toggleChannel(zeroed, 'on')).toEqual({ on: true, vol: DEFAULT_SOUND.vol });
+    expect(toggleChannel(zeroed, 'stands')).toEqual({ stands: true, levels: { stands: DEFAULT_LEVELS.stands } });
+  });
+
+  it('К-Ц4.3: две вкладки не затирают уровни соседних каналов в device.sound через setChannelLevel', () => {
+    // Ловит: патч `setChannelLevel` несёт полный `s.levels` и затирает уровень соседнего канала, изменённый в другой вкладке.
+    const { open, store } = setup();
+    store.saveDevice(withPlayers(), null);
+    const a = createSoundPrefs(open());
+    const b = createSoundPrefs(open());
+    a.set(setChannelLevel(a.settings.value, 'music', 0.35));
+    b.set(setChannelLevel(b.settings.value, 'stands', 0.45));
+    const dev = open().loadDevice();
+    expect(dev.kind === 'ok' && soundFrom(dev.device.sound).levels).toEqual({
+      ...DEFAULT_LEVELS,
+      music: 0.35,
+      stands: 0.45,
+    });
+  });
+
+  it('К-Ц4.3: все 8 студийных SFX проигрываются через play.ts и откатываются на synth.ts при сбое аудио', async () => {
+    // Ловит: пропал студийный .mp3 из STUDIO_SFX или сбой Audio не вызывает запасной рецепт synth.ts.
+    const names: StudioSfxName[] = ['coin', 'star', 'packOpen', 'fogReveal', 'keeperSave', 'recordBest', 'paper', 'flip'];
+    expect(Object.keys(STUDIO_SFX).sort()).toEqual([...names].sort());
+    const played: string[] = [];
+    const fallbacks: SynthName[] = [];
+    const filePlayer = createFilePlayer(
+      () => DEFAULT_SOUND,
+      (file) => {
+        played.push(file);
+        return { volume: 1, loop: false, pause: () => undefined, play: () => Promise.reject(new Error('нет аудио')) };
+      },
+      (synth) => fallbacks.push(synth),
+    );
+    const sfx = createSfxPlayer(filePlayer);
+    for (const n of names) sfx(n);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(played).toEqual(names.map((n) => STUDIO_SFX[n].file));
+    expect(fallbacks).toEqual(names.map((n) => STUDIO_SFX[n].fallback));
+  });
+});
+
+describe('sound: умный auto-ducking трибун (072 Т54, Момент 14)', () => {
+  it('К-Ц4.3: чистая динамика ducking — база ~22 %, набор ~12 %, волна ~55 % на 1,5 с и плавный возврат', () => {
+    // Ловит: трибуны звучат на 100 %, не приглушаются при наборе, волна не перекрывает набор или не длится 1,5 с.
+    let d = initialDuck();
+    expect(d.gain).toBeCloseTo(STANDS_DUCK.base);
+    expect(duckTarget(d, 0)).toBeCloseTo(0.22);
+
+    // Активный набор строки: цель 12 %, за половину rampMs (150 мс) плавно в пути, за 300 мс достигает 12 %.
+    d = onDuckTyping(d, 1000);
+    expect(duckTarget(d, 1000)).toBeCloseTo(0.12);
+    d = stepDuck(d, 1150);
+    expect(d.gain).toBeGreaterThan(0.12);
+    expect(d.gain).toBeLessThan(0.22);
+    d = stepDuck(d, 1300);
+    expect(d.gain).toBeCloseTo(0.12);
+
+    // Волна на голе/сейве/свистке перекрывает набор на 1,5 с до ~55 %.
+    d = onDuckSurge(d, 1400);
+    expect(duckTarget(d, 1400)).toBeCloseTo(0.55);
+    expect(duckTarget(d, 2899)).toBeCloseTo(0.55);
+    d = stepDuck(d, 1700);
+    expect(d.gain).toBeCloseTo(0.55);
+
+    // После окончания волны (1400 + 1500 = 2900 мс) и окна набора возврат к базе ~22 %.
+    expect(duckTarget(d, 2900)).toBeCloseTo(0.22);
+    d = stepDuck(d, 2900);
+    d = stepDuck(d, 3200);
+    expect(d.gain).toBeCloseTo(0.22);
+
+    // Итоговая громкость учитывает канал `stands` и его ползунок отдельно от `sfx`.
+    const cfg = soundFrom({ vol: 1, sfx: false, stands: true, levels: { stands: 0.5 } });
+    expect(standsVolume(cfg, STANDS_DUCK.base)).toBeCloseTo(0.11);
+    expect(standsVolume({ ...cfg, stands: false }, STANDS_DUCK.surge)).toBe(0);
+  });
+
+  it('К-Ц4.3: createBackground ведёт трибуны на канале stands с ducking, а сцена off гасит оба канала', () => {
+    // Ловит: трибуны привязаны к sfx вместо stands, не реагируют на duckTyping/duckSurge или играют в сцене off.
+    let cfg = soundFrom({ vol: 1, sfx: false, stands: true });
+    let clock = 1000;
+    const made: { file: string; audio: AudioLike; plays: number; pauses: number }[] = [];
+    const bg = createBackground(
+      () => cfg,
+      (file) => {
+        const row = { file, audio: { volume: 1, loop: false, pause: () => row.pauses++, play: () => (row.plays++, Promise.resolve()) }, plays: 0, pauses: 0 };
+        made.push(row);
+        return row.audio;
+      },
+      () => clock,
+    );
+    bg.sync('match');
+    bg.unlock();
+    expect(made).toHaveLength(1);
+    expect(made[0]?.file).toBe('stands-loop.ogg');
+    expect(made[0]?.audio.volume).toBeCloseTo(STANDS_DUCK.base);
+
+    bg.duckTyping();
+    clock += STANDS_DUCK.rampMs;
+    bg.tick();
+    expect(made[0]?.audio.volume).toBeCloseTo(STANDS_DUCK.typing);
+
+    bg.duckSurge();
+    clock += STANDS_DUCK.rampMs;
+    bg.tick();
+    expect(made[0]?.audio.volume).toBeCloseTo(STANDS_DUCK.surge);
+
+    // Сцена `off` (пенальти / учебная игра перерыва) выключает гул трибун совсем.
+    bg.sync('off');
+    expect(made[0]?.pauses).toBe(1);
+
+    // Выключение канала `stands` не даёт трибунам запуститься даже в сцене `match`.
+    cfg = { ...cfg, stands: false };
+    bg.sync('match');
+    expect(made[0]?.plays).toBe(1);
+    bg.stop();
   });
 });

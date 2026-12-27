@@ -10,6 +10,7 @@ import { computed, onUnmounted, provide, shallowRef, watch, type Component } fro
 import { useRoute, useRouter } from 'vue-router';
 import { useMemoryJournal } from '../../app/journal/app';
 import { gameOfPath } from '../../app/base/run';
+import type { AwardsStand } from '../../app/head/rewards';
 import type { SchoolStand } from '../../app/school/frame';
 import { setSession } from '../../app/save/session';
 import ShellHeader from '../../components/shell/ShellHeader.vue';
@@ -63,6 +64,9 @@ provide(PATH_STAND, () => pathStand.value);
 // Лавка: подтверждение покупки на кадре — из фикстуры (067 Т12)
 const shopStand = shallowRef<FrameFixture['shop']>({});
 provide('kk-shop-stand', () => shopStand.value);
+// Награды Двора (#/awards, 073 Т5): вкладка и выбранная карточка на кадре — из фикстуры
+const awardsStand = shallowRef<AwardsStand>({});
+provide('kk-awards-stand', () => awardsStand.value);
 // Пак: открытая фаза на кадре — из фикстуры (067 Т12); в игре пак всегда начинается закрытым
 const packStand = shallowRef<FrameFixture['pack']>({});
 provide('kk-pack-stand', () => packStand.value);
@@ -112,6 +116,7 @@ async function open(): Promise<void> {
   museumStand.value = fx.museum ?? {};
   storyStand.value = fx.story ?? {};
   shopStand.value = fx.shop ?? {};
+  awardsStand.value = (fx as { awards?: AwardsStand }).awards ?? {};
   packStand.value = fx.pack ?? {};
   lockerStand.value = fx.locker ?? {};
   parentStand.value = { ...fx.stand };
@@ -176,6 +181,7 @@ watch(() => `${String(route.params.code ?? '')}|${String(route.params.id ?? '')}
     <component
       :is="view"
       v-if="view"
+      :key="id"
       v-bind="props"
       :style="win ? 'filter: blur(3px)' : undefined"
     />
@@ -190,6 +196,7 @@ watch(() => `${String(route.params.code ?? '')}|${String(route.params.id ?? '')}
       :flow="learn.flow"
       :before="learn.before"
       :kit-body="learn.kitBody"
+      :kit-trim="learn.kitTrim"
       :rival-body="learn.rivalBody"
       :layout="learn.layout"
       :stake="learn.stake"
@@ -199,6 +206,7 @@ watch(() => `${String(route.params.code ?? '')}|${String(route.params.id ?? '')}
     <StandNews
       v-if="newsOpen && view && storyStand"
       :story="storyStand"
+      :route="shellRoute"
     />
     <StandComic
       v-if="comicOpen && view && storyStand"

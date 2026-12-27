@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { putFinished, takeFinished, takeMeta } from '../../src/app/match/handoff';
 import { cardOf, goalLine, kindOf } from '../../src/app/result/card';
+import { COUNT_UP_MS, countUpValue, easeOutCubic, formatCounted, parseCount } from '../../src/app/result/countUp';
 import {
   CONFETTI_COLORS,
   CONFETTI_COUNT,
@@ -17,7 +18,8 @@ import {
   confettiParticles,
   sampleConfettiPiece,
 } from '../../src/app/result/confetti';
-import type { ResultView } from '../../src/engine/match';
+import { matchRead } from '../../src/app/match/finish';
+import { finishMatch, type MatchResult, type ResultView } from '../../src/engine/match';
 import { chainNext, cupPackShown, escChain, nextStep, READY_STEPS, rememberCupPack, STEP_PATH } from '../../src/app/result/chain';
 import { routes } from '../../src/app/router/routes';
 import type { Step } from '../../src/engine/day/chain';
@@ -111,6 +113,48 @@ describe('вид итога', () => {
     expect(goalLine({ kind: 'goals', n: 1 })).toBe('Ещё 1 гол — и победа');
     expect(goalLine({ kind: 'goals', n: 5 })).toBe('Ещё 5 голов — и победа');
     expect(goalLine(null)).toBe('');
+  });
+
+  it('К1 (074-Р1): сухая победа 96,5 % → missing to:2 («До ★★ — точность не ниже 97 %.»), soft 97,2 % → missing to:3 («До ★★★ — точность не ниже 97,5 %.»)', () => {
+    // Ловит: ложное «До ★★★» при ★ (сухая победа ниже 97 %) и округление 97,5 % до 98 %.
+    const makeRes = (correct: number, errors: number): MatchResult => ({
+      verdict: 'win',
+      score: { me: 3, opp: 0 },
+      total: { me: 3, opp: 0 },
+      penalty: { offered: false, scored: false },
+      half1: { me: 2, opp: 0 },
+      half2: { me: 1, opp: 0 },
+      extra: { me: 0, opp: 0 },
+      replay: null,
+      counted: true,
+      stats: { correct, errors, keyErrors: {}, fingerErrors: {}, startedAt: 0, lastAt: 60_000, intervals: [] },
+      play: { correct, errors, keyErrors: {}, fingerErrors: {}, startedAt: 0, lastAt: 60_000, intervals: [] },
+      presses: [],
+    });
+    const classic = finishMatch(matchRead(undefined), makeRes(965, 35), {
+      now: 1000,
+      day: '2026-12-24',
+      lessonId: 'ru.yard.vl-combos',
+      matchId: 'm-965',
+      maxErrors: 4,
+      twoStarPermille: 970,
+    });
+    expect(classic.view?.stars).toBe(1);
+    expect(classic.view?.missing).toEqual({ kind: 'accuracy', permille: 970, to: 2 });
+    expect(cardOf(classic.view!).note?.text).toBe('До ★★ — точность не ниже 97 %.');
+
+    const soft = finishMatch(matchRead(undefined), makeRes(972, 28), {
+      now: 2000,
+      day: '2026-12-24',
+      lessonId: 'ru.yard.vl-combos',
+      matchId: 'm-972',
+      maxErrors: null,
+      twoStarPermille: 0,
+      threeStarPermille: 975,
+    });
+    expect(soft.view?.stars).toBe(2);
+    expect(soft.view?.missing).toEqual({ kind: 'accuracy', permille: 975, to: 3 });
+    expect(cardOf(soft.view!).note?.text).toBe('До ★★★ — точность не ниже 97,5 %.');
   });
 
   it('К7 итог забирается один раз: второй заход (F5, повтор) — пусто, экран идёт в Дом', () => {
@@ -356,5 +400,34 @@ describe('К6: цепочка после итога (067 Т12, К-Б)', () => {
     expect(chainNext(s, true, null, 0)?.step).toBe('pack');
     expect(nextStep(['kicks', 'pack'], null)).toBe('pack');
     expect(nextStep(['pack'], 'pack')).toBeNull();
+  });
+});
+
+describe('К13 (Ц2.7a): М2 — интерполяция счётчика итога', () => {
+  it('К13 (Ц2.7a): countUpValue — 0 на старте, плавный ease-out в середине, точная цель в конце и на краях', () => {
+    // Ловит: линейный рывок, выход за границы 0..target и NaN при нулевой длительности.
+    expect(easeOutCubic(0)).toBe(0);
+    expect(easeOutCubic(1)).toBe(1);
+    expect(easeOutCubic(0.5)).toBeGreaterThan(0.5);
+    expect(countUpValue(552, 0)).toBe(0);
+    expect(countUpValue(552, -50)).toBe(0);
+    const mid = countUpValue(552, COUNT_UP_MS / 2);
+    expect(mid).toBeGreaterThan(276);
+    expect(mid).toBeLessThan(552);
+    expect(countUpValue(552, COUNT_UP_MS)).toBe(552);
+    expect(countUpValue(552, COUNT_UP_MS + 500)).toBe(552);
+    expect(countUpValue(0, 400)).toBe(0);
+    expect(countUpValue(27, 100, 0)).toBe(27);
+  });
+
+  it('К13 (Ц2.7a): parseCount и formatCounted — разбор числа и склонение монет/болельщиков', () => {
+    // Ловит: потерю знака «+» у болельщиков и неверное склонение в промежуточных кадрах досчёта.
+    expect(parseCount('27 монет')).toBe(27);
+    expect(parseCount('+552 болельщиков')).toBe(552);
+    expect(parseCount('без чисел')).toBe(0);
+    expect(formatCounted('27 монет', 1, { one: 'монета', few: 'монеты', many: 'монет' })).toBe('1 монета');
+    expect(formatCounted('27 монет', 2, { one: 'монета', few: 'монеты', many: 'монет' })).toBe('2 монеты');
+    expect(formatCounted('+552 болельщиков', 0, { one: 'болельщик', few: 'болельщика', many: 'болельщиков' })).toBe('+0 болельщиков');
+    expect(formatCounted('+552 болельщиков', 21, { one: 'болельщик', few: 'болельщика', many: 'болельщиков' })).toBe('+21 болельщик');
   });
 });

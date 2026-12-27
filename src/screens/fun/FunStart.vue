@@ -15,7 +15,6 @@ defineProps<{
   goal: string;
   best: FunRecordData | null;
   text: string;
-  day: { n: number; of: number };
   today: string;
   hint?: string;
   /** Без строки «монет за игру нет» (Мини-футбол: на кадре Э4.21 её нет). */
@@ -62,7 +61,6 @@ const rulesId = useId();
     v-if="best === null || !showRules"
     :best="best"
     :text="text"
-    :day="day"
     :today="today"
   />
   <small v-if="!quiet && (best === null || showRules)">{{ hint }} {{ ru.base.fun.noCoins }}</small>

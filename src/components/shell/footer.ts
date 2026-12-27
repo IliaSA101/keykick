@@ -7,8 +7,11 @@ export function clipName(name: string, max = 20): string {
 
 /**
  * Адрес старой версии от адреса сборки: `/keykick/` и `/keykick/next/` → `/keykick/v1/`; корень (dev) → `/v1/`
- * (v1 заморожена в своей папке, 059-В2: хранилище то же, достижения целы).
+ * (v1 заморожена в своей папке, 059-В2: хранилище то же, достижения целы). При переданном `playerName` добавляет
+ * `?player=<имя>` для сохранения контекста игрока при переходе v2 ↔ v1.
  */
-export function oldVersionUrl(base: string): string {
-  return `${base.replace(/(?:next\/)?$/, '')}v1/`;
+export function oldVersionUrl(base: string, playerName?: string): string {
+  const url = `${base.replace(/(?:next\/)?$/, '')}v1/`;
+  const trimmed = playerName?.trim() ?? '';
+  return trimmed ? `${url}?player=${encodeURIComponent(trimmed)}` : url;
 }

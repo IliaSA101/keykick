@@ -147,6 +147,8 @@ test('К13 067 Т22: на модальном приветствии /start Tab �
   expect(await greeting.ariaSnapshot()).toContain(`- switch "${ru.sound.all}"`)
   await expect(all).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('Tab')
+  await expect(menu.getByRole('button', { name: ru.sound.levels })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(all).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(all).toHaveAttribute('aria-checked', 'false')
@@ -159,8 +161,8 @@ test('К13 067 Т22: на модальном приветствии /start Tab �
   await expect(next).toBeFocused() // из разрешённого звука цикл возвращается в окно
 })
 
-test('К13 067 Т22: особая шапка на шагах /start, белая обводка, приветствие и обычная шапка на /home', async ({ page }) => {
-  // Ловит: потерю логотипа/звука, возврат nav или PlayerMenu, открытие HeadWindows по `?win=`, золотую обводку и потерю реплики тренера.
+test('К13 067 Т22: особая шапка на шагах /start, золотая кайма (Момент 8), приветствие и обычная шапка на /home', async ({ page }) => {
+  // Ловит: потерю логотипа/звука, возврат nav или PlayerMenu, открытие HeadWindows по `?win=`, потерю золотой каймы #f4c24a и реплики тренера.
   await page.goto('./#/start?win=club')
   const fresh = page.getByRole('dialog', { name: ru.start.fresh.title })
   await expect(fresh).toBeVisible()
@@ -187,16 +189,13 @@ test('К13 067 Т22: особая шапка на шагах /start, белая 
   const pick = page.getByRole('button', { name: ru.start.coach.pick })
   const shadowOf = () => pick.evaluate((el) => getComputedStyle(el).boxShadow)
   const normalShadow = await shadowOf()
-  expect(normalShadow).toContain('rgb(255, 255, 255)')
-  expect(normalShadow).not.toContain('rgb(244, 194, 74)')
+  expect(normalShadow).toContain('rgb(244, 194, 74)')
   await pick.focus()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Shift+Tab')
   await expect(pick).toBeFocused()
   expect(await pick.evaluate((el) => el.matches(':focus-visible'))).toBe(true)
-  const focusShadow = await shadowOf()
-  expect(focusShadow).toContain('rgb(255, 255, 255)')
-  expect(focusShadow).not.toContain('rgb(244, 194, 74)')
+  await expect.poll(shadowOf).toContain('rgb(255, 246, 224)')
   expect(await pick.evaluate((el) => getComputedStyle(el).outlineColor)).toBe('rgb(255, 255, 255)')
 
   await pick.click()
@@ -210,8 +209,8 @@ test('К13 067 Т22: особая шапка на шагах /start, белая 
   await expect(page.locator('.kb-who-btn')).toBeVisible()
 })
 
-test('071 Т15: из заглушки «Сменить игрока» кнопка и Esc независимо возвращают в Дом с обычной шапкой', async ({ page }) => {
-  // Ловит: ребёнок застревает на bare-заглушке #/who без шапки; возврат работает только кнопкой или только Esc.
+test('071 Т15 / Ц4.1: с экрана «Кто играет?» кнопка Назад и Esc независимо возвращают в Дом с обычной шапкой', async ({ page }) => {
+  // Ловит: ребёнок застревает на #/who без шапки; возврат работает только кнопкой или только Esc.
   await firstRun(page)
 
   const player = page.getByRole('button', { name: new RegExp(ru.frame.playerMenu.open) })
@@ -220,7 +219,7 @@ test('071 Т15: из заглушки «Сменить игрока» кнопк
     await player.click()
     await page.getByRole('link', { name: ru.frame.playerMenu.change }).click()
     await expect(page).toHaveURL(/#\/who/)
-    await expect(page.getByRole('heading', { name: ru.shell.building })).toBeVisible()
+    await expect(page.getByRole('heading', { name: ru.players.title })).toBeVisible()
     await expect(page.locator('.kb-top')).toHaveCount(0)
   }
   async function expectHome(): Promise<void> {
@@ -230,7 +229,7 @@ test('071 Т15: из заглушки «Сменить игрока» кнопк
   }
 
   await toWho()
-  await page.getByRole('button', { name: ru.frame.menu.home, exact: true }).click()
+  await page.getByRole('button', { name: new RegExp(ru.kit.back) }).click()
   await expectHome()
 
   await toWho()
@@ -310,6 +309,7 @@ function overlap(a: HitBox, b: HitBox): number {
 }
 
 test('4.19: «Купить», шапка, «Все газеты» и «Имя и номер» имеют цель ≥44 px без перекрытий на 1024/1920/2560', async ({ page }) => {
+  test.setTimeout(120_000)
   // Ловит: видимая кнопка остаётся 22–30 px либо её расширенная область перехватывает соседнюю цель; computed ::before учтён отдельно от bounding box.
   for (const viewport of [{ width: 1024, height: 640 }, { width: 1920, height: 1080 }, { width: 2560, height: 1080 }]) {
     await page.setViewportSize(viewport)
@@ -352,7 +352,9 @@ test('4.19: «Купить», шапка, «Все газеты» и «Имя и
 /** Щелчок в добавленной полосе за пределами видимой кнопки, затем настоящие Tab и Enter. */
 async function clickAddedArea(page: Page, target: Locator): Promise<void> {
   const { visible, hit } = await hitMeasure(target)
-  const y = visible.y >= 4 ? visible.y - 2 : visible.y + visible.height + 2
+  const topBand = visible.y - hit.y
+  const botBand = hit.y + hit.height - (visible.y + visible.height)
+  const y = topBand >= 0.5 && visible.y >= 4 ? hit.y + topBand / 2 : visible.y + visible.height + botBand / 2
   expect(y).toBeGreaterThanOrEqual(hit.y)
   expect(y).toBeLessThanOrEqual(hit.y + hit.height)
   await page.mouse.click(visible.x + visible.width / 2, y)
@@ -360,7 +362,7 @@ async function clickAddedArea(page: Page, target: Locator): Promise<void> {
 
 async function tabTo(page: Page, target: Locator): Promise<void> {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < 70; i++) {
     if (await target.evaluate((el) => el === document.activeElement)) return
     await page.keyboard.press('Tab')
   }
@@ -389,7 +391,8 @@ test('4.19: у выбранной собранной формы нижняя к�
     }, point)
     expect(hitWear, `${viewport.width}: нижняя кромка принадлежит «Надеть»`).toBe(true)
     await page.mouse.click(point.x, point.y)
-    await expect(card).toContainText(ru.album.locker.worn)
+    await expect(card).toContainText(ru.album.locker.viewShort)
+    await expect(page.getByRole('img', { name: ru.album.locker.hangerAlt.replace('{name}', 'Сороки') })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   }
 })

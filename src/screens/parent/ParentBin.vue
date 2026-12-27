@@ -1,49 +1,52 @@
 <script setup lang="ts">
 /**
- * Блок «Игроки»: корзина (063 Т12, кадры Э6.89–96, 064 §3.5, 063-Р62). «Удалить игрока» — в корзину, «Вернуть» — назад, «Очистить корзину» —
- * удаление данных вводом имени. Запись — `session.bin` (замки и отказы там); у последнего игрока «Удалить» нет. Esc закрывает окно шага.
+ * Корзина игроков (063 Т12, 075-Р5):
+ * - `mode="danger"` (в личной «Опасной зоне»): кнопка «Удалить игрока в корзину» и подтверждение `ask`;
+ * - `mode="shared"` (в масштабе «Общие»): самодостаточная «Корзина» с подписью `«Клуб» · ур. N`, кнопкой «Вернуть»,
+ *   поштучным удалением одной записи вводом имени (`session.bin.dropOne`) и общей «Очистить всю корзину» (`session.bin.empty`).
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { saveOnePlayerFile } from '../../app/save/exportFile';
 import { useSession } from '../../app/save/session';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import { binNoteKey } from '../../engine/parent/progress';
-import type { TroubleRow } from '../../engine/parent/repair';
 import { clearConfirmed, clearPhrase, type BinEntry } from '../../engine/save/bin';
 import { ru } from '../../i18n/ru';
-import ParentStuck from './ParentStuck.vue';
 import { useParentStand } from './stand';
 
-/**
- * Игрок, которого показывает страница (вкладка); `deletable` — «Удалить» разрешено (`canDelete(устройство)`, считает страница: последнего игрока не удалить);
- * `rev` — страница перечитала диск (например, после «Загрузить» файл): корзина и открытый шаг перечитываются сразу (063-Р66).
- * `stuck` — игроки, которых не открыть (063-Р65): строки с «Загрузить файл» и «Начать заново» (`ParentStuck`); `load` — выбрать файл (его принимает блок «Файл сохранения»).
- * Игрока вкладки может не быть (все битые): тогда `pid` пуст, а «Удалить» страница не разрешает.
- */
-const props = defineProps<{ pid: string; name: string; deletable: boolean; stuck: readonly TroubleRow[]; rev?: number }>();
-/** `act` — в блоке сделали действие: заметка устройства со страницы («Новый клуб создан…») устарела и сбрасывается. */
-const emit = defineEmits<{ changed: []; load: []; act: [] }>();
+const props = withDefaults(
+  defineProps<{
+    pid: string;
+    name: string;
+    deletable: boolean;
+    order?: readonly string[];
+    rev?: number;
+    mode?: 'shared' | 'danger';
+  }>(),
+  { order: () => [], rev: 0, mode: 'shared' },
+);
+const emit = defineEmits<{ changed: []; act: [] }>();
 
 const session = useSession();
 const p = ru.parent;
 const day = (): string => new Date().toLocaleDateString('sv-SE');
-type Step = 'idle' | 'ask' | 'clear';
+type Step = 'idle' | 'ask' | 'clear' | 'dropOne';
 const step = ref<Step>('idle');
+const dropTarget = ref<BinEntry | null>(null);
 const typed = ref('');
 const entries = ref<BinEntry[]>([]);
 const note = ref('');
 const working = ref(false);
 
-// Шаг открылся — фокус на «Отмена» (063-Р66: Enter не должен удалять; Esc ловит блок, пока фокус в нём; в Safari кнопка после клика фокус не берёт);
-// шаг закрылся — фокус возвращается на кнопку, открывшую его (`data-opens`).
 const root = ref<HTMLElement | null>(null);
-let opener: Step = 'idle';
+let opener = '';
 watch(step, async (s, was) => {
   await nextTick();
   if (s !== 'idle') {
-    opener = s;
     root.value?.querySelector<HTMLElement>('[role="alertdialog"] [data-cancel]')?.focus();
-  } else if (was !== 'idle') root.value?.querySelector<HTMLElement>(`[data-opens="${opener}"]`)?.focus();
+  } else if (was !== 'idle' && opener !== '') {
+    root.value?.querySelector<HTMLElement>(`[data-opens="${opener}"]`)?.focus();
+  }
 });
 
 const stand = useParentStand();
@@ -54,50 +57,92 @@ const reload = (): void => {
   list();
   emit('changed');
 };
-// страница перечитала диск: корзина — заново; нечего очищать — окно «Очистить корзину» закрывается
+watch(
+  () => props.pid,
+  () => {
+    close();
+    note.value = '';
+  },
+);
 watch(
   () => props.rev,
   () => {
     list();
-    if (entries.value.length === 0 && step.value === 'clear') close();
+    if (step.value === 'clear' && entries.value.length === 0) close();
+    if (step.value === 'dropOne' && !entries.value.some((e) => e.pid === dropTarget.value?.pid)) close();
   },
 );
 onMounted(() => {
-  // оборванное удаление (перезагрузка посреди): игрок в корзине, а в списке ещё есть; ждёт замки (063-Р71), поэтому корзину перечитываем сразу и ещё раз по итогу
-  void session.bin.settle(day()).then((changed) => {
-    if (changed) reload();
-  });
   reload();
-  // стенд кадров (только в разработке): открытый шаг блока; «back» — «Вернуть» уже нажато
   const want = stand().step;
-  if (want === 'ask') step.value = 'ask';
-  if (want === 'clear' && entries.value.length > 0) {
+  if (props.mode === 'danger' && want === 'ask') {
+    opener = 'ask';
+    step.value = 'ask';
+  }
+  if (props.mode === 'shared' && (want === 'clear' || want === 'dropOne') && entries.value[0]) {
+    openDropOne(entries.value[0]);
+    typed.value = entries.value[0].name ?? entries.value[0].pid;
+  }
+  if (props.mode === 'shared' && want === 'clearAll' && entries.value.length > 0) {
+    opener = 'clear';
     step.value = 'clear';
     typed.value = phrase.value;
   }
-  if (want === 'back' && entries.value[0]) restore(entries.value[0]);
+  if (props.mode === 'shared' && want === 'back' && entries.value[0]) restore(entries.value[0]);
+  if (props.mode === 'shared' && (want === 'clear' || want === 'clearAll' || want === 'dropOne' || want === 'back')) {
+    void nextTick(() => root.value?.scrollIntoView({ block: 'start' }));
+  }
 });
 
-/** Блок пуст — единственный игрок и корзина пуста (удалять нечего, возвращать нечего): заголовок без текста не показываем (Э6.47 блока без содержимого не знает). */
-const shown = computed(() => props.pid !== '' || props.deletable || props.stuck.length > 0 || entries.value.length > 0 || step.value !== 'idle' || note.value !== '');
+const shown = computed(() =>
+  props.mode === 'danger' ? props.deletable || step.value === 'ask' || note.value !== '' : true,
+);
 const phrase = computed(() => clearPhrase(entries.value));
 const ready = computed(() => clearConfirmed(entries.value, typed.value));
+const dropOneReady = computed(() => dropTarget.value !== null && clearConfirmed([dropTarget.value], typed.value));
 const dateOf = (e: BinEntry): string => (e.day === null ? '' : `— ${e.day.slice(8)}.${e.day.slice(5, 7)}`);
+
+function binSub(e: BinEntry): string {
+  const no = e.lesson ? props.order.indexOf(e.lesson) + 1 : 0;
+  const lessonPart = no > 0 ? `${p.lessonShort} ${no}` : '';
+  if (e.club) return lessonPart ? `«${e.club}» · ${lessonPart}` : `«${e.club}»`;
+  return lessonPart ? `${p.newClubSub} · ${lessonPart}` : e.name !== null ? p.newClubSub : '';
+}
 
 const say = (why: string, name?: string): void => {
   const key = binNoteKey(why);
   note.value = why === 'busy' ? `${name ?? ''} ${ru.frame.notice.busyTail}` : key === 'fail' ? p.file.fail : p.players[key];
 };
 
+function openAsk(): void {
+  opener = 'ask';
+  step.value = 'ask';
+}
+function openClear(): void {
+  opener = 'clear';
+  typed.value = '';
+  dropTarget.value = null;
+  step.value = 'clear';
+}
+function openDropOne(e: BinEntry): void {
+  opener = `dropOne:${e.pid}`;
+  typed.value = '';
+  dropTarget.value = e;
+  step.value = 'dropOne';
+}
+
 async function remove(): Promise<void> {
-  if (working.value) return; // двойной клик: второе удаление не стартует
+  if (working.value) return;
   emit('act');
   working.value = true;
-  const done = await session.bin.remove(props.pid, day());
-  working.value = false;
-  step.value = 'idle';
-  note.value = done.ok ? '' : (say(done.why, done.name), note.value);
-  reload();
+  try {
+    const done = await session.bin.remove(props.pid, day());
+    step.value = 'idle';
+    note.value = done.ok ? '' : (say(done.why, done.name), note.value);
+  } finally {
+    working.value = false;
+    reload();
+  }
 }
 function restore(e: BinEntry): void {
   emit('act');
@@ -105,12 +150,25 @@ function restore(e: BinEntry): void {
   note.value = done.ok ? `${e.name ?? e.pid} ${p.players.back}` : (say(done.why), note.value);
   reload();
 }
-function clear(): void {
+async function confirmDropOne(): Promise<void> {
+  const target = dropTarget.value;
+  if (!target || !dropOneReady.value || working.value) return;
   emit('act');
-  // одно правило на экране и в хранилище (`clearConfirmed`, порядок имён не важен): введённое отдаём как есть
+  working.value = true;
+  try {
+    const done = await session.bin.dropOne(target.pid, typed.value);
+    close();
+    note.value = done.ok ? p.players.droppedOne : (say(done.why, done.name), note.value);
+  } finally {
+    working.value = false;
+    reload();
+  }
+}
+function clear(): void {
+  if (!ready.value) return;
+  emit('act');
   const done = session.bin.empty(typed.value);
-  step.value = 'idle';
-  typed.value = '';
+  close();
   note.value = done.ok ? p.players.gone : (say(done.why), note.value);
   reload();
 }
@@ -119,137 +177,205 @@ function download(): void {
   const saved = saveOnePlayerFile(session, props.pid, new Date(), globalThis.location.origin + globalThis.location.pathname);
   note.value = saved ? '' : p.file.saveFail;
 }
-const close = (): void => {
+function close(): void {
   step.value = 'idle';
+  dropTarget.value = null;
   typed.value = '';
-};
+}
 </script>
 
 <template>
   <section
     v-show="shown"
-    id="pa-players"
+    :id="mode === 'danger' ? 'pa-players' : 'pa-bin'"
     ref="root"
-    class="pa-blk"
+    :class="mode === 'danger' ? 'pa-danger-sub' : 'pa-blk'"
     @keydown.esc="close"
   >
-    <h2>{{ p.players.title }}</h2>
-    <slot />
-    <ParentStuck
-      :rows="stuck"
-      @load="emit('load')"
-      @changed="reload"
-      @say="(text) => { emit('act'); note = text; }"
-    />
-    <div
-      v-if="props.deletable"
-      class="pa-row"
-    >
-      <KeyButton
-        md
-        quiet
-        data-opens="ask"
-        @click="step = 'ask'"
+    <h2 v-if="mode === 'shared'">
+      {{ p.players.binTitle }}
+    </h2>
+
+    <template v-if="mode === 'danger'">
+      <div
+        v-if="props.deletable"
+        class="pa-row"
       >
-        {{ p.players.delete }}
-      </KeyButton>
-    </div>
-    <div
-      v-if="step === 'ask'"
-      class="pa-flow"
-      role="alertdialog"
-    >
-      <h3>{{ p.players.delete }} {{ name }}?</h3>
-      <p>{{ name }} {{ p.players.askTail }}</p>
-      <p class="pa-hint">
-        {{ p.players.tip }}
-      </p>
-      <div class="pa-row">
-        <KeyButton
-          md
-          class="pa-red"
-          @click="remove"
-        >
-          {{ p.players.confirm }}
-        </KeyButton>
         <KeyButton
           md
           quiet
-          @click="download"
+          class="pa-redline"
+          data-opens="ask"
+          @click="openAsk"
         >
-          {{ p.players.download }} {{ name }}
-        </KeyButton>
-        <KeyButton
-          md
-          quiet
-          data-cancel
-          @click="close"
-        >
-          {{ ru.start.club.cancel }}
+          {{ p.players.deleteToBin }}
         </KeyButton>
       </div>
-    </div>
-
-    <template v-if="entries.length > 0">
-      <p
-        v-for="e in entries"
-        :key="e.pid"
-        class="pa-note pa-bin"
+      <div
+        v-if="step === 'ask'"
+        class="pa-flow"
+        role="alertdialog"
       >
-        <b>{{ p.players.bin }}</b> {{ e.name ?? e.pid }} {{ dateOf(e) }}
-        <KeyButton
-          md
-          quiet
-          @click="restore(e)"
-        >
-          {{ p.players.restore }}
-        </KeyButton>
+        <h3>{{ p.players.delete }} {{ name }}?</h3>
+        <p>{{ name }} {{ p.players.askTail }}</p>
+        <p class="pa-hint">
+          {{ p.players.tip }}
+        </p>
+        <div class="pa-row">
+          <KeyButton
+            md
+            class="pa-red"
+            :state="working ? 'off' : undefined"
+            @click="remove"
+          >
+            {{ p.players.confirm }}
+          </KeyButton>
+          <KeyButton
+            md
+            quiet
+            @click="download"
+          >
+            {{ p.players.download }} {{ name }}
+          </KeyButton>
+          <KeyButton
+            md
+            quiet
+            data-cancel
+            @click="close"
+          >
+            {{ ru.start.club.cancel }}
+          </KeyButton>
+        </div>
+      </div>
+    </template>
+
+    <template v-else>
+      <p
+        v-if="entries.length === 0 && !note"
+        class="pa-hint"
+      >
+        {{ p.players.binEmpty }}
       </p>
-      <div class="pa-row">
+      <ul
+        v-if="entries.length > 0"
+        class="pa-bin-list"
+      >
+        <li
+          v-for="e in entries"
+          :key="e.pid"
+        >
+          <div class="pa-bin-row">
+            <span class="pa-copy-slot">{{ e.name ?? e.pid }}</span>
+            <em>{{ binSub(e) }} {{ dateOf(e) }}</em>
+            <div class="pa-copy-acts">
+              <KeyButton
+                md
+                quiet
+                @click="restore(e)"
+              >
+                {{ p.players.restore }}
+              </KeyButton>
+              <KeyButton
+                md
+                quiet
+                class="pa-redline"
+                :data-bin-drop="e.pid"
+                :data-opens="`dropOne:${e.pid}`"
+                @click="openDropOne(e)"
+              >
+                {{ p.players.confirm }}
+              </KeyButton>
+            </div>
+          </div>
+          <div
+            v-if="step === 'dropOne' && dropTarget?.pid === e.pid"
+            class="pa-flow"
+            role="alertdialog"
+          >
+            <h3>{{ p.players.dropOneTitle }} {{ e.name ?? e.pid }}?</h3>
+            <p><b>{{ p.players.clearBold }}</b> {{ p.players.dropOneTail }}</p>
+            <label class="pa-fld">
+              <span class="pa-hint">{{ p.manage.restartLabel }}</span>
+              <input
+                v-model="typed"
+                type="text"
+                autocomplete="off"
+                data-bin-drop-input
+                @keydown.enter="dropOneReady && !working && confirmDropOne()"
+              >
+            </label>
+            <div class="pa-row">
+              <KeyButton
+                md
+                class="pa-red"
+                :state="dropOneReady && !working ? undefined : 'off'"
+                data-bin-drop-yes
+                @click="confirmDropOne"
+              >
+                {{ p.players.confirm }}
+              </KeyButton>
+              <KeyButton
+                md
+                quiet
+                data-cancel
+                @click="close"
+              >
+                {{ ru.start.club.cancel }}
+              </KeyButton>
+            </div>
+          </div>
+        </li>
+      </ul>
+
+      <div
+        v-if="entries.length > 0"
+        class="pa-row"
+      >
         <KeyButton
           md
           quiet
           class="pa-redline"
           data-opens="clear"
-          @click="step = 'clear'"
+          @click="openClear"
         >
-          {{ p.players.clear }}
+          {{ p.players.clearAll }}
         </KeyButton>
+      </div>
+      <div
+        v-if="step === 'clear' && entries.length > 0"
+        class="pa-flow"
+        role="alertdialog"
+      >
+        <h3>{{ p.players.clearTitle }} {{ phrase }}</h3>
+        <p><b>{{ p.players.clearBold }}</b> {{ p.players.clearTail }}</p>
+        <label class="pa-fld"><span class="pa-hint">{{ p.players.clearLabel }}</span>
+          <input
+            v-model="typed"
+            type="text"
+            autocomplete="off"
+            @keydown.enter="ready && clear()"
+          ></label>
+        <div class="pa-row">
+          <KeyButton
+            md
+            class="pa-red"
+            :state="ready ? undefined : 'off'"
+            @click="clear"
+          >
+            {{ p.players.clearAll }}
+          </KeyButton>
+          <KeyButton
+            md
+            quiet
+            data-cancel
+            @click="close"
+          >
+            {{ ru.start.club.cancel }}
+          </KeyButton>
+        </div>
       </div>
     </template>
-    <div
-      v-if="step === 'clear' && entries.length > 0"
-      class="pa-flow"
-      role="alertdialog"
-    >
-      <h3>{{ p.players.clearTitle }} {{ phrase }}</h3>
-      <p><b>{{ p.players.clearBold }}</b> {{ p.players.clearTail }}</p>
-      <label class="pa-fld"><span class="pa-hint">{{ p.players.clearLabel }}</span>
-        <input
-          v-model="typed"
-          type="text"
-          autocomplete="off"
-          @keydown.enter="ready && clear()"
-        ></label>
-      <div class="pa-row">
-        <KeyButton
-          md
-          class="pa-red"
-          :state="ready ? undefined : 'off'"
-          @click="clear"
-        >
-          {{ p.players.clear }}
-        </KeyButton>
-        <KeyButton
-          md
-          quiet
-          data-cancel
-          @click="close"
-        >
-          {{ ru.start.club.cancel }}
-        </KeyButton>
-      </div>
-    </div>
+
     <p
       v-if="note"
       class="pa-note"

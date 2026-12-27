@@ -31,8 +31,13 @@ export async function guardRoute(to: { path: string; fullPath: string }, src: En
         return true;
       case 'crash':
         return false;
-      case 'go':
-        return answer.to.replace(/^#/, '');
+      case 'go': {
+        const dest = answer.to.replace(/^#/, '');
+        if (dest === '/who' && to.fullPath !== '' && to.fullPath !== '/' && to.fullPath !== '/home' && !to.path.startsWith('/who') && !to.path.startsWith('/start')) {
+          return `/who?next=${encodeURIComponent(to.fullPath)}`;
+        }
+        return dest;
+      }
       case 'choose':
         await src.choose(answer.pid);
     }

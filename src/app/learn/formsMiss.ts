@@ -16,10 +16,13 @@ export const kitLook = (id: string): string => forms.kits.find((k) => k.id === i
 /** Имя пальца для слов: из `ru.keyboard.fingers`, нет — сам id (одно место для полосы промаха и арены «Пар»). */
 export const fingerName = (id: string): string => (ru.keyboard.fingers as Record<string, string>)[id] ?? id;
 
-/** Игрок по имени: номер в Коллекции и порядок вырезки `albumPlayerNN` (1…8); нет такого — `null`. */
-export function playerCard(name: string): { num: number; file: number } | null {
+/** Игрок по имени: номер в Коллекции, порядок вырезки `albumPlayerNN` (1…8) и игровое амплуа; нет такого — `null`. */
+export function playerCard(name: string): { num: number; file: number; posId: string; pos: string } | null {
   const i = forms.players.findIndex((p) => p.name === name);
-  return i < 0 ? null : { num: forms.players[i]!.num, file: i + 1 };
+  if (i < 0) return null;
+  const p = forms.players[i]!;
+  const pos = forms.positions.find((x) => x.id === p.pos)?.name ?? p.pos;
+  return { num: p.num, file: i + 1, posId: p.pos, pos };
 }
 
 /** Строка варианта для слов: у форм — «красная форма» (цвет — первое слово расцветки), у остальных — как есть. */

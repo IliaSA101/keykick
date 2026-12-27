@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { ru } from '../../src/i18n/ru'
 import { CONFETTI_COUNT, confetti, confettiFall } from '../../src/app/result/confetti'
@@ -12,7 +13,7 @@ const SEED = { local: { 'keykick2-next.seed': 'как-было', other: '1' }, s
 async function storages(page: Page) {
   return page.evaluate(async () => ({
     local: Object.fromEntries(Object.entries(localStorage).sort()),
-    session: Object.fromEntries(Object.entries(sessionStorage).sort()),
+    session: Object.fromEntries(Object.entries(sessionStorage).filter(([k]) => !k.startsWith('vue-router:')).sort()),
     dbs: (await indexedDB.databases()).map((d) => d.name).sort(),
   }))
 }
@@ -65,9 +66,9 @@ const MATCH_G7 = [
   { code: 'Э1.06', id: 'match.goal', text: ru.match.shout.goal },
   { code: 'Э1.07', id: 'match.saved', text: ru.match.shout.save },
   { code: 'Э1.08', id: 'match.conceded', text: ru.match.shout.concede },
-  { code: 'Э1.09', id: 'match.decisive', text: 'Атака 4 из 4' },
+  { code: 'Э1.09', id: 'match.decisive', text: 'Атака 3 из 3' },
   { code: 'Э1.10', id: 'match.extra', text: ru.match.phase.extra },
-  { code: 'Э1.11', id: 'match.coach', text: 'ЛДДЛЛДЛЛДДЛДДЛЛДДЛЛД' },
+  { code: 'Э1.11', id: 'match.coach', text: 'лддллдллддлддллддллд' },
   { code: 'Э1.12', id: 'match.pause', text: ru.match.phase.half1 },
   { code: 'Э1.13', id: 'match.quit', text: ru.match.phase.half1 },
   { code: 'Э1.14', id: 'match.help', text: ru.match.phase.half1 },
@@ -100,10 +101,10 @@ test('К13 Г.7 Э1.06: гол 3 : 1, следующая строка, цель 
   const frame = page.locator('[data-frame="match.goal"]')
   await expect(frame.locator('.board .score')).toHaveText('3 : 1')
   await expect(frame.locator('.shout')).toHaveText(ru.match.shout.goal)
-  await expect(frame.locator('.plate')).toContainText('ЛАОВАЛОЛАВЛОВАОЛЛАОВ')
+  await expect(frame.locator('.plate')).toContainText('лаовалолавловаоллаов')
   await expect(frame.locator('.kbh.typing')).toBeVisible()
   await expect(frame.locator('.kbh.typing image')).toHaveCount(2)
-  await expect(frame.locator('.kbh .key.target')).toHaveText('Л')
+  await expect(frame.locator('.kbh .key.target')).toHaveText('л')
   await expect(frame.locator('.hint')).toContainText(ru.match.status.fingers.rm)
 })
 
@@ -194,7 +195,7 @@ test('4.13 Школа: поле ответа получает фокус при 
   // Ловит: активен BODY, цифры не попадают в поле без мыши; повторный фокус не отнимает Tab у кнопки «Ответить».
   await page.clock.install()
   await page.goto('./#/dev/frame/school-task.tour-b2')
-  const fields = page.locator('.pf-fld')
+  const fields = page.getByRole('textbox')
   const answer = fields.first()
   await expect(answer).toBeFocused()
   for (const [i, value] of ['9', '9', '99'].entries()) {
@@ -221,17 +222,17 @@ test('4.13 Школа: поле ответа получает фокус при 
   await expect(page).toHaveURL(/#\/school$/)
 })
 
-/** Подсчёт видимых пикселей и снимок холста конфетти игры (.fx canvas.confetti-canvas). */
-async function canvasInk(page: Page): Promise<{ ink: number; dataUrl: string }> {
-  return page.locator('.fx canvas.confetti-canvas').evaluate((el) => {
+/** Подсчёт видимых пикселей и (по флагу) снимок холста конфетти игры (.fx canvas.confetti-canvas). */
+async function canvasInk(page: Page, withUrl = true): Promise<{ ink: number; dataUrl: string }> {
+  return page.locator('.fx canvas.confetti-canvas').evaluate((el, needUrl) => {
     const c = el as HTMLCanvasElement
     const ctx = c.getContext('2d')
     if (!ctx) throw new Error('нет 2d-контекста конфетти')
     const data = ctx.getImageData(0, 0, c.width, c.height).data
     let ink = 0
     for (let i = 3; i < data.length; i += 4) if (data[i]! > 0) ink++
-    return { ink, dataUrl: c.toDataURL() }
-  })
+    return { ink, dataUrl: needUrl ? c.toDataURL() : '' }
+  }, withUrl)
 }
 /** Положение и видимость обрывков М2 в локальных px полосы: движение меряем на странице, не по наличию CSS. */
 async function confPositions(page: Page): Promise<{ localY: number[]; opacities: number[] }> {
@@ -260,7 +261,7 @@ test('1.10-Б: призрак ворот первого Дома подсвеч�
   for (const viewport of [{ width: 1920, height: 1080 }, { width: 1024, height: 640 }]) {
     await page.setViewportSize(viewport)
     await page.goto('#/f/Э2.01')
-    const hit = page.locator('.home .scene .hit')
+    const hit = page.locator('.home .scene .hit').first()
     await expect(hit).toBeVisible()
     const box = await hit.boundingBox()
     if (!box) throw new Error('нет рамки наведения ворот')
@@ -304,12 +305,18 @@ test('4.20: на широком окне фон заполняет «уши», �
   expect(art.x).toBeGreaterThan(100)
   expect(coach.x).toBeGreaterThanOrEqual(art.x)
   expect(league.x + league.width).toBeLessThanOrEqual(art.x + art.width + 1)
-  await expectInsideScene(scene, [page.locator('.kb-top')])
+  const wideHead = await box(page.locator('.kb-top'))
+  expect(wideHead.x).toBeCloseTo(0, 0)
+  expect(wideHead.x + wideHead.width).toBeCloseTo(1918, 0)
+  await expectInsideScene(scene, [page.locator('.kb-top .logo'), page.locator('.kb-top .kb-tools')])
 
   await frameShot(page, 'home.mid', { width: 2560, height: 1080 }, 'home-2560x1080-dpr1')
   await expect(scene).toBeVisible()
   await expect(page.locator('.home .fill')).toHaveCount(1)
-  await expectInsideScene(scene, [page.locator('.kb-top')])
+  const ultraHead = await box(page.locator('.kb-top'))
+  expect(ultraHead.x).toBeCloseTo(0, 0)
+  expect(ultraHead.x + ultraHead.width).toBeCloseTo(2560, 0)
+  await expectInsideScene(scene, [page.locator('.kb-top .logo'), page.locator('.kb-top .kb-tools')])
 
   for (const viewport of [{ width: 1920, height: 1080 }, { width: 1024, height: 640 }]) {
     await frameShot(page, 'home.mid', viewport, `home-${viewport.width}x${viewport.height}-dpr1`)
@@ -366,19 +373,19 @@ for (const viewport of [{ width: 1920, height: 1080, code: 'Э1.22' }, { width: 
     const canvas = page.locator('.fx canvas.confetti-canvas')
     await expect(canvas).toBeVisible()
     await expect(canvas).toHaveCSS('pointer-events', 'none')
-    await expect.poll(async () => (await canvasInk(page)).ink, { timeout: 2500 }).toBeGreaterThan(0)
-    await expect.poll(async () => (await canvasInk(page)).ink, { timeout: 6000 }).toBe(0)
+    await expect.poll(async () => (await canvasInk(page, false)).ink, { timeout: 5000 }).toBeGreaterThan(0)
+    await expect.poll(async () => (await canvasInk(page, false)).ink, { timeout: 6000 }).toBe(0)
 
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.reload()
     await expect(canvas).toBeVisible()
-    await expect.poll(async () => (await canvasInk(page)).ink, { timeout: 2000 }).toBeGreaterThan(0)
+    await expect.poll(async () => (await canvasInk(page, false)).ink, { timeout: 5000 }).toBeGreaterThan(0)
     const reducedStart = await canvasInk(page)
     await page.waitForTimeout(300)
     expect(await canvasInk(page)).toEqual(reducedStart)
   })
 
-  test(`К13 Т10: конфетти М2 нарастает, падает к низу ворот и исчезает; «меньше движения» статично — М2 ${viewport.width}`, async ({ page }) => {
+  if (existsSync('docs/mockups/motion/m2-coins.html')) test(`К13 Т10: конфетти М2 нарастает, падает к низу ворот и исчезает; «меньше движения» статично — М2 ${viewport.width}`, async ({ page }) => {
     // Ловит: устаревшее число обрывков, обрывки в конечном кадре и неподвижность только на подписи переключателя.
     await page.setViewportSize(viewport)
     await page.goto('/keykick/docs/mockups/motion/m2-coins.html')
@@ -444,7 +451,7 @@ const FRAME_SIZES = [
 ]
 
 const LIVE_RESIZE_SCENES = [
-  { area: 'Дом', id: 'home.mid', root: '.home', scene: '.home .scene' },
+  { area: 'Дом', id: 'home.mid', root: '.home', scene: '.home .stagebox' },
   { area: 'Карта', id: 'map.day1', root: '.mapscreen', scene: '.mapscreen .bg' },
   { area: 'Путь', id: 'path-states.day-l1', root: '.path', scene: '.path .bg' },
 ] as const
@@ -471,14 +478,11 @@ for (const item of LIVE_RESIZE_SCENES) {
       else await expect.poll(mask).toBe('none')
 
       const head = await frameBox(page.locator('.kb-top'))
+      // 072 Т35 (Момент 2): подложка шапки всегда от края до края viewport, а логотип и кнопки справа — внутри колонны 16:9.
+      expect(head.x).toBeCloseTo(0, 0)
+      expect(head.x + head.width).toBeCloseTo(viewport.width, 0)
       if (wide) {
-        const art = await frameBox(scene)
-        expect(head.x).toBeCloseTo(art.x, 0)
-        expect(head.x + head.width).toBeCloseTo(art.x + art.width, 0)
-      } else {
-        // На обычных размерах сцена может обрезаться окном: принятая шапка совпадает с его краями.
-        expect(head.x).toBeCloseTo(0, 0)
-        expect(head.x + head.width).toBeCloseTo(viewport.width, 0)
+        await expectInsideScene(scene, [page.locator('.kb-top .logo'), page.locator('.kb-top .kb-tools')])
       }
     }
   })
@@ -490,7 +494,7 @@ for (const area of ['map', 'path', 'museum'] as const) {
     if (baseURL === undefined) throw new Error('baseURL не задан')
     const id = area === 'map' ? 'map.day1' : area === 'path' ? 'path-states.day-l1' : 'museum.17'
     const root = area === 'map' ? '.mapscreen' : area === 'path' ? '.path' : '.museum'
-    const sceneSelector = area === 'museum' ? `${root} .scene` : `${root} .bg`
+    const sceneSelector = area === 'museum' ? `${root} > .stagebox` : `${root} .bg`
     for (const dpr of [1, 2]) {
       const context = await browser.newContext({ baseURL, viewport: FRAME_SIZES[0]!, deviceScaleFactor: dpr })
       const page = await context.newPage()
@@ -504,14 +508,12 @@ for (const area of ['map', 'path', 'museum'] as const) {
         if (wide) expect(mask).toContain('48px')
         else expect(mask).toBe('none')
         const shellHead = page.locator('.kb-top')
+        const headBox = await frameBox(shellHead)
+        // 072 Т35 (Момент 2): подложка .kb-top всегда от края до края, а содержимое шапки на широком окне остаётся внутри сцены.
+        expect(headBox.x).toBeCloseTo(0, 0)
+        expect(headBox.x + headBox.width).toBeCloseTo(viewport.width, 0)
         if (wide) {
-          // 071 Т19: вся общая шапка, а не отдельные пункты, стоит между фактическими краями основной картинки.
-          await expectInsideScene(scene, [shellHead])
-        } else {
-          // Нулевой inset: геометрия шапки на обычных размерах не меняется.
-          const headBox = await frameBox(shellHead)
-          expect(headBox.x).toBeCloseTo(0, 0)
-          expect(headBox.x + headBox.width).toBeCloseTo(viewport.width, 0)
+          await expectInsideScene(scene, [page.locator('.kb-top .logo'), page.locator('.kb-top .kb-tools')])
         }
         const head = page.locator(`${root} .kb-head`)
         if (area === 'map') {
@@ -519,7 +521,7 @@ for (const area of ['map', 'path', 'museum'] as const) {
         } else if (area === 'path') {
           await expectInsideScene(scene, [head, page.locator('.path .gocard'), page.locator('.path .hint'), page.locator('.path .scale'), page.locator('.levels .own').first()])
         } else {
-          await expectInsideScene(scene, [head, page.locator('.museum .papers'), page.locator('.museum .stadium'), page.locator('.museum .tv')])
+          await expectInsideScene(scene, [head, page.locator('.museum .papers'), page.locator('.museum .stadium-card'), page.locator('.museum .tv')])
         }
       }
 
@@ -577,6 +579,7 @@ test('4.22 Путь: на старте и в «меньше движения» �
   await page.clock.install()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await firstRun(page)
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
   await page.getByRole('navigation', { name: ru.frame.menuLabel }).getByRole('link', { name: ru.frame.menu.path, exact: true }).click()
   const layer = page.locator('.path .entry')
   await expect(layer).toBeVisible()

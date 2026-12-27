@@ -229,8 +229,19 @@
 
 /* ---------- состояния ярлыка места (Р42 п.3; были в map.css): модификаторы .kb-place, задаёт placeTag({ mods }) ---------- */
 /* наведение на двор: белая кайма и свечение */
+button.kb-place {
+  transition: box-shadow 120ms ease, filter 120ms ease;
+}
 .kb-place.picked {
   box-shadow: inset 0 0 0 3px var(--text), 0 0 22px rgb(255 246 224 / 0.6);
+}
+@media (hover: hover) {
+  button.kb-place:not(.lock):not(:disabled):hover {
+    box-shadow:
+      inset 0 0 0 3px var(--text),
+      0 0 22px rgb(255 246 224 / 0.6);
+    filter: brightness(1.06);
+  }
 }
 /* наведение на пройденный двор с золотой ступенью (ТЗ-1.4): ТАБУ 11.11 — золотую кайму на синем ярлыке заменила двойная белая (наведение — одинарная); золото ступени показывает карточка рядом */
 .kb-place.picked.gold {

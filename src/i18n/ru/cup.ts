@@ -11,7 +11,6 @@ export const cup = {
     next: { r16: '1/8', qf: '1/4' },
     nextGroup: '{n}-й матч',
     sub: '{round} с {street}, после урока {n}',
-    later: 'игры — в следующий раз',
     /** Раунд плей-офф проигран: ответный матч — из сетки (068-Р26, Э2.16). */
     replayKo: '{round}: ответный матч ждёт',
     replaySub: 'с {street} — в сетке Кубка',
@@ -44,6 +43,7 @@ export const cup = {
     replayRound: 'Ответный матч',
     sameRound: 'тот же раунд снова',
     afterWin: '{next} — после победы в {this}',
+    toBracket: 'К сетке Кубка',
     anytime: 'доиграть можно в любой момент',
     others: 'Остальные группы',
     trackLead: 'дальше:',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Пять игр на интерес в ряд (067 Т19, кадры Э4.01–07, 41): название, рекорд и когда, главная кнопка «Играть · Enter» у первой открытой,
- * «завтра» и «после матча» вместо кнопки, силуэт и условие у закрытых. Рисунки — кропы наборов (036-Р36). Ничего не считает: вид приходит готовый.
+ * Пять игр на интерес в ряд (067 Т19, 076-Р1 Момент 1, кадры Э4.01–07, 41): название, рекорд и когда, главная кнопка «Играть · Enter» у первой открытой,
+ * силуэт и условие у закрытых (ежедневного «после матча» нет). Рисунки — кропы наборов (036-Р36). Ничего не считает: вид приходит готовый.
  */
 import { artUrl, type ArtKey } from '../../art/assets';
 import { fill } from '../../app/home/texts';
@@ -19,17 +19,16 @@ const props = defineProps<{ view: BaseView; today: string; primary: FunId | null
 defineEmits<{ play: [id: FunId] }>();
 
 const t = ru.base;
-const ART: Partial<Record<FunId, ArtKey>> = { keepy: 'baseSashaKnee', free: 'baseSashaKick', memo: 'iconShirt' };
-const SASHA_SRCS = [artUrl('baseSashaKnee'), artUrl('baseSashaKick')];
+const ART: Partial<Record<FunId, ArtKey>> = { keepy: 'baseSashaKnee', free: 'baseSashaKick', memo: 'iconShirt', keeper: 'baseKeeperDive' };
+const SASHA_SRCS = [artUrl('baseSashaKnee'), artUrl('baseSashaKick'), artUrl('baseKeeperDive')];
 const sashaSprite = useKitSprites(() => SASHA_SRCS, () => props.kit);
 const artSrc = (id: FunId): string => {
   const src = artUrl(ART[id]!);
-  return id === 'keepy' || id === 'free' ? sashaSprite(src) : src;
+  return id === 'keepy' || id === 'free' || id === 'keeper' ? sashaSprite(src) : src;
 };
 const fieldKey = (): ArtKey => (props.cur <= 6 ? 'baseFieldWorn' : 'baseFieldGoals');
 const name = (id: FunId): string => t.fun[id].name;
 const unit = (f: FunView, n: number): string => (f.id === 'free' ? fill(t.freeTail, { shots: cfg.free.shots, time: mmss((f.record?.t ?? 0) * 1000) }) : unitOf(f.id, n));
-const wait = (f: FunView): string => (f.wait === 'tomorrow' ? t.wait.tomorrow : ru.home.afterMatch);
 </script>
 
 <template>
@@ -90,16 +89,13 @@ const wait = (f: FunView): string => (f.wait === 'tomorrow' ? t.wait.tomorrow : 
           <KeyButton
             v-if="f.open"
             :primary="primary === f.id"
+            :quiet="primary !== f.id"
             md
             :sub="primary === f.id ? ru.kit.enter : ''"
             @click="$emit('play', f.id)"
           >
             {{ ru.learn.start.play }}
           </KeyButton>
-          <span
-            v-else
-            class="soon"
-          >{{ wait(f) }}</span>
         </div>
       </template>
     </div>
@@ -118,8 +114,6 @@ const wait = (f: FunView): string => (f.wait === 'tomorrow' ? t.wait.tomorrow : 
 .rec.none { display: flex; align-items: flex-end; min-height: 27px; font-size: 13px; }
 .when { white-space: nowrap; font-size: 11px; color: var(--text-muted); margin-right: 72px; }
 .act { margin-top: auto; padding-top: 4px; margin-right: 72px; }
-/* «завтра» и «после матча» — плоская плашка во всю колонку кнопки (кадры Э4.05, 07), не кнопка: нажимать нечего */
-.soon { display: block; padding: 5px 16px; border-radius: 12px; font-size: 15px; font-weight: 800; line-height: 1.5; color: var(--text-muted); box-shadow: inset 0 0 0 1.5px var(--border); }
 .act > * { box-sizing: border-box; width: 100%; min-width: 0; }
 /* метка на кромке: плотная строка (≈15 ед.) — не налезает ни на заголовок карточки в две строки, ни на плашку «0 монет» выше (067 Т22) */
 .mark { position: absolute; right: 12px; top: -14px; font-size: 12px; line-height: 1.1; }

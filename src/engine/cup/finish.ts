@@ -13,6 +13,7 @@ import { permille } from '../match/stars';
 import type { FormGrowth } from '../form/rank';
 import type { MatchResult, Score, Verdict } from '../match/types';
 import { charsPerMinute, type TypingStats } from '../typing/typing';
+import type { Layout } from '../typing/keymap';
 import { credit, isPaid, type AlbumPurse } from '../rewards/cash';
 import { claimPack, recordKo, recordTour } from './section';
 import type { SeriesResult, Shot } from './series';
@@ -44,6 +45,10 @@ export interface CupFinishCtx {
   pays?: boolean;
   /** Урок матча Кубка (`ru.yard.cup-N`) и его ступень: ритм дня (068 Т8); нет — только время печати. */
   rhythm?: Rhythm;
+  /** Id забитой задачи пенальти (Момент 7). */
+  penaltyTaskId?: string;
+  /** Раскладка урока/курса для учёта формы пальцев (`jcuken-win` по умолчанию). */
+  layout?: Layout;
 }
 
 /** Факт свистка Кубка — для газеты, праздника и экрана наград; редьюсер из него ничего не делает. */
@@ -129,7 +134,7 @@ export function awardRound<P extends AlbumPurse>(purse: P, cup: Cup, round: Roun
     const claim = claimPack(next, round);
     next = claim.cup;
     if (claim.first && out.album.packs < PACKS_YARD) {
-      out = credit(out, 'cup-pack', 1).purse;
+      out = credit(out, 'cup-pack', 1, round).purse;
       pack = true;
     }
   }
@@ -170,9 +175,18 @@ export function finishCup(save: CupSave, result: MatchResult, series: SeriesResu
   };
 
   const paying = withSeries(result, series);
+  const whistleCtx = {
+    now: ctx.now,
+    day: ctx.day,
+    matchId: ctx.matchId,
+    pays,
+    ...(ctx.rhythm === undefined ? {} : { rhythm: ctx.rhythm }),
+    ...(ctx.penaltyTaskId === undefined ? {} : { penaltyTaskId: ctx.penaltyTaskId }),
+    ...(ctx.layout === undefined ? {} : { layout: ctx.layout }),
+  };
   // После титула — общий свисток целиком (монеты, болельщики, стадион, «Знаток», день, форма), но паков, призовых форм и титула нет (ТЗ-8.13).
   if (save.cup.title === 'gold') {
-    const paid = whistle(save, paying, { now: ctx.now, day: ctx.day, matchId: ctx.matchId, pays, ...(ctx.rhythm === undefined ? {} : { rhythm: ctx.rhythm }) });
+    const paid = whistle(save, paying, whistleCtx);
     const out: CupSave = { ...paid.save, cup: { ...save.cup, replays: save.cup.replays + 1 } };
     return { save: out, facts: [], view: { ...view, correct: paid.correct, coins: paid.coins, fans: paid.fans, grew: paid.grew, replay: true } };
   }
@@ -180,7 +194,7 @@ export function finishCup(save: CupSave, result: MatchResult, series: SeriesResu
   const cup = record(save.cup, ctx.round, total, series, ctx.day);
   if (cup === save.cup) return { save, facts: [], view: null };
   const passed = passedRound(cup, ctx.round);
-  const paid = whistle(save, paying, { now: ctx.now, day: ctx.day, matchId: ctx.matchId, pays, ...(ctx.rhythm === undefined ? {} : { rhythm: ctx.rhythm }) });
+  const paid = whistle(save, paying, whistleCtx);
   const facts: CupFact[] = [{ fact: 'round', round: ctx.round, passed, series: view.series === null ? null : view.series.won ? 'w' : 'l' }];
   const award = awardRound(paid.save, cup, ctx.round);
   const album = award.purse.album;

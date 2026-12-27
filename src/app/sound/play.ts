@@ -33,8 +33,8 @@ export function createPlayer(settings: () => SoundSettings, make: MakeCtx = brow
   let failed = false;
   return (name) => {
     const current = settings();
-    if (name === 'key' && !current.keyClick) return;
-    const vol = levelOf(current, 'sfx');
+    if (name === 'key' && (!current.keyClick || !current.sfx)) return;
+    const vol = name === 'key' ? levelOf(current, 'keyClick') : levelOf(current, 'sfx');
     if (vol === 0 || failed) return;
     try {
       ctx ??= make();
@@ -118,6 +118,28 @@ export function createFilePlayer(settings: () => SoundSettings, make: MakeAudio 
   return play;
 }
 
+/** Студийные SFX из `public/art/sfx/` (072 Т54 Ц4.3) с мягким откатом на процедурный синтез `synth.ts`. */
+export const STUDIO_SFX = {
+  coin: { file: 'coin-a.mp3', fallback: 'coin' },
+  star: { file: 'star-chime.mp3', fallback: 'star' },
+  packOpen: { file: 'pack-open.mp3', fallback: 'open' },
+  fogReveal: { file: 'fog-reveal.mp3', fallback: 'fog' },
+  keeperSave: { file: 'keeper-save.mp3', fallback: 'click' },
+  recordBest: { file: 'record-best.mp3', fallback: 'fanfare' },
+  paper: { file: 'sfx-paper.mp3', fallback: 'window' },
+  flip: { file: 'sfx-flip.mp3', fallback: 'step' },
+} as const satisfies Record<string, { file: string; fallback: SynthName }>;
+
+export type StudioSfxName = keyof typeof STUDIO_SFX;
+
+/** Проигрыватель студийных SFX поверх `FilePlayer` (тест подставляет свой `playFile`). */
+export function createSfxPlayer(play: (file: string, onFail: SynthName) => void): (name: StudioSfxName) => void {
+  return (name) => {
+    const entry = STUDIO_SFX[name];
+    play(entry.file, entry.fallback);
+  };
+}
+
 let shared: ((name: SynthName) => void) | undefined;
 let sharedFiles: ReturnType<typeof createFilePlayer> | undefined;
 
@@ -132,8 +154,23 @@ export function playFile(file: string, onFail: SynthName): void {
   sharedFiles(file, onFail);
 }
 
-/** Сыграть синтезированный звук с общими настройками устройства. Не бросает. */
+const SYNTH_TO_STUDIO: Partial<Record<SynthName, StudioSfxName>> = {
+  coin: 'coin',
+  star: 'star',
+  open: 'packOpen',
+  fog: 'fogReveal',
+  fanfare: 'recordBest',
+  window: 'paper',
+  step: 'flip',
+};
+
+/** Сыграть звук эффекта: студийный .mp3 из `STUDIO_SFX` с откатом на синтез, иначе `synth.ts`. Не бросает. */
 export function playSynth(name: SynthName): void {
+  const sfx = SYNTH_TO_STUDIO[name];
+  if (sfx !== undefined) {
+    playFile(STUDIO_SFX[sfx].file, name);
+    return;
+  }
   shared ??= createPlayer(() => useSoundPrefs().settings.value);
   shared(name);
 }

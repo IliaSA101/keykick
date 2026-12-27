@@ -17,4 +17,4 @@ export function packFiles(manifest: { files: Files }): string[];
 export function packIndex(picked: Array<{ id: string; rev: number }>): Record<string, number>;
 export function findClosedInDist(distDir: string, closedIds: string[]): string[];
 export function firstScreenBytes(distDir: string): { total: number; files: Array<{ file: string; bytes: number }> };
-export default function packsPlugin(opts?: { edition?: string | undefined; packsDir?: string; log?: (line: string) => void }): Plugin;
+export default function packsPlugin(opts?: { edition?: string | undefined; packsDir?: string; v1Dir?: string; log?: (line: string) => void }): Plugin;

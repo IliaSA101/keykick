@@ -9,9 +9,13 @@ import type { PuzzleState } from '../../../engine/learn/games/puzzle';
 import { ru } from '../../../i18n/ru';
 import { layoutKeys } from '../../../engine/typing/keyboardLayout';
 import { keymap } from '../../../engine/typing/layouts';
+import { clientToLocal } from '../../paper/paper';
 
 const props = defineProps<{ s: PuzzleState; layout: string; miss: Miss | null }>();
 const emit = defineEmits<{ place: [letter: string, socket: string] }>();
+const VIEW_W = 562;
+const VIEW_H = 320;
+const svgRef = ref<SVGSVGElement | null>(null);
 const geo = layoutKeys(keymap);
 const PAD = 22;
 const FX = 17;
@@ -23,25 +27,36 @@ const keys = computed(() =>
     const ch = b.key.chars === null ? '' : (b.key.chars[props.layout]?.[0] ?? '');
     const tray = props.s.tray.includes(ch);
     const placed = props.s.placed.includes(ch);
-    return { code: b.key.code, ch, service: b.key.chars === null, tray, placed, finger: b.key.finger, label: b.key.chars === null ? b.key.label : ch.toUpperCase(), x: FX + PAD + b.x * U, y: KY + b.y * U, w: b.w * U, h: b.h * U };
+    return { code: b.key.code, ch, service: b.key.chars === null, tray, placed, finger: b.key.finger, label: b.key.chars === null ? b.key.label : ch, x: FX + PAD + b.x * U, y: KY + b.y * U, w: b.w * U, h: b.h * U };
   }),
 );
 const rest = computed(() => props.s.tray.filter((l) => !props.s.placed.includes(l)));
-/** Выбранная кликом буква и буква, что несут сейчас (px лотка). */
+/** Выбранная кликом буква и буква, что несут сейчас (в локальных координатах viewBox 562×320). */
 const sel = ref('');
 const drag = ref<{ letter: string; x: number; y: number; fx: number; fy: number } | null>(null);
 
+function toSvg(e: PointerEvent): { x: number; y: number } {
+  const rect = svgRef.value?.getBoundingClientRect();
+  return rect ? clientToLocal(e.clientX, e.clientY, rect, VIEW_W, VIEW_H) : { x: 0, y: 0 };
+}
 function down(e: PointerEvent, letter: string): void {
+  const pt = toSvg(e);
   sel.value = letter;
-  drag.value = { letter, x: e.clientX, y: e.clientY, fx: e.clientX, fy: e.clientY };
+  drag.value = { letter, x: pt.x, y: pt.y, fx: pt.x, fy: pt.y };
   (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
 }
 function move(e: PointerEvent): void {
-  if (drag.value !== null) drag.value = { ...drag.value, x: e.clientX, y: e.clientY };
+  if (drag.value === null) return;
+  const pt = toSvg(e);
+  drag.value = { ...drag.value, x: pt.x, y: pt.y };
 }
 function up(e: PointerEvent): void {
   const d = drag.value;
   drag.value = null;
+  if (e.type === 'pointercancel') {
+    sel.value = '';
+    return;
+  }
   if (d === null || Math.hypot(d.x - d.fx, d.y - d.fy) < 6) return;
   const hit = globalThis.document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-socket]');
   sel.value = '';
@@ -57,10 +72,12 @@ function onKey(e: MouseEvent, ch: string): void {
 
 <template>
   <svg
+    ref="svgRef"
     class="art"
     viewBox="0 0 562 320"
     @pointermove="move"
     @pointerup="up"
+    @pointercancel="up"
   >
     <rect
       :x="FX"
@@ -138,19 +155,36 @@ function onKey(e: MouseEvent, ch: string): void {
         font-size="23"
         font-weight="800"
         fill="#1d2330"
-      >{{ l.toUpperCase() }}</text>
+      >{{ l }}</text>
+    </g>
+    <g
+      v-if="drag && Math.hypot(drag.x - drag.fx, drag.y - drag.fy) >= 6"
+      class="ghost"
+      :transform="`translate(${drag.x - 20}, ${drag.y - 20})`"
+    >
+      <rect
+        width="40"
+        height="40"
+        rx="9"
+        fill="#fff"
+        stroke="#2f8f46"
+        stroke-width="2.5"
+      />
+      <text
+        x="20"
+        y="27"
+        text-anchor="middle"
+        font-size="23"
+        font-weight="800"
+        fill="#1d2330"
+      >{{ drag.letter }}</text>
     </g>
   </svg>
-  <span
-    v-if="drag && Math.hypot(drag.x - drag.fx, drag.y - drag.fy) >= 6"
-    class="ghost"
-    :style="{ left: `${drag.x}px`, top: `${drag.y}px` }"
-  >{{ drag.letter.toUpperCase() }}</span>
 </template>
 
 <style scoped>
 .art { display: block; width: 100%; height: 100%; touch-action: none; }
 .tile { cursor: grab; }
 .lab { fill: var(--text-muted); }
-.ghost { position: fixed; z-index: 30; transform: translate(-50%, -50%); pointer-events: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: #fff; color: #1d2330; font-size: 23px; font-weight: 800; }
+.ghost { pointer-events: none; }
 </style>

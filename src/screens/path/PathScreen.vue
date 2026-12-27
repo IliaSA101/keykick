@@ -25,9 +25,9 @@ import GoCard from '../../components/panel/GoCard.vue';
 import { decorOf } from '../../engine/club/decor';
 import type { ClubKit } from '../../engine/club/section';
 import type { HomeInput } from '../../engine/home';
-import { advance, isLeague, navigate, openAt, type League, type NavCtx, type NavInput, type NavState } from '../../engine/nav';
+import { advance, isLeague, LEAGUES, leagueIndex, navigate, openAt, type League, type NavCtx, type NavInput, type NavState } from '../../engine/nav';
 import { PACKS_YARD } from '../../engine/album/order';
-import { enterFrame, pathView, pathWheel, pathZoom, type PathWheel } from '../../engine/path';
+import { enterFrame, isPathLockedStep, pathView, pathWheel, pathZoom, type PathWheel } from '../../engine/path';
 import { ru } from '../../i18n/ru';
 import PathEntry from './PathEntry.vue';
 import PathLevels from './PathLevels.vue';
@@ -50,7 +50,7 @@ const headData = useHead(input);
 const hv = computed(() => headData.value?.view ?? null);
 const { win: headWin } = useHeadWin();
 const club = computed(() => data<{ name: string; city: string; kit?: ClubKit }>('club', { name: '', city: '' }));
-const album = computed(() => data<{ packs: number }>('album', { packs: 0 }).packs);
+const album = computed(() => data<{ shown: number }>('album', { shown: 0 }).shown);
 const view = computed(() => (input.value ? pathView({ cur: input.value.cur, regionOpen: input.value.region }) : null));
 /** Камера живёт только на показанном экране: F5 и новый вход открывают текущую лигу Двора (054-Р7, Р9). */
 const cameraCtx: NavCtx = {
@@ -62,8 +62,24 @@ const cameraCtx: NavCtx = {
 };
 const camera = ref<NavState>(openAt(cameraCtx, { screen: 'path' }));
 const level = computed(() => camera.value.pathLevel);
+const NUDGE_MS = 450;
+const nudgeAt = ref<League | null>(null);
+let nudgeTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
 let wheelGesture: PathWheel | null = null;
 let motionTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
+
+/** Упор в закрытую лигу (М7-stop): шкала покачивается и подсвечивает следующее закрытое деление на ~450 мс. */
+function triggerNudge(): void {
+  if (pathStand !== null) return;
+  const next = LEAGUES[leagueIndex(level.value) + 1] ?? null;
+  if (!next) return;
+  globalThis.clearTimeout(nudgeTimer);
+  nudgeAt.value = next;
+  nudgeTimer = globalThis.setTimeout(() => {
+    nudgeAt.value = null;
+    nudgeTimer = undefined;
+  }, NUDGE_MS);
+}
 
 /** Конец наплыва запускает не больше одного отложенного шага; следующие повторы отброшены моделью `navigate`. */
 function scheduleQueue(): void {
@@ -78,6 +94,8 @@ function scheduleQueue(): void {
 
 function moveCamera(input: NavInput): void {
   if (entering.value) return; // П13: вход кончается покоем на L; жесты во время него не копим
+  const stepDir = input.t === 'wheel' ? input.dir : input.t === 'arrow' ? (input.dir === 'right' ? 'out' : 'in') : null;
+  if (stepDir && view.value && isPathLockedStep(level.value, view.value.gate, stepDir)) triggerNudge();
   camera.value = navigate(cameraCtx, camera.value, input, globalThis.performance.now()).state;
   scheduleQueue();
 }
@@ -128,6 +146,7 @@ onMounted(() => {
 });
 onUnmounted(() => {
   globalThis.clearTimeout(motionTimer);
+  globalThis.clearTimeout(nudgeTimer);
   globalThis.removeEventListener('keydown', key);
   globalThis.removeEventListener('wheel', wheel);
 });
@@ -152,6 +171,7 @@ onUnmounted(() => {
       :here-op="hereOp"
       :zoom="zoom"
       :walk="walk"
+      :instant="pathStand !== null"
     />
     <PathEntry
       v-if="scene && hv && input && entering"
@@ -197,6 +217,7 @@ onUnmounted(() => {
     <PathScale
       :scale="view.scale"
       :level="level"
+      :nudge-at="nudgeAt"
       :hover="hover"
       :flag="kitBody"
       :style="{ right: `${16 + sceneInset}px` }"

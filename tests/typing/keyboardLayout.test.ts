@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { keymap } from '../../src/engine/typing/layouts';
 import { parseKeymap } from '../../src/engine/typing/keymap';
 import { HAND_TIPS, THUMB_TIPS } from '../../src/art/hands';
-import { KEY_GAP, fingerHomes, fitHands, layoutKeys, type KeyBox } from '../../src/engine/typing/keyboardLayout';
+import { KEY_GAP, fingerHomes, fitHands, keyLabel, layoutKeys, targetShiftCode, type KeyBox } from '../../src/engine/typing/keyboardLayout';
 
 /** Подготовка: служебные клавиши «по-старому» (код, палец, подпись, ширина) — файл раскладки для parseKeymap. */
 function oneLayout(rows: { code: string; finger: string; label: string; width?: number }[][]): Record<string, unknown> {
@@ -207,5 +207,51 @@ describe('картинка рук на клавиатуре', () => {
       expect(Math.abs(dx), `${finger} по x`).toBeLessThanOrEqual(0.35);
       expect(Math.abs(dy), `${finger} по y`).toBeLessThanOrEqual(0.35);
     }
+  });
+});
+
+describe('нижний слой и живой Shift / CapsLock (072 Т37)', () => {
+  const key = (code: string) => keymap.byCode.get(code)!;
+
+  it('К37.1 keyLabel показывает нижний слой по умолчанию и переключается на верхний по Shift / CapsLock / targetShift', () => {
+    // По умолчанию — строчные буквы и нижний слой цифр/знаков
+    expect(keyLabel(key('KeyA'), 'jcuken-win')).toBe('ф');
+    expect(keyLabel(key('KeyF'), 'jcuken-win')).toBe('а');
+    expect(keyLabel(key('Slash'), 'jcuken-win')).toBe('.');
+    expect(keyLabel(key('Digit1'), 'jcuken-win')).toBe('1');
+    expect(keyLabel(key('Digit7'), 'jcuken-win')).toBe('7');
+    expect(keyLabel(key('Space'), 'jcuken-win')).toBe('');
+    expect(keyLabel(key('ShiftLeft'), 'jcuken-win')).toBe('Shift');
+    expect(keyLabel(key('Enter'), 'jcuken-win')).toBe('Enter');
+
+    // Физический Shift — верхний слой и для букв, и для знаков/цифр
+    expect(keyLabel(key('KeyA'), 'jcuken-win', { shift: true })).toBe('Ф');
+    expect(keyLabel(key('Slash'), 'jcuken-win', { shift: true })).toBe(',');
+    expect(keyLabel(key('Digit1'), 'jcuken-win', { shift: true })).toBe('!');
+    expect(keyLabel(key('Digit7'), 'jcuken-win', { shift: true })).toBe('?');
+
+    // CapsLock — поднимает только буквы, цифры и знаки остаются в нижнем слое
+    expect(keyLabel(key('KeyA'), 'jcuken-win', { capsLock: true })).toBe('Ф');
+    expect(keyLabel(key('Slash'), 'jcuken-win', { capsLock: true })).toBe('.');
+    expect(keyLabel(key('Digit1'), 'jcuken-win', { capsLock: true })).toBe('1');
+
+    // Shift + CapsLock — буквы возвращаются в строчные, знаки — в верхний слой
+    expect(keyLabel(key('KeyA'), 'jcuken-win', { shift: true, capsLock: true })).toBe('ф');
+    expect(keyLabel(key('Slash'), 'jcuken-win', { shift: true, capsLock: true })).toBe(',');
+
+    // Цель тренажёра требует Shift — верхний слой для всех клавиш
+    expect(keyLabel(key('KeyF'), 'jcuken-win', { targetShift: true })).toBe('А');
+    expect(keyLabel(key('Slash'), 'jcuken-win', { targetShift: true })).toBe(',');
+    expect(keyLabel(key('Digit1'), 'jcuken-win', { targetShift: true })).toBe('!');
+  });
+
+  it('К37.2 targetShiftCode подсвечивает Shift противоположной руки только при targetShift: true', () => {
+    expect(targetShiftCode(key('KeyF'), false)).toBeNull();
+    expect(targetShiftCode(null, true)).toBeNull();
+    expect(targetShiftCode(key('Space'), true)).toBeNull();
+    // Левая рука («А») → правый Shift; правая рука («,» / «О») → левый Shift
+    expect(targetShiftCode(key('KeyF'), true)).toBe('ShiftRight');
+    expect(targetShiftCode(key('Slash'), true)).toBe('ShiftLeft');
+    expect(targetShiftCode(key('KeyJ'), true)).toBe('ShiftLeft');
   });
 });

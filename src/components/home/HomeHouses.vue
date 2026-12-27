@@ -6,7 +6,7 @@
 import { computed } from 'vue';
 import yard from '../../content/home-yard.json';
 import { artUrl } from '../../art/assets';
-import { fill, houseText, stadiumText } from '../../app/home/texts';
+import { fill, houseText, regionAnnounceText, stadiumText } from '../../app/home/texts';
 import type { Scene } from '../../app/home/scene';
 import { plural } from '../../i18n/plural';
 import KeyButton from '../../components/kit/KeyButton.vue';
@@ -17,10 +17,10 @@ import { paperFresh, placeX, regionSignShown, stageOf, standTop, standX, type Ho
 import type { HomeView } from '../../engine/home/view';
 import { ru } from '../../i18n/ru';
 import { STAGE_WIDE_MAX, isNarrowStage, stageInsetOf } from '../shell/stageScale';
-import { stepBoxOf, sxOf, syOf } from './geometry';
+import { stepCropOf, sxOf, syOf } from './geometry';
 
-const props = defineProps<{ view: HomeView; input: HomeInput; scene: Scene; width: number; peek: boolean; building: boolean; newStep: string | null; standOpen?: boolean }>();
-const emit = defineEmits<{ stand: []; closeBuilding: []; open: [house: HouseId] }>();
+const props = defineProps<{ view: HomeView; input: HomeInput; scene: Scene; width: number; peek: boolean; building: boolean; newStep: string | null; standOpen?: boolean; shine?: boolean }>();
+const emit = defineEmits<{ stand: []; closeBuilding: []; open: [house: HouseId]; 'update:peek': [v: boolean] }>();
 const t = ru.home;
 const base = import.meta.env.BASE_URL;
 
@@ -46,7 +46,7 @@ const standPos = computed(() => {
 
 /** «Что построят»: вырезка следующей основы по рамке заготовки, окно — над ней, хвост в её верх (048 §3, макет peekCard). */
 const PEEK_W = 268;
-const box = computed(() => stepBoxOf(props.view.stadium.built) ?? ([608, 554, 1312, 653] as [number, number, number, number]));
+const box = computed(() => stepCropOf(props.view.stadium.built) ?? ([608, 554, 1312, 653] as [number, number, number, number]));
 /** Вырезка шире рамки заготовки вверх: пропорция окна ≈ 4,6 : 1, как в макете (в рамку влезал один борт). */
 const crop = computed<[number, number, number, number]>(() => [box.value[0], Math.min(box.value[1], box.value[3] - (box.value[2] - box.value[0]) / 4.6), box.value[2], box.value[3]]);
 const peekImg = computed(() => {
@@ -54,7 +54,7 @@ const peekImg = computed(() => {
   const sc = PEEK_W / (x1 - x0);
   return { height: `${Math.round((y1 - y0) * sc)}px`, backgroundImage: `url(${base}${props.scene.base.replace(/base-\d+/, `base-${props.view.stadium.built + 1}`)})`, backgroundSize: `${1920 * sc}px auto`, backgroundPosition: `${-x0 * sc}px ${-y0 * sc}px` };
 });
-const peekStyle = computed(() => ({ left: `${sx((box.value[0] + box.value[2]) / 2) - (PEEK_W + 24) / 2}px`, bottom: `${640 - syOf(box.value[1]) + 6}px`, width: `${PEEK_W + 24}px` }));
+const peekStyle = computed(() => ({ left: `${sx((box.value[0] + box.value[2]) / 2) - (PEEK_W + 24) / 2}px`, bottom: `${Math.min(440, 640 - syOf(box.value[1]) + 6)}px`, width: `${PEEK_W + 24}px` }));
 </script>
 
 <template>
@@ -96,7 +96,7 @@ const peekStyle = computed(() => ({ left: `${sx((box.value[0] + box.value[2]) / 
     :class="{ open: input.cur > 32 && input.region }"
     :style="{ left: `${sx(1277) + 64}px`, top: `${syOf(272) + 4}px` }"
   >
-    <b>{{ input.region ? t.regionOpen : t.regionBuilding }}</b><span>{{ t.regionAnnounce }}</span>
+    <b>{{ input.region ? t.regionOpen : t.regionBuilding }}</b><span>{{ regionAnnounceText() }}</span>
   </div>
   <PlaceTag
     v-if="showStand"
@@ -109,18 +109,21 @@ const peekStyle = computed(() => ({ left: `${sx((box.value[0] + box.value[2]) / 
     @click="emit('stand')"
   />
   <PlaceTag
-    v-if="!peek"
     kind="ref"
     :x="width / 2"
     :y="104"
     :name="t.stadium"
-    :head="input.festive ? t.festive : newStep ? fill(t.newStep, { name: t.steps[newStep] ?? '' }) : ''"
+    :head="input.festive ? t.festive : shine ? t.shine : newStep ? fill(t.newStep, { name: t.steps[newStep] ?? '' }) : ''"
     :rows="[note.line, note.note].filter(Boolean)"
+    @mouseenter="view.stadium.ghost && emit('update:peek', true)"
+    @mouseleave="view.stadium.ghost && emit('update:peek', false)"
   >
     <template #dots>
       <StepDots
         :built="view.stadium.built"
         :of="view.stadium.of"
+        :golds="view.stadium.golds"
+        :shine="shine"
       />
     </template>
   </PlaceTag>
@@ -141,6 +144,12 @@ const peekStyle = computed(() => ({ left: `${sx((box.value[0] + box.value[2]) / 
     <b class="nm">{{ (t.steps[view.stadium.ghost.id] ?? '').replace(/^./, (c) => c.toUpperCase()) }}</b>
     <p class="where">
       {{ fill(t.peek.where, { lesson: view.stadium.ghost.lesson, left: fill(plural(view.stadium.ghost.left, t.peek.left), { n: view.stadium.ghost.left }) }) }}
+    </p>
+    <p
+      v-if="view.stadium.golds.length > 0"
+      class="where gold"
+    >
+      {{ fill(t.peekGold, { k: view.stadium.golds.length, of: view.stadium.of }) }}
     </p>
   </KitPanel>
 
@@ -166,6 +175,11 @@ const peekStyle = computed(() => ({ left: `${sx((box.value[0] + box.value[2]) / 
 .peekcard {
   position: absolute;
   z-index: 5;
+  pointer-events: none;
+}
+.peekcard .gold {
+  color: var(--accent);
+  font-weight: 800;
 }
 .modal-shade {
   position: absolute;

@@ -5,20 +5,24 @@
  * `<img src="data:image/svg+xml,…">`, не разметка страницы. После ответа (`locked`): верный отмеченный — зелёный, лишний — красный,
  * пропущенный верный — красный пунктиром (`reveal`).
  */
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useSlots } from 'vue';
 import type { AnswerInput, ChoiceAnswer, MultiAnswer, PicturesAnswer } from '../../engine/school/answers';
 import { ru } from '../../i18n/ru';
-import { digitIndex, svgSrc, toggleIndex } from './paper';
+import { digitIndex, figSrc, toggleIndex } from './paper';
 
 /** digits — цифры на вариантах и клавиши 1–6 (Школа); без него — буквы А, Б, В (пенальти, 067-Р7) и без слушателя клавиш. */
 const props = defineProps<{ answer: ChoiceAnswer | MultiAnswer | PicturesAnswer; modelValue: AnswerInput; locked?: boolean; reveal?: boolean; digits?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [AnswerInput] }>();
 const t = ru.paper;
+const slots = useSlots();
+const box = ref<HTMLElement | null>(null);
 
 const pictures = computed<readonly string[] | null>(() => {
   if (props.answer.kind === 'pictures') return props.answer.pictures;
   return props.answer.kind === 'choice' ? props.answer.pictures ?? null : null;
 });
+/** Текстовые варианты выбора/галочек на листе — вертикальным столбцом; картинки и карточки «Отбора» (`#card`) — в ряд (Момент 22). */
+const vertical = computed(() => pictures.value === null && slots.card === undefined);
 const count = computed(() => pictures.value?.length ?? (props.answer.kind === 'pictures' ? 0 : props.answer.options.length));
 const picked = computed<readonly number[]>(() => {
   const v = props.modelValue;
@@ -51,6 +55,21 @@ function onKey(e: KeyboardEvent): void {
   if (e.repeat) return;
   const target = e.target;
   if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement) return;
+  if (vertical.value && !props.locked && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && count.value > 0) {
+    e.preventDefault();
+    const delta = e.key === 'ArrowDown' ? 1 : -1;
+    if (props.answer.kind === 'choice') {
+      const cur = picked.value[0];
+      const next = cur === undefined ? (delta > 0 ? 0 : count.value - 1) : (cur + delta + count.value) % count.value;
+      pick(next);
+    } else {
+      const btns = [...(box.value?.querySelectorAll<HTMLButtonElement>('.pf-opt') ?? [])];
+      const at = btns.findIndex((b) => b === globalThis.document?.activeElement);
+      const next = at < 0 ? (delta > 0 ? 0 : btns.length - 1) : (at + delta + btns.length) % btns.length;
+      btns[next]?.focus();
+    }
+    return;
+  }
   const i = digitIndex(e, count.value);
   if (i === null) return;
   e.preventDefault();
@@ -64,7 +83,9 @@ onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey));
 
 <template>
   <div
+    ref="box"
     class="pf-opts"
+    :class="{ col: vertical }"
     role="group"
     :data-kind="answer.kind"
   >
@@ -87,7 +108,7 @@ onBeforeUnmount(() => globalThis.removeEventListener('keydown', onKey));
       >
         <img
           v-if="pictures !== null"
-          :src="svgSrc(pictures[i - 1] ?? '')"
+          :src="figSrc(pictures[i - 1] ?? '')"
           :alt="t.picture.replace('{n}', String(i))"
         >
         <span v-else-if="answer.kind !== 'pictures'">{{ answer.options[i - 1] }}</span>

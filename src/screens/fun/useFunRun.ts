@@ -8,7 +8,7 @@
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { bestLine, bestOf, canBegin, dayLine, endLine, firstSeed, seenPatch, takeSeed, type FunEnd, type Phase } from '../../app/base/play';
+import { bestLine, bestOf, canBegin, endLine, firstSeed, seenPatch, takeSeed, type FunEnd, type Phase } from '../../app/base/play';
 import { failWhy, type baseOf } from '../../app/base/run';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { ENTER_DELAY } from '../../components/panel/focusCycle';
@@ -45,12 +45,11 @@ export function useFunRun(o: FunRunOptions) {
   const { session, today } = useHomeInput();
   /** Разделы игрока из сеанса (сеанс не `ok` — `undefined`). */
   const sections = computed<Sections>(() => (session.player.value.kind === 'ok' ? session.player.value.env.sections : undefined));
-  /** Рекорд игры, строка «Сегодня: игра N из 2», текст рекорда и текст итога под счётом (067 Т21: одни и те же у всех игр на интерес). */
+  /** Рекорд игры, текст рекорда и текст итога под счётом (067 Т21: одни и те же у всех игр на интерес). */
   const best = computed(() => bestOf(sections.value, o.id));
-  const day = computed(() => dayLine(sections.value, today()));
   const bestText = computed(() => (o.texts === undefined ? bestLine(o.id, best.value) : o.texts.best(best.value)));
   /** Общие данные старта (067 Т26): экран добавляет только заголовок, цель и свои правила. */
-  const startProps = computed(() => ({ best: best.value, text: bestText.value, day: day.value, today: today() }));
+  const startProps = computed(() => ({ best: best.value, text: bestText.value, today: today() }));
   const endText = computed(() => {
     if (o.texts === undefined || end.value === null) return endLine(o.id, end.value, session.status.value, o.endUnit === true);
     return o.texts.end(end.value, failWhy(session.status.value));
@@ -100,7 +99,7 @@ export function useFunRun(o: FunRunOptions) {
       if (ch === null) return;
       e.preventDefault();
       o.press(ch, clock());
-    } else if (e.key === 'Enter' && canBegin({ phase: phase.value, left: end.value?.left ?? 0, repeat: e.repeat, onButton: e.target instanceof HTMLButtonElement, openedAt: endAt, now: e.timeStamp, delay: ENTER_DELAY })) begin();
+    } else if (e.key === 'Enter' && canBegin({ phase: phase.value, repeat: e.repeat, onButton: e.target instanceof HTMLButtonElement, openedAt: endAt, now: e.timeStamp, delay: ENTER_DELAY })) begin();
   }
   onMounted(() => {
     globalThis.addEventListener('keydown', onKey);
@@ -113,5 +112,5 @@ export function useFunRun(o: FunRunOptions) {
     globalThis.cancelAnimationFrame(raf);
   });
 
-  return { session, today, sections, phase, end, best, day, bestText, endText, startProps, clock, begin, finish, toBase, nextSeed };
+  return { session, today, sections, phase, end, best, bestText, endText, startProps, clock, begin, finish, toBase, nextSeed };
 }

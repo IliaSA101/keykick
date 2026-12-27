@@ -91,7 +91,7 @@ export const tintKey = (tint: SpriteTint): string => (tint.kind === 'hue' ? `h${
 /** Общий цикл перекраски пикселей RGBA на месте: `pick` возвращает `[nr, ng, nb, w]` или `null`, если пиксель не трогаем. */
 export function repaintPixels(
   data: Uint8ClampedArray,
-  pick: (r: number, g: number, b: number, h: number, s: number, v: number) => [number, number, number, number] | null,
+  pick: (r: number, g: number, b: number, h: number, s: number, v: number, index: number) => [number, number, number, number] | null,
 ): void {
   for (let i = 0; i < data.length; i += 4) {
     if ((data[i + 3] ?? 0) === 0) continue;
@@ -99,7 +99,7 @@ export function repaintPixels(
     const g = data[i + 1]! / 255;
     const b = data[i + 2]! / 255;
     const [h, s, v] = hsv(r, g, b);
-    const out = pick(r, g, b, h, s, v);
+    const out = pick(r, g, b, h, s, v, i >> 2);
     if (out === null || out[3] === 0) continue;
     const [nr, ng, nb, w] = out;
     data[i] = Math.round((r + (nr - r) * w) * 255);

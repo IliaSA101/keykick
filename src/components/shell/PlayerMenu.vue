@@ -1,29 +1,42 @@
 <script setup lang="ts">
 /**
- * Меню игрока в шапке (068-Р82, владелец 19.11): кнопка «Саша ▾» рядом со звуком, по нажатию — «Сменить игрока», «Что нового · v2.0»
+ * Меню игрока в шапке (068-Р82, владелец 19.11): кнопка «Саша ▾» рядом со звуком, по нажатию — «Сменить игрока», «Что нового · v2.0 Бета»
  * (строка без действия, 063-Р67), «Старая версия», разделитель и «Взрослым: отзыв ↗ · форма ↗». Заменяет нижнюю строку «Игрок: …» и
  * ссылки Дома. Открывается мышью и с клавиатуры (Tab, Enter/Пробел), Esc и клик мимо закрывают; буквы набора кнопку не трогают
  * (в матче меню нет вовсе). Пока меню открыто, Esc гасится здесь и до окон экрана не доходит. Цвет — белый, фокус — белая обводка (ТАБУ).
  */
 import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { useSession } from '../../app/save/session';
+import { openWhatsNew } from '../../app/versions/whatsNew';
 import cfg from '../../content/support.json';
 import { playerMenu, type ParentLinkKind } from '../../engine/support';
 import { APP_VERSION } from '../../engine/save/envelope';
+import { shortVersionOf } from '../../engine/versions/news';
 import { ru } from '../../i18n/ru';
 import { clipName, oldVersionUrl } from './footer';
-import { usePopover } from './usePopover';
+import { usePopover } from '../kit/usePopover';
 
 const session = useSession();
+const route = useRoute();
 const name = computed(() => (session.player.value.kind === 'ok' ? session.player.value.env.name : ''));
+const whoHref = computed(() => {
+  const from = route?.fullPath ?? '';
+  return from.startsWith('/') && from !== '/who' ? `#/who?from=${encodeURIComponent(from)}` : '#/who';
+});
 const menu = computed(() => playerMenu({ telegram: ru.system.telegram.url, form: ru.system.form.url, donate: cfg.donate.url }));
 const label = (k: ParentLinkKind): string => (k === 'telegram' ? ru.support.feedback : k === 'form' ? ru.support.form : ru.support.donate);
-const version = APP_VERSION.split('.').slice(0, 2).join('.');
-const oldUrl = oldVersionUrl(import.meta.env.BASE_URL);
+const versionLabel = ru.system.versionLabel.replace('{ver}', shortVersionOf(APP_VERSION));
+const oldUrl = computed(() => oldVersionUrl(import.meta.env.BASE_URL, name.value || undefined));
 
 const root = ref<HTMLElement | null>(null);
 const button = ref<HTMLButtonElement | null>(null);
 const { open, close, onFocusOut } = usePopover(root, button);
+
+function onNews(): void {
+  close();
+  openWhatsNew();
+}
 </script>
 
 <template>
@@ -58,20 +71,20 @@ const { open, close, onFocusOut } = usePopover(root, button);
       >
         <a
           v-if="a === 'change'"
-          href="#/who"
+          :href="whoHref"
           @click="close()"
         >{{ ru.frame.playerMenu.change }}</a>
-        <p
+        <button
           v-else-if="a === 'news'"
-          class="ver"
+          type="button"
+          class="kb-who-item"
+          @click="onNews"
         >
-          {{ ru.frame.footer.news }} · v{{ version }}
-        </p>
+          {{ ru.frame.footer.news }} · {{ versionLabel }}
+        </button>
         <a
           v-else
           :href="oldUrl"
-          target="_blank"
-          rel="noopener"
           @click="close()"
         >{{ ru.frame.footer.oldVersion }}</a>
       </template>
@@ -106,16 +119,25 @@ const { open, close, onFocusOut } = usePopover(root, button);
   padding: 0 10px;
   border-radius: 15px;
   background: rgb(21 20 58 / 0.85);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid rgb(184 202 246 / 0.52);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
   color: var(--text);
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+@media (hover: hover) {
+  .kb-who-btn:hover {
+    background: rgb(42 46 112 / 0.94);
+    border-color: #fff;
+    box-shadow: 0 0 12px 2px rgb(255 246 224 / 0.3);
+  }
 }
 .kb-who-btn:focus-visible,
-.kb-who-panel a:focus-visible {
+.kb-who-panel a:focus-visible,
+.kb-who-panel .kb-who-item:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 2px;
 }
@@ -136,16 +158,28 @@ const { open, close, onFocusOut } = usePopover(root, button);
   font-size: 13px;
   white-space: nowrap;
 }
-.kb-who-panel a {
+.kb-who-panel a,
+.kb-who-panel .kb-who-item {
   display: block;
+  width: 100%;
+  box-sizing: border-box;
   padding: 6px 10px;
+  border: 0;
   border-radius: 6px;
+  background: transparent;
   color: var(--text);
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
   text-decoration: none;
   font-weight: 700;
+  cursor: pointer;
 }
-.kb-who-panel a:hover {
-  background: rgb(255 255 255 / 0.12);
+@media (hover: hover) {
+  .kb-who-panel a:hover,
+  .kb-who-panel .kb-who-item:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
 }
 .kb-who-panel p {
   margin: 0;

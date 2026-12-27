@@ -1,10 +1,25 @@
-/** Музей клуба (067 Т11): вид полок по покупкам Двора и данным поставщика. */
+/** Музей клуба (067 Т11, 068 Т11, 075 Т6): вид полок, живая витрина стадиона и фотоальбом «Как строили „Коробку“». */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import yard from '../../src/content/yard.json';
+import { photoTransformOf } from '../../src/app/home/scene';
+import {
+  albumInputOf,
+  albumKey,
+  albumSceneOf,
+  albumShopChipsOf,
+  albumStepsOf,
+  cupWonOf,
+  itemStepOf,
+  museumDataOf,
+  museumEscAction,
+} from '../../src/app/museum/provide';
+import type { ClubKit } from '../../src/engine/club/section';
 import { emptyCup } from '../../src/engine/cup';
-import { cupWonOf, museumDataOf } from '../../src/app/museum/provide';
+import type { HomeInput } from '../../src/engine/home';
 import { LEAGUES } from '../../src/engine/nav/leagues';
 import { VIDEOS_TOTAL, museumView, papersShelf, videosOpen } from '../../src/engine/museum';
+import { styleLineCount } from '../guards/arch-v2.test';
 
 const ids = yard.catalog.map((c) => c.id);
 const none = { videos: 0, cupWon: false };
@@ -53,29 +68,201 @@ describe('Музей: газеты и ролики (068 Т11)', () => {
     expect(papersShelf([1, 2], null).cells.some((c) => c.fresh)).toBe(false);
   });
 
-  it('068-Т11-К5 ролики: по одному на ступень, до трёх, четвёртый — за Кубок; в начале — ни одного', () => {
-    // Ловит: «Видео · 0 из 4» на кадре урока 31 (макет — 2 из 4) и пятый ролик за кубок сверх предела.
+  it('К5 (074 Т5, 068-Т11-К5) ролики: 5 серий по порогам [6, 11, 22, 33] + золотой Кубок', () => {
+    // Ловит: смещение порогов 5-серийной видеохроники или старую формулу «4 серии».
+    expect(VIDEOS_TOTAL).toBe(5);
     expect(videosOpen(1, false)).toBe(0);
-    expect(videosOpen(17, false)).toBe(1);
-    expect(videosOpen(31, false)).toBe(2);
-    expect(videosOpen(33, false)).toBe(3);
+    expect(videosOpen(5, false)).toBe(0);
+    expect(videosOpen(6, false)).toBe(1);
+    expect(videosOpen(10, false)).toBe(1);
+    expect(videosOpen(11, false)).toBe(2);
+    expect(videosOpen(21, false)).toBe(2);
+    expect(videosOpen(22, false)).toBe(3);
+    expect(videosOpen(32, false)).toBe(3);
+    expect(videosOpen(33, false)).toBe(4);
     expect(videosOpen(33, true)).toBe(VIDEOS_TOTAL);
     expect(videosOpen(99, true)).toBe(VIDEOS_TOTAL);
   });
 });
 
 describe('Музей: данные поставщика по титулу Кубка', () => {
-  it('068-Т11-К6 серебро — не победа: кубок не взят и роликов не больше трёх; золото — четвёртый ролик', () => {
-    // Ловит: серебряный финал, открывающий золотой зал и ролик за кубок (038-Р10: серебро — не победа).
+  it('К5 (074 Т5, 068-Т11-К6) серебро — не победа: кубок не взят и роликов не больше четырёх; золото — пятый ролик', () => {
+    // Ловит: серебряный финал, открывающий золотой зал и 5-й ролик за кубок (038-Р10, 074-Р6).
     const cup = (title: 'gold' | 'silver' | null) => ({ ...emptyCup(), title });
     for (const cur of [1, 17, 33, 99]) {
       const silver = museumDataOf(cup('silver'), cur);
       expect(silver.cupWon).toBe(false);
-      expect(silver.videos).toBeLessThanOrEqual(3);
+      expect(silver.videos).toBeLessThanOrEqual(4);
       expect(museumDataOf(cup(null), cur)).toEqual(silver);
       expect(museumDataOf(cup('gold'), cur).videos).toBe(silver.videos + 1);
     }
     expect(cupWonOf(cup('gold'))).toBe(true);
     expect(museumView([], museumDataOf(cup('gold'), 33)).videos).toBe(VIDEOS_TOTAL);
+  });
+});
+
+describe('К6 (075 Т6): живая витрина стадиона и фотоальбом «Как строили „Коробку“»', () => {
+  const allStars = Object.fromEntries(Array.from({ length: 32 }, (_, i) => [i + 1, 3]));
+  const baseInput: HomeInput = {
+    cur: 33,
+    day: 20,
+    matchesToday: 2,
+    played: 40,
+    stars: allStars,
+    best: 140,
+    coins: 300,
+    fans: 26000,
+    bought: ids,
+    boots: 'box',
+    friendly: false,
+    round: null,
+    end: true,
+    region: false,
+    pause5: false,
+    extras: { papers: 8, paperDay: 20, emblemN: 10 },
+  };
+  const redKit: ClubKit = { pattern: 'solid', body: '#c92a2a', sleeves: '#ffffff', trim: '#ffffff' };
+  const greenKit: ClubKit = { pattern: 'solid', body: '#239b56', sleeves: '#ffffff', trim: '#f4c24a' };
+
+  it('К13 / К6: albumSceneOf передаёт decorOf(kit) (ТАБУ на красных флагах), фильтрует bought по from и отключает showSoon', () => {
+    // Ловит: звезду gold-*-8 на красных/бордовых флагах (ТАБУ!), утечку поздних покупок на ранние ступени и призраков ghost/team-o на фото.
+    const red8 = albumSceneOf(8, baseInput, redKit, true, 1);
+    const green8 = albumSceneOf(8, baseInput, greenKit, true, 1);
+    const keysOf = (s: typeof red8) => [...s.under, ...s.over].map((p) => p.key);
+    expect(keysOf(green8)).toContain('gold8');
+    expect(keysOf(red8)).not.toContain('gold8');
+    expect(keysOf(red8)).toContain('gold1');
+
+    // День 1 · Пустырь (step = 0): ни одной покупки Лавки, ни золота, ни контуров будущих игроков.
+    const day1 = albumSceneOf(0, baseInput, greenKit, true, 1);
+    expect(day1.base).toBe('art/home/base-0.webp');
+    expect(day1.ghost).toBeNull();
+    expect(keysOf(day1).filter((k) => k.startsWith('item-') || k === 'seats' || k.startsWith('gold'))).toEqual([]);
+    expect(day1.team.some((p) => /team-o/.test(p.file))).toBe(false);
+
+    // Ступень 2 (разметка, from ≤ 6..9): наклейка (from 3) и круг (from 6) видны, сиденья (from 10) и растяжка (from 25) отфильтрованы.
+    const step2 = albumSceneOf(2, baseInput, greenKit, true, 1);
+    expect(step2.base).toBe('art/home/base-2.webp');
+    expect(step2.ghost).toBeNull();
+    expect(keysOf(step2)).toContain('item-sticker');
+    expect(keysOf(step2)).toContain('item-circle');
+    expect(keysOf(step2)).not.toContain('seats');
+    expect(keysOf(step2)).not.toContain('item-banner');
+    expect(step2.team.some((p) => /team-o/.test(p.file))).toBe(false);
+
+    // Тумблер «Покупки Лавки: выкл» (withShop = false): убирает все вещи Лавки, сохраняя ступень и позолоту.
+    const noShop8 = albumSceneOf(8, baseInput, greenKit, false, 1);
+    expect(noShop8.base).toBe('art/home/base-8.webp');
+    expect(keysOf(noShop8).filter((k) => k.startsWith('item-') || k === 'seats')).toEqual([]);
+    expect(keysOf(noShop8)).toContain('gold1');
+  });
+
+  it('К13 / К6: photoTransformOf симметрично держит оба ворота вокруг оси поля x = 960 в витрине, ТВ .tvs и при fullScene = false', () => {
+    // Ловит: старый сдвиг вправо (593…1479), срезавший левые ворота x = 535, или пустые поля на экране ТВ 4:3.
+    for (const [w, h] of [[226.36, 130.16], [58.93, 45.01], [640, 368]] as const) {
+      const { left, top, k } = photoTransformOf(w, h);
+      expect(left + 960 * k).toBeCloseTo(w / 2, 3);
+      const leftGoalMargin = left + 535 * k;
+      const rightGoalMargin = w - (left + 1383 * k);
+      expect(leftGoalMargin).toBeGreaterThan(0);
+      expect(rightGoalMargin).toBeGreaterThan(0);
+      expect(Math.abs(leftGoalMargin - rightGoalMargin)).toBeLessThan(k * 3);
+      expect(top).toBeLessThanOrEqual(0);
+      expect(top + 1072 * k).toBeGreaterThanOrEqual(h - 1e-6);
+    }
+  });
+
+  it('К4 (076 Т4b): photoTransformOf(778, 432, true) показывает всю ширину панорамы 1920×1072 без боковой обрезки', () => {
+    // Ловит: обрезку Раздевалки, Школы, Базы и Музея в фотоальбоме по узкому PHOTO_CROP или пустые поля.
+    const { left, top, k } = photoTransformOf(778, 432, true);
+    expect(k).toBeCloseTo(Math.max(778 / 1920, 432 / 1072), 6);
+    expect(left).toBeCloseTo(0, 6);
+    expect(left + 1920 * k).toBeCloseTo(778, 4);
+    expect(top).toBeCloseTo((432 - 1072 * k) / 2, 6);
+    expect(top).toBeLessThanOrEqual(0);
+    expect(top + 1072 * k).toBeGreaterThanOrEqual(432 - 1e-6);
+    // по умолчанию остаётся крупный план ворот для MuseumStadium и ТВ
+    expect(photoTransformOf(778, 432).k).toBeGreaterThan(k);
+  });
+
+  it('К13 / К6: лента вех 0…built, чипы покупок Лавки, навигация ← / → и защита Esc при открытом фотоальбоме', () => {
+    // Ловит: выброс из Музея в Дом по Esc при открытом фотоальбоме (!albumOn.value), второй <HomeScene> в модалке или перерост <style> в HomeScene.vue.
+    expect(albumStepsOf(0).map((s) => s.step)).toEqual([0]);
+    expect(albumStepsOf(0)[0]?.title).toBe('День 1 · Пустырь');
+    expect(albumStepsOf(4).map((s) => s.step)).toEqual([0, 1, 2, 3, 4]);
+    expect(albumStepsOf(10)).toHaveLength(11);
+    expect(albumStepsOf(10)[10]?.title).toContain('«Открытие»');
+
+    const chips = albumShopChipsOf(['banner', '?чужой', 'gate-sticker']);
+    expect(chips.map((c) => [c.id, c.step])).toEqual([
+      ['gate-sticker', itemStepOf(3)],
+      ['banner', itemStepOf(25)],
+    ]);
+    expect(chips[1]?.step).toBe(7);
+
+    expect(albumKey('ArrowLeft', 0, 5)).toEqual({ kind: 'step', step: 0 });
+    expect(albumKey('ArrowLeft', 3, 5)).toEqual({ kind: 'step', step: 2 });
+    expect(albumKey('ArrowRight', 5, 5)).toEqual({ kind: 'step', step: 5 });
+    expect(albumKey('ArrowRight', 2, 5)).toEqual({ kind: 'step', step: 3 });
+    expect(albumKey('Escape', 2, 5)).toEqual({ kind: 'close' });
+    expect(albumKey('Enter', 2, 5)).toBeNull();
+
+    expect(museumEscAction({ paperOpen: false, comicOpen: false, videoOpen: false, albumOpen: true })).toBe('ignore');
+    expect(museumEscAction({ paperOpen: false, comicOpen: false, videoOpen: false, albumOpen: false })).toBe('home');
+
+    const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+    const museumSrc = src('src/screens/museum/MuseumScreen.vue');
+    expect(museumSrc).toContain('!albumOn.value');
+    expect(museumSrc).toContain('<MuseumStadium');
+    expect(museumSrc).toContain('<MuseumAlbumModal');
+
+    const modalTpl = src('src/screens/museum/MuseumAlbumModal.vue').match(/<template\b[^>]*>([\s\S]*?)<\/template>/)?.[1] ?? '';
+    expect(modalTpl.match(/<HomeScene\b/g)).toHaveLength(1);
+
+    const homeSceneSrc = src('src/components/home/HomeScene.vue');
+    expect(styleLineCount(homeSceneSrc)).toBeLessThanOrEqual(177);
+  });
+
+  it('К13 / К6 / К4 (075 Т6, 076 Т4b): крупная панорама 784×438 с photo-full, перенос 11 вех и 11 чипов и потолок CSS ≤ 180', () => {
+    // Ловит: откат рамки к 600 px, потерю photo-full / photoFull, обрезку .milestones/.shop-bar, рост CSS HomeScene или выход в Дом при зажатом Esc.
+    const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+    const modal = src('src/screens/museum/MuseumAlbumModal.vue');
+    expect(modal).toContain('const PHOTO_W = 784;');
+    expect(modal).toContain('const PHOTO_H = 438;');
+    expect(modal).toContain('const SCENE_W = PHOTO_W - 6;');
+    expect(modal).toContain('const SCENE_H = PHOTO_H - 6;');
+    expect(modal).toContain('photo-full');
+    expect(styleLineCount(modal)).toBeLessThanOrEqual(180);
+    expect(modal.match(/\.photo-frame\s*\{[\s\S]*?\}/)?.[0] ?? '').toContain('box-sizing: border-box');
+    expect(modal.match(/\.album-modal\s*\{[\s\S]*?\}/)?.[0] ?? '').toMatch(/padding:\s*5px 16px 6px/);
+    expect(modal.match(/\.album-modal\s*\{[\s\S]*?\}/)?.[0] ?? '').toMatch(/gap:\s*4px/);
+    expect(modal.match(/\.step-pill\s*\{[\s\S]*?\}/)?.[0] ?? '').toContain('padding: 3px 6px');
+    expect(modal.match(/\.step-pill\s*\{[\s\S]*?\}/)?.[0] ?? '').toContain('11.5px');
+    expect(modal.match(/\.shop-chips\s*\{[\s\S]*?\}/)?.[0] ?? '').toContain('display: contents');
+    for (const sel of ['.milestones', '.shop-bar']) {
+      const rule = modal.match(new RegExp(`\\${sel}\\s*\\{[\\s\\S]*?\\}`))?.[0] ?? '';
+      expect(rule).toContain('flex-wrap: wrap');
+      expect(rule).toContain('justify-content: center');
+    }
+    const shopBarRule = modal.match(/\.shop-bar\s*\{[\s\S]*?\}/)?.[0] ?? '';
+    expect(shopBarRule).not.toContain('min-height:');
+    expect(shopBarRule).toContain('gap: 3px 5px');
+    expect(shopBarRule).toContain('padding: 4px 10px');
+    const homeScene = src('src/components/home/HomeScene.vue');
+    expect(homeScene).toContain('photoFull?: boolean;');
+    expect(homeScene).toContain('photoTransformOf(props.width, props.photoHeight, Boolean(props.photoFull))');
+    expect(styleLineCount(homeScene)).toBeLessThanOrEqual(177);
+    const stadium = src('src/screens/museum/MuseumStadium.vue');
+    const bhBold = stadium.match(/\.bh b\s*\{[\s\S]*?\}/)?.[0] ?? '';
+    const chipRule = stadium.match(/\.chip\s*\{[\s\S]*?\}/)?.[0] ?? '';
+    expect(bhBold).toContain('font-size: 12px');
+    expect(bhBold).toContain('letter-spacing: -0.2px');
+    expect(chipRule).toContain('font-size: 11px');
+    expect(chipRule).toContain('padding: 2px 6px');
+    expect(src('src/screens/museum/MuseumScreen.vue')).toContain('!e.repeat');
+    expect(modal).toContain('if (!withShop.value) pickedId.value = null;');
+    const hist = albumInputOf(5, { ...baseInput, stars: { 1: 3, 20: 3, 32: 3 } }, true);
+    expect(hist.stars[1]).toBe(3);
+    expect(hist.stars[32]).toBeUndefined();
   });
 });

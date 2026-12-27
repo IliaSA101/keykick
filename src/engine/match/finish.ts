@@ -15,8 +15,10 @@ import type { CoachKeys } from '../coach/section';
 import { addGoals, type Stadium } from '../home/section';
 import { applyPresses, type FormGrowth, type FormState } from '../form/rank';
 import { credit, isPaid, type Wallet } from '../rewards/cash';
-import type { School } from '../school/section';
+import { isDotId } from '../save/section';
+import { SOLVED_MAX, type School } from '../school/section';
 import { charsPerMinute, typedMs } from '../typing/typing';
+import type { Layout } from '../typing/keymap';
 import type { MinuteResult } from '../coach/minute';
 import { assistOf, backAfter, failsAfter, helpOf, restOffered, type Help } from './help';
 import { recordOf, type RecordView } from './record';
@@ -61,10 +63,25 @@ export interface FinishCtx {
   next?: string;
   /** Ступень урока: матч идёт в ритм дня (окно точностей); нет — только время печати. */
   stage?: number;
+  /** Id забитой задачи пенальти (если пенальти забит — добавляется в `school.solved`, Момент 7). */
+  penaltyTaskId?: string;
+  /** Снимок потолка ошибок на ★★★ (Методика v2.5, 074-Р1). */
+  maxErrors?: number | null;
+  /** Снимок порога точности для ★★ в тысячных (970 в classic/strict/custom, 0 в soft). */
+  twoStarPermille?: number;
+  /** Снимок порога точности для ★★★ в тысячных (975 в soft). */
+  threeStarPermille?: number;
+  /** Раскладка урока/курса для учёта формы пальцев (`jcuken-win` по умолчанию). */
+  layout?: Layout;
 }
 
-/** Чего не хватило до следующей награды (ТЗ-2.12): голов до победы, чистой игры до ★★ или точности до ★★★. */
-export type Missing = { kind: 'goals'; n: number } | { kind: 'clean' } | { kind: 'accuracy'; permille: number } | null;
+/** Чего не хватило до следующей награды (ТЗ-2.12, 074-Р1): голов до победы, чистой игры до ★★, точности (до ★★ или ★★★) или потолка ошибок до ★★★. */
+export type Missing =
+  | { kind: 'goals'; n: number }
+  | { kind: 'clean' }
+  | { kind: 'accuracy'; permille: number; to?: 2 | 3 }
+  | { kind: 'errors'; max: number }
+  | null;
 
 /** Всё, что показывает итог: экран ничего не считает (страж С1). */
 export interface ResultView {
@@ -100,12 +117,19 @@ export interface ResultView {
   knower: boolean;
 }
 
-function missingOf(result: MatchResult, passed: boolean): Missing {
+function missingOf(
+  result: MatchResult,
+  passed: boolean,
+  opts: Pick<FinishCtx, 'maxErrors' | 'twoStarPermille' | 'threeStarPermille'> = {},
+): Missing {
   if (!passed || result.total.me <= result.total.opp) return { kind: 'goals', n: result.total.opp - result.total.me + 1 };
   if (result.score.me <= result.score.opp) return null;
   if (result.score.opp > 0) return { kind: 'clean' };
-  const need = Math.round(cfg.threeStar * 1000);
-  return permille(result.play) < need ? { kind: 'accuracy', permille: need } : null;
+  const acc = permille(result.play);
+  if (opts.twoStarPermille !== undefined && acc < opts.twoStarPermille) return { kind: 'accuracy', permille: opts.twoStarPermille, to: 2 };
+  if (typeof opts.maxErrors === 'number') return result.play.errors > opts.maxErrors ? { kind: 'errors', max: opts.maxErrors } : null;
+  const need = opts.threeStarPermille ?? Math.round(cfg.threeStar * 1000);
+  return acc < need ? { kind: 'accuracy', permille: need, to: 3 } : null;
 }
 
 /** Откуда ритм дня берёт матч (068 Т8, ТЗ-10.4, 10.5): урок и его ступень — для окна точностей и серии «пальцы устали». Нет — день без ритма. */
@@ -131,7 +155,7 @@ function rhythmDay(d: Day, result: MatchResult, ctx: { day: string; rhythm?: Rhy
 export function whistle(
   save: WhistleSave,
   result: MatchResult,
-  ctx: { now: number; day: string; matchId: string; pays: boolean; rhythm?: Rhythm },
+  ctx: { now: number; day: string; matchId: string; pays: boolean; rhythm?: Rhythm; penaltyTaskId?: string; layout?: Layout },
 ): { save: WhistleSave; correct: number; coins: number; fans: number; grew: FormGrowth[] } {
   const correct = ctx.pays ? result.stats.correct : 0;
   const coin = credit({ wallet: save.wallet, school: save.school, stadium: save.stadium, album: save.album }, 'match-coins', correct, ctx.matchId);
@@ -139,9 +163,16 @@ export function whistle(
   const fan = credit(purse, 'match-fans', correct);
   purse = fan.purse;
   const fans = fan.gain;
-  if (result.penalty.scored) purse = credit(purse, 'penalty-knower', 1).purse;
+  if (result.penalty.scored) {
+    purse = credit(purse, 'penalty-knower', 1).purse;
+    const tid = ctx.penaltyTaskId;
+    if (tid !== undefined && isDotId(tid)) {
+      const solved = [...purse.school.solved.filter((id) => id !== tid), tid].slice(-SOLVED_MAX);
+      purse = { ...purse, school: { ...purse.school, solved } };
+    }
+  }
   purse = { ...purse, stadium: addGoals(purse.stadium, result.total.me) };
-  const formed = applyPresses(save.form, result.presses);
+  const formed = applyPresses(save.form, result.presses, cfg.form, ctx.layout ?? 'jcuken-win');
   const coach = applyKeys(save.coach, result.presses);
   const out: WhistleSave = { wallet: purse.wallet, school: purse.school, stadium: purse.stadium, album: purse.album, day: rhythmDay(playedMatch(save.day, ctx.day, ctx.now), result, ctx), form: formed.form, coach };
   return { save: out, correct, coins: coin.gain, fans, grew: formed.grew };
@@ -153,7 +184,14 @@ export function finishMatch(save: MatchSave, result: MatchResult, ctx: FinishCtx
   const fails0 = mark?.fails ?? 0;
   const assist = ctx.assist ?? assistOf(helpOf(fails0));
   const passed = result.counted;
-  const stars = starsOf(result, { assist, softened: ctx.softened ?? false, championship: ctx.championship ?? false });
+  const stars = starsOf(result, {
+    assist,
+    softened: ctx.softened ?? false,
+    championship: ctx.championship ?? false,
+    ...(ctx.maxErrors === undefined ? {} : { maxErrors: ctx.maxErrors }),
+    ...(ctx.twoStarPermille === undefined ? {} : { twoStarPermille: ctx.twoStarPermille }),
+    ...(ctx.threeStarPermille === undefined ? {} : { threeStar: ctx.threeStarPermille / 1000 }),
+  });
   const gained = newStars(stars, mark?.stars ?? 0);
   const acc = permille(result.play);
   const cpm = charsPerMinute(result.play);
@@ -173,10 +211,18 @@ export function finishMatch(save: MatchSave, result: MatchResult, ctx: FinishCtx
   const course: CourseProgress = { ...save.course, current: moves ? ctx.next! : save.course.current, lessons: { ...save.course.lessons, [ctx.lessonId]: next } };
 
   const pays = ctx.pays ?? true;
-  const paid = whistle(save, result, { now: ctx.now, day: ctx.day, matchId: ctx.matchId, pays, ...(ctx.stage === undefined ? {} : { rhythm: { lessonId: ctx.lessonId, stage: ctx.stage } }) });
+  const paid = whistle(save, result, {
+    now: ctx.now,
+    day: ctx.day,
+    matchId: ctx.matchId,
+    pays,
+    ...(ctx.stage === undefined ? {} : { rhythm: { lessonId: ctx.lessonId, stage: ctx.stage } }),
+    ...(ctx.penaltyTaskId === undefined ? {} : { penaltyTaskId: ctx.penaltyTaskId }),
+    ...(ctx.layout === undefined ? {} : { layout: ctx.layout }),
+  });
   let purse = { wallet: paid.save.wallet, school: paid.save.school, stadium: paid.save.stadium, album: paid.save.album };
   // Пак — за первый проход урока (ТЗ-5.1); повтор и поражение — нет; Двор даёт 39 паков, дальше пака нет.
-  if (passed && !wasDone && !(ctx.championship ?? false) && purse.album.packs < PACKS_YARD) purse = credit(purse, 'lesson-pack', 1).purse;
+  if (passed && !wasDone && !(ctx.championship ?? false) && purse.album.packs < PACKS_YARD) purse = credit(purse, 'lesson-pack', 1, ctx.lessonId).purse;
 
   // Призовые за звёзды (071 Т14): порог могли пройти и до обновления игры — недостающее выдаётся здесь же; нечего выдавать — альбом тот же.
   purse = { ...purse, album: grantDue(purse.album, starsTotal(course)).album };
@@ -194,7 +240,7 @@ export function finishMatch(save: MatchSave, result: MatchResult, ctx: FinishCtx
     coins: paid.coins,
     fans: paid.fans,
     grew: paid.grew,
-    missing: missingOf(result, passed),
+    missing: missingOf(result, passed, ctx),
     replay: result.replay,
     passed,
     help: helpOf(fails),
@@ -227,13 +273,14 @@ export function minutePatch(s: MinuteSave): Record<string, unknown> {
 export function finishMinute(
   save: MinuteSave,
   minute: MinuteResult,
-  ctx: { matchId: string; /** Клавиши минуты — строчные буквы (`RunningMinute.keys`). */ keys?: string },
+  ctx: { matchId: string; /** Клавиши минуты — строчные буквы (`RunningMinute.keys`). */ keys?: string; /** Раскладка урока/курса (`jcuken-win` по умолчанию). */ layout?: Layout },
 ): { save: MinuteSave; facts: Fact[]; view: MinuteView | null } {
   if (isPaid(save.wallet, ctx.matchId)) return { save, facts: [], view: null };
   const coin = credit({ wallet: save.wallet, school: save.school, stadium: save.stadium, album: save.album }, 'minute-coins', minute.correct, ctx.matchId);
-  const formed = applyPresses(save.form, minute.list);
+  const layout = ctx.layout ?? 'jcuken-win';
+  const formed = applyPresses(save.form, minute.list, cfg.form, layout);
   const coach = applyKeys(save.coach, minute.list);
-  const keys = Array.from(ctx.keys ?? '').map((ch) => ({ before: keyTile(save.coach, save.form, ch), after: keyTile(coach, formed.form, ch) }));
+  const keys = Array.from(ctx.keys ?? '').map((ch) => ({ before: keyTile(save.coach, save.form, ch, cfg.form, layout), after: keyTile(coach, formed.form, ch, cfg.form, layout) }));
   return {
     save: { wallet: coin.purse.wallet, school: coin.purse.school, form: formed.form, coach, stadium: coin.purse.stadium, album: coin.purse.album },
     facts: [],

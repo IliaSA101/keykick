@@ -1,0 +1,3205 @@
+[
+  {
+    "id": "yard.g1.001",
+    "no": 78,
+    "grade": 1,
+    "line": "logic",
+    "level": 1,
+    "verified": true,
+    "text": "Все яблоки на рисунке весят одинаково. На левой чаше лежат 2 зелёных яблока, а на правой — 3 красных, и правая чаша перевешивает. На левую чашу доложили ещё 4 зелёных яблока. Сколько красных яблок нужно теперь доложить на правую чашу, чтобы весы пришли в равновесие?",
+    "answer": 3,
+    "solution": "На левой чаше стало 2 + 4 = 6 яблок. На правой уже лежат 3 яблока, значит нужно доложить 6 − 3 = 3 красных яблока.",
+    "figure": "art/tasks/apples-scale.webp"
+  },
+  {
+    "id": "yard.g1.002",
+    "no": 79,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Из кубиков сложили лесенку в 3 ступеньки (как на рисунке): в нижнем ряду 3 кубика, во втором — 2, на вершине — 1. Сколько кубиков нужно добавить, чтобы достроить эту лесенку до полного квадрата 3 на 3?",
+    "answer": 3,
+    "solution": "В полном квадрате 3 на 3 помещается 9 кубиков, а в лесенке 3 + 2 + 1 = 6 кубиков. Нужно добавить 9 − 6 = 3 кубика (1 во второй ряд и 2 в верхний).",
+    "figure": "art/tasks/blocks-tower.webp"
+  },
+  {
+    "id": "yard.g1.003",
+    "no": 80,
+    "grade": 1,
+    "line": "sport",
+    "level": 1,
+    "verified": true,
+    "text": "Тренер поставил на газоне в один ряд 4 оранжевых конуса (как на рисунке). Расстояние между любыми двумя соседними конусами — 3 шага. Сколько шагов от первого конуса до последнего?",
+    "answer": 9,
+    "solution": "Между 4 конусами 3 промежутка, и каждый равен 3 шагам: 3 + 3 + 3 = 9 шагов.",
+    "figure": "art/tasks/soccer-cones.webp"
+  },
+  {
+    "id": "yard.g1.004",
+    "no": 81,
+    "grade": 1,
+    "line": "time",
+    "level": 1,
+    "verified": true,
+    "text": "Сейчас на часах ровно 3 часа (как на рисунке). Который час показывали эти часы 5 часов назад?",
+    "answer": 10,
+    "solution": "Отсчитаем 5 часов назад по кругу часов: 2, 1, 12, 11, 10. Пять часов назад было 10 часов.",
+    "figure": "art/tasks/park-clock.webp"
+  },
+  {
+    "id": "yard.g1.005",
+    "no": 82,
+    "grade": 1,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "В забеге участвовали белка, заяц и ёжик (как на рисунке). Ёжик финишировал раньше зайца, а белка — позже зайца. Кто прибежал первым?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "Белка",
+        "Заяц",
+        "Ёжик"
+      ],
+      "correct": 2
+    },
+    "solution": "Ёжик впереди зайца, а белка позади зайца — значит первым прибежал ёжик.",
+    "figure": "art/tasks/animals-race.webp"
+  },
+  {
+    "id": "yard.g1.006",
+    "no": 83,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "На столе лежит целый арбуз и ещё 2 дольки (как на рисунке). Целый арбуз разрезали пополам, а потом каждую половину ещё пополам. Сколько всего долек стало на столе?",
+    "answer": 6,
+    "solution": "Из целого арбуза получилось 4 дольки, да ещё 2 дольки уже лежали рядом: 4 + 2 = 6 долек.",
+    "figure": "art/tasks/melon-slices.webp"
+  },
+  {
+    "id": "yard.g1.007",
+    "no": 84,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Ребята выстроились в одну шеренгу. Катя стоит 4-й слева и 5-й справа. Сколько всего ребят в шеренге?",
+    "answer": 8,
+    "solution": "Слева от Кати трое ребят, справа — четверо, и сама Катя: 3 + 1 + 4 = 8 ребят (или 4 + 5 − 1 = 8, чтобы не посчитать Катю дважды)."
+  },
+  {
+    "id": "yard.g1.008",
+    "no": 85,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "В мешке лежат 6 зелёных и 5 красных мячей. Какое наименьшее число мячей нужно достать не глядя, чтобы среди них точно оказался хотя бы один зелёный мяч?",
+    "answer": 6,
+    "solution": "В самом невезучем случае сначала попадутся все 5 красных мячей. Шестой мяч точно будет зелёным: 5 + 1 = 6."
+  },
+  {
+    "id": "yard.g1.009",
+    "no": 86,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "На левой чаше весов лежат дыня и 2 гирьки по 1 кг, а на правой — 5 таких же гирек. Весы в равновесии (как на рисунке). Сколько килограммов весит дыня?",
+    "answer": 3,
+    "solution": "Снимем по 2 гирьки с обеих чаш — равновесие сохранится. На левой останется дыня, а на правой 5 − 2 = 3 гирьки. Значит, дыня весит 3 кг.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><polygon points=\"90,58 76,108 104,108\" fill=\"#64748b\"/><rect x=\"64\" y=\"106\" width=\"52\" height=\"8\" rx=\"4\" fill=\"#334155\"/><line x1=\"30\" y1=\"60\" x2=\"150\" y2=\"60\" stroke=\"#1e293b\" stroke-width=\"4\"/><line x1=\"40\" y1=\"60\" x2=\"40\" y2=\"78\" stroke=\"#475569\" stroke-width=\"2\"/><line x1=\"140\" y1=\"60\" x2=\"140\" y2=\"78\" stroke=\"#475569\" stroke-width=\"2\"/><rect x=\"14\" y=\"78\" width=\"52\" height=\"7\" rx=\"3\" fill=\"#2f9a27\"/><rect x=\"114\" y=\"78\" width=\"52\" height=\"7\" rx=\"3\" fill=\"#2f9a27\"/><ellipse cx=\"28\" cy=\"67\" rx=\"12\" ry=\"9\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"1.8\"/><rect x=\"43\" y=\"65\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><rect x=\"55\" y=\"65\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><rect x=\"120\" y=\"65\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><rect x=\"134\" y=\"65\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><rect x=\"148\" y=\"65\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><rect x=\"127\" y=\"51\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><rect x=\"141\" y=\"51\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/></svg>"
+  },
+  {
+    "id": "yard.g1.010",
+    "no": 87,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Петя задумал число, прибавил к нему 4, потом отнял 2 и получил 9. Какое число задумал Петя?",
+    "answer": 7,
+    "solution": "Идём с конца: до вычитания 2 было 9 + 2 = 11, а до прибавления 4 было 11 − 4 = 7. Проверка: 7 + 4 − 2 = 9."
+  },
+  {
+    "id": "yard.g1.011",
+    "no": 88,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Вокруг круглой клумбы поставили 6 фонарей (как на рисунке). Между каждыми двумя соседними фонарями посадили по одному кусту роз. Сколько кустов роз посадили вокруг клумбы?",
+    "answer": 6,
+    "solution": "На замкнутом круге промежутков столько же, сколько фонарей: 6 фонарей — 6 промежутков, значит 6 кустов роз.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#eef9ee\" stroke=\"#86efac\" stroke-width=\"2\"/><circle cx=\"90\" cy=\"63\" r=\"38\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"2.5\"/><circle cx=\"90\" cy=\"63\" r=\"26\" fill=\"#86efac\" opacity=\"0.5\"/><circle cx=\"90\" cy=\"17\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"130\" cy=\"40\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"130\" cy=\"86\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"90\" cy=\"109\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"50\" cy=\"86\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"50\" cy=\"40\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.8\"/></svg>"
+  },
+  {
+    "id": "yard.g1.012",
+    "no": 89,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Верёвку разрезали в 4 местах, а потом один из получившихся кусков разрезали ещё раз пополам. Сколько всего кусков верёвки получилось?",
+    "answer": 6,
+    "solution": "Каждый разрез прибавляет 1 кусок. Сначала был 1 кусок, сделали 4 + 1 = 5 разрезов, стало 1 + 5 = 6 кусков."
+  },
+  {
+    "id": "yard.g1.013",
+    "no": 90,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "На лист бумаги положили друг на друга три цветные фигуры: зелёный квадрат, оранжевый круг и фиолетовый треугольник (как на рисунке). Какую фигуру положили на лист самой первой?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "Зелёный квадрат",
+        "Оранжевый круг",
+        "Фиолетовый треугольник"
+      ],
+      "correct": 0
+    },
+    "solution": "Фиолетовый треугольник виден целиком — его положили последним. Под ним оранжевый круг, а в самом низу зелёный квадрат — его положили первым.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"34\" y=\"24\" width=\"60\" height=\"60\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/><circle cx=\"92\" cy=\"66\" r=\"32\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"2\"/><polygon points=\"118,22 152,96 74,96\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.014",
+    "no": 91,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "На весах 1 мяч уравновешивает 4 шишки, а 1 шишка — 2 жёлудя. Сколько желудей уравновесят 1 мяч?",
+    "answer": 8,
+    "solution": "Вместо каждой из 4 шишек можно положить по 2 жёлудя: 2 + 2 + 2 + 2 = 8 желудей."
+  },
+  {
+    "id": "yard.g1.015",
+    "no": 92,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Продолжи числовой ряд: 2, 4, 7, 11, … Какое число должно стоять следующим?",
+    "answer": 16,
+    "solution": "Разница между соседними числами растёт на 1: +2, +3, +4. Дальше нужно прибавить 5: 11 + 5 = 16."
+  },
+  {
+    "id": "yard.g1.016",
+    "no": 93,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "В первой корзине 11 мячей, а во второй — 5 мячей. Сколько мячей нужно переложить из первой корзины во вторую, чтобы мячей стало поровну?",
+    "answer": 3,
+    "solution": "Всего 11 + 5 = 16 мячей, значит поровну — по 8. Из первой корзины нужно переложить 11 − 8 = 3 мяча."
+  },
+  {
+    "id": "yard.g1.017",
+    "no": 94,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Коля прочитал в книге все страницы с 5-й по 12-ю включительно. Сколько страниц прочитал Коля?",
+    "answer": 8,
+    "solution": "С 1-й по 4-ю страницу Коля не читал — это 4 страницы. Значит, он прочитал 12 − 4 = 8 страниц."
+  },
+  {
+    "id": "yard.g1.018",
+    "no": 95,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Сейчас Ане 7 лет, а её брату Саше — 11 лет. На сколько лет Саша будет старше Ани через 5 лет?",
+    "answer": 4,
+    "solution": "Оба растут одинаково, поэтому разница в возрасте не меняется: 11 − 7 = 4 года."
+  },
+  {
+    "id": "yard.g1.019",
+    "no": 96,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "На рисунке три башенки из кубиков. Сколько всего кубиков пошло на все три башенки?",
+    "answer": 9,
+    "solution": "2 + 4 + 3 = 9 кубиков.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><line x1=\"14\" y1=\"110\" x2=\"166\" y2=\"110\" stroke=\"#334155\" stroke-width=\"3\"/><rect x=\"18\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"52\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.020",
+    "no": 97,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Сколько всего кубиков в трёх башенках на рисунке?",
+    "answer": 10,
+    "solution": "3 + 5 + 2 = 10 кубиков.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><line x1=\"14\" y1=\"110\" x2=\"166\" y2=\"110\" stroke=\"#334155\" stroke-width=\"3\"/><rect x=\"18\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"52\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"38\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.021",
+    "no": 98,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Сколько кубиков нужно сложить, чтобы построить три такие башенки?",
+    "answer": 10,
+    "solution": "4 + 2 + 4 = 10 кубиков.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><line x1=\"14\" y1=\"110\" x2=\"166\" y2=\"110\" stroke=\"#334155\" stroke-width=\"3\"/><rect x=\"18\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"52\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"52\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.022",
+    "no": 99,
+    "grade": 1,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "На сколько кубиков самая высокая башенка выше самой низкой?",
+    "answer": 2,
+    "solution": "В самой высокой 5 кубиков, в самой низкой 3: 5 − 3 = 2.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><line x1=\"14\" y1=\"110\" x2=\"166\" y2=\"110\" stroke=\"#334155\" stroke-width=\"3\"/><rect x=\"18\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"52\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"38\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"52\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.023",
+    "no": 100,
+    "grade": 1,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "На сколько кубиков самая высокая башенка выше самой низкой?",
+    "answer": 4,
+    "solution": "6 − 2 = 4 кубика.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><line x1=\"14\" y1=\"110\" x2=\"166\" y2=\"110\" stroke=\"#334155\" stroke-width=\"3\"/><rect x=\"18\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"52\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"38\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"24\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"67\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"52\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"116\" y=\"38\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.024",
+    "no": 101,
+    "grade": 1,
+    "line": "logic",
+    "level": 1,
+    "verified": true,
+    "text": "Четыре друга встретились во дворе, и каждый пожал руку каждому ровно один раз. Сколько всего было рукопожатий?",
+    "answer": 6,
+    "solution": "Первый пожал руку троим, второй — ещё двоим, третий — одному оставшемуся: 3 + 2 + 1 = 6 рукопожатий."
+  },
+  {
+    "id": "yard.g1.025",
+    "no": 102,
+    "grade": 1,
+    "line": "logic",
+    "level": 1,
+    "verified": true,
+    "text": "В ряду стоят 5 ребят. Катя стоит ровно посередине. Какая Катя по счёту слева?",
+    "answer": 3,
+    "solution": "Слева от Кати двое и справа двое, значит она 3-я."
+  },
+  {
+    "id": "yard.g1.026",
+    "no": 103,
+    "grade": 1,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "На поляне гуляли 3 щенка и 2 воробья. Сколько у них всех вместе ног и лап?",
+    "answer": 16,
+    "solution": "У 3 щенков по 4 лапы: 4 + 4 + 4 = 12. У 2 воробьёв по 2 лапки: 2 + 2 = 4. Всего 12 + 4 = 16."
+  },
+  {
+    "id": "yard.g1.027",
+    "no": 104,
+    "grade": 1,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "Петя выше Миши, а Миша выше Гриши. Кто из мальчиков самый низкий?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "Петя",
+        "Миша",
+        "Гриша"
+      ],
+      "correct": 2
+    },
+    "solution": "Петя самый высокий, за ним Миша, самый низкий — Гриша."
+  },
+  {
+    "id": "yard.g1.028",
+    "no": 105,
+    "grade": 1,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "Ленточку разрезали в двух местах. Сколько кусочков получилось?",
+    "answer": 3,
+    "solution": "Один разрез делит на 2 части, два разреза — на 3 части."
+  },
+  {
+    "id": "yard.g1.029",
+    "no": 106,
+    "grade": 1,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "Между тремя деревьями в ряд натянули по верёвке между соседями. Сколько верёвок натянули?",
+    "answer": 2,
+    "solution": "Между 1-м и 2-м — одна верёвка, между 2-м и 3-м — вторая: всего 2.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#eef9ee\" stroke=\"#86efac\" stroke-width=\"2\"/><line x1=\"18\" y1=\"100\" x2=\"162\" y2=\"100\" stroke=\"#334155\" stroke-width=\"3\"/><rect x=\"31\" y=\"68\" width=\"10\" height=\"32\" fill=\"#92400e\" stroke=\"#451a03\" stroke-width=\"1.5\"/><circle cx=\"36\" cy=\"52\" r=\"20\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"2\"/><rect x=\"85\" y=\"68\" width=\"10\" height=\"32\" fill=\"#92400e\" stroke=\"#451a03\" stroke-width=\"1.5\"/><circle cx=\"90\" cy=\"52\" r=\"20\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"2\"/><rect x=\"139\" y=\"68\" width=\"10\" height=\"32\" fill=\"#92400e\" stroke=\"#451a03\" stroke-width=\"1.5\"/><circle cx=\"144\" cy=\"52\" r=\"20\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.030",
+    "no": 107,
+    "grade": 1,
+    "line": "logic",
+    "level": 3,
+    "verified": true,
+    "text": "В очереди за водой стоят 7 ребят. Перед Димой стоят 3 человека. Сколько человек стоит за Димой?",
+    "answer": 3,
+    "solution": "До Димы 3 и сам Дима — это 4 человека; за ним 7 − 4 = 3."
+  },
+  {
+    "id": "yard.g1.031",
+    "no": 108,
+    "grade": 1,
+    "line": "logic",
+    "level": 3,
+    "verified": true,
+    "text": "У Саши были наклейки. Половину всех наклеек он подарил другу, и у него осталось 6 наклеек. Сколько наклеек было у Саши сначала?",
+    "answer": 12,
+    "solution": "Оставшиеся 6 наклеек — это половина. Значит, сначала было 6 + 6 = 12 наклеек."
+  },
+  {
+    "id": "yard.g1.032",
+    "no": 109,
+    "grade": 1,
+    "line": "logic",
+    "level": 3,
+    "verified": true,
+    "text": "Во дворе стоят двухколёсные велосипеды и трёхколёсные самокаты — всего 5 штук, а колёс у них вместе 12. Сколько трёхколёсных самокатов во дворе?",
+    "answer": 2,
+    "solution": "Если бы все 5 были двухколёсными, колёс было бы 10. Лишних колёс 12 − 10 = 2 — значит, трёхколёсных самокатов 2 (и 3 велосипеда)."
+  },
+  {
+    "id": "yard.g1.033",
+    "no": 110,
+    "grade": 1,
+    "line": "time",
+    "level": 1,
+    "verified": true,
+    "text": "Сейчас на часах ровно 2 часа (как на рисунке), но эти часы отстают на 3 часа. Который час на самом деле?",
+    "answer": 5,
+    "solution": "Если часы отстают, настоящее время на 3 часа позже: 2 + 3 = 5 часов.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"90\" cy=\"63\" r=\"50\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"3\"/><line x1=\"90\" y1=\"21\" x2=\"90\" y2=\"15\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"111\" y1=\"27\" x2=\"114\" y2=\"21\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"126\" y1=\"42\" x2=\"132\" y2=\"39\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"132\" y1=\"63\" x2=\"138\" y2=\"63\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"126\" y1=\"84\" x2=\"132\" y2=\"87\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"111\" y1=\"99\" x2=\"114\" y2=\"105\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"90\" y1=\"105\" x2=\"90\" y2=\"111\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"69\" y1=\"99\" x2=\"66\" y2=\"105\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"54\" y1=\"84\" x2=\"48\" y2=\"87\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"48\" y1=\"63\" x2=\"42\" y2=\"63\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"54\" y1=\"42\" x2=\"48\" y2=\"39\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"69\" y1=\"27\" x2=\"66\" y2=\"21\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"90\" y1=\"63\" x2=\"113\" y2=\"50\" stroke=\"#1e293b\" stroke-width=\"4\"/><line x1=\"90\" y1=\"63\" x2=\"90\" y2=\"25\" stroke=\"#2f9a27\" stroke-width=\"2.5\"/><circle cx=\"90\" cy=\"63\" r=\"4\" fill=\"#e06d2b\"/></svg>"
+  },
+  {
+    "id": "yard.g1.034",
+    "no": 111,
+    "grade": 1,
+    "line": "time",
+    "level": 2,
+    "verified": true,
+    "text": "Часы на рисунке показывают ровно 5 часов, но они спешат на 2 часа. Который час на самом деле?",
+    "answer": 3,
+    "solution": "Если часы спешат, настоящее время на 2 часа раньше: 5 − 2 = 3 часа.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"90\" cy=\"63\" r=\"50\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"3\"/><line x1=\"90\" y1=\"21\" x2=\"90\" y2=\"15\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"111\" y1=\"27\" x2=\"114\" y2=\"21\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"126\" y1=\"42\" x2=\"132\" y2=\"39\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"132\" y1=\"63\" x2=\"138\" y2=\"63\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"126\" y1=\"84\" x2=\"132\" y2=\"87\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"111\" y1=\"99\" x2=\"114\" y2=\"105\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"90\" y1=\"105\" x2=\"90\" y2=\"111\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"69\" y1=\"99\" x2=\"66\" y2=\"105\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"54\" y1=\"84\" x2=\"48\" y2=\"87\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"48\" y1=\"63\" x2=\"42\" y2=\"63\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"54\" y1=\"42\" x2=\"48\" y2=\"39\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"69\" y1=\"27\" x2=\"66\" y2=\"21\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"90\" y1=\"63\" x2=\"103\" y2=\"86\" stroke=\"#1e293b\" stroke-width=\"4\"/><line x1=\"90\" y1=\"63\" x2=\"90\" y2=\"25\" stroke=\"#2f9a27\" stroke-width=\"2.5\"/><circle cx=\"90\" cy=\"63\" r=\"4\" fill=\"#e06d2b\"/></svg>"
+  },
+  {
+    "id": "yard.g1.035",
+    "no": 112,
+    "grade": 1,
+    "line": "time",
+    "level": 2,
+    "verified": true,
+    "text": "Сегодня среда. Какой день недели будет послезавтра?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "Четверг",
+        "Пятница",
+        "Суббота",
+        "Вторник"
+      ],
+      "correct": 1
+    },
+    "solution": "Завтра четверг, послезавтра — пятница."
+  },
+  {
+    "id": "yard.g1.036",
+    "no": 113,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери рисунки, на которых изображён треугольник или квадрат.",
+    "answer": {
+      "kind": "pictures",
+      "pictures": [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><polygon points=\"32,12 52,50 12,50\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"20\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"14\" y=\"14\" width=\"36\" height=\"36\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><polygon points=\"32,10 52,25 44,50 20,50 12,25\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    "solution": "Первый рисунок — треугольник, третий — квадрат."
+  },
+  {
+    "id": "yard.g1.037",
+    "no": 114,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери рисунки, на которых ровно 4 кружка.",
+    "answer": {
+      "kind": "pictures",
+      "pictures": [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"48\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"16\" cy=\"34\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"48\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"48\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"16\" cy=\"34\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"34\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"18\" r=\"6\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"18\" r=\"6\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"48\" cy=\"18\" r=\"6\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"16\" cy=\"34\" r=\"6\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.5\"/></svg>"
+      ],
+      "correct": [
+        0,
+        3
+      ]
+    },
+    "solution": "На 1-м и 4-м рисунках по 4 кружка."
+  },
+  {
+    "id": "yard.g1.038",
+    "no": 115,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Выбери рисунки, где закрашено ровно 3 клетки.",
+    "answer": {
+      "kind": "pictures",
+      "pictures": [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"24\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"8\" width=\"24\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"8\" y=\"32\" width=\"24\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"32\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"24\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"8\" width=\"24\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"8\" y=\"32\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"32\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"16\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"24\" y=\"8\" width=\"16\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"40\" y=\"8\" width=\"16\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"8\" y=\"32\" width=\"16\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"24\" y=\"32\" width=\"16\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"40\" y=\"32\" width=\"16\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"24\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"8\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"8\" y=\"32\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"32\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/></svg>"
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    "solution": "По 3 закрашенные клетки на 1-м и 3-м рисунках."
+  },
+  {
+    "id": "yard.g1.039",
+    "no": 116,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Отметь все числа, которые больше 5, но меньше 10.",
+    "answer": {
+      "kind": "multi",
+      "options": [
+        "4",
+        "6",
+        "8",
+        "10",
+        "9"
+      ],
+      "correct": [
+        1,
+        2,
+        4
+      ]
+    },
+    "solution": "Между 5 и 10 стоят числа 6, 8 и 9."
+  },
+  {
+    "id": "yard.g1.040",
+    "no": 117,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Отметь все примеры, в которых ответ равен 10.",
+    "answer": {
+      "kind": "multi",
+      "options": [
+        "6 + 4",
+        "7 + 2",
+        "5 + 5",
+        "8 + 3",
+        "9 + 1"
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    },
+    "solution": "6 + 4 = 10, 5 + 5 = 10 и 9 + 1 = 10."
+  },
+  {
+    "id": "yard.g1.041",
+    "no": 118,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Расставь числа от самого маленького (сверху) к самому большому.",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "3",
+        "7",
+        "11",
+        "15"
+      ]
+    },
+    "solution": "3 < 7 < 11 < 15."
+  },
+  {
+    "id": "yard.g1.042",
+    "no": 119,
+    "grade": 1,
+    "line": "time",
+    "level": 1,
+    "verified": true,
+    "text": "Расставь части дня по порядку с утра до ночи.",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "Утро",
+        "День",
+        "Вечер",
+        "Ночь"
+      ]
+    },
+    "solution": "Сначала утро, потом день, вечер и ночь."
+  },
+  {
+    "id": "yard.g1.043",
+    "no": 120,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Соедини пример и его ответ.",
+    "answer": {
+      "kind": "match",
+      "left": [
+        "3 + 4",
+        "9 − 3",
+        "5 + 5"
+      ],
+      "right": [
+        "6",
+        "10",
+        "7"
+      ],
+      "pairs": [
+        2,
+        0,
+        1
+      ]
+    },
+    "solution": "3 + 4 = 7, 9 − 3 = 6, 5 + 5 = 10."
+  },
+  {
+    "id": "yard.g1.044",
+    "no": 121,
+    "grade": 1,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "Соедини фигуру и число её углов.",
+    "answer": {
+      "kind": "match",
+      "left": [
+        "Треугольник",
+        "Квадрат",
+        "Пятиугольник"
+      ],
+      "right": [
+        "4",
+        "5",
+        "3"
+      ],
+      "pairs": [
+        2,
+        0,
+        1
+      ]
+    },
+    "solution": "У треугольника 3 угла, у квадрата 4, у пятиугольника 5."
+  },
+  {
+    "id": "yard.g1.045",
+    "no": 122,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "У Оли и Коли вместе 8 мячей, поровну у каждого. Сколько мячей у Оли и сколько у Коли?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "У Оли",
+          "value": 4
+        },
+        {
+          "label": "У Коли",
+          "value": 4
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "8 пополам — по 4 мяча."
+  },
+  {
+    "id": "yard.g1.046",
+    "no": 123,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Вставь пропущенные числа в равенство: к 6 прибавили 4 и получили итог.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        null,
+        "+",
+        null,
+        "=",
+        null
+      ],
+      "values": [
+        6,
+        4,
+        10
+      ]
+    },
+    "solution": "6 + 4 = 10."
+  },
+  {
+    "id": "yard.g1.047",
+    "no": 124,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Выбери верный знак в сравнении чисел.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "7 + 2",
+        [
+          "<",
+          "=",
+          ">"
+        ],
+        "8"
+      ],
+      "correct": [
+        2
+      ]
+    },
+    "solution": "7 + 2 = 9, а 9 > 8."
+  },
+  {
+    "id": "yard.g1.048",
+    "no": 125,
+    "grade": 1,
+    "line": "sport",
+    "level": 1,
+    "verified": true,
+    "text": "Вдоль поля в один ряд стоят 5 флажков: первый красный, второй зелёный, третий красный и так далее через один. Сколько красных флажков стоит вдоль поля?",
+    "answer": 3,
+    "solution": "Красные флажки стоят на нечётных местах: 1-м, 3-м и 5-м — всего 3 красных флажка."
+  },
+  {
+    "id": "yard.g1.049",
+    "no": 126,
+    "grade": 1,
+    "line": "sport",
+    "level": 2,
+    "verified": true,
+    "text": "Капитан раздал всем игрокам своей команды, кроме себя, по 2 мяча — всего 8 мячей. Сколько всего игроков в команде вместе с капитаном?",
+    "answer": 5,
+    "solution": "8 мячей по 2 на человека хватило 4 игрокам. Вместе с капитаном в команде 4 + 1 = 5 игроков."
+  },
+  {
+    "id": "yard.g1.050",
+    "no": 127,
+    "grade": 1,
+    "line": "comb",
+    "level": 3,
+    "verified": true,
+    "text": "У Миши есть зелёная и белая футболки, а также чёрные и серые шорты. Сколько разных нарядов он может надеть?",
+    "answer": 4,
+    "solution": "К каждой из 2 футболок подходят 2 пары шорт: 2 + 2 = 4."
+  },
+  {
+    "id": "yard.g2.001",
+    "no": 128,
+    "grade": 2,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "На весах 2 груши уравновешивают 6 яблок. Сколько яблок уравновесят 3 такие груши?",
+    "answer": 9,
+    "solution": "1 груша = 3 яблока, значит 3 груши = 3 + 3 + 3 = 9 яблок.",
+    "figure": "art/tasks/scale-pears.webp"
+  },
+  {
+    "id": "yard.g2.002",
+    "no": 129,
+    "grade": 2,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "Из кубиков построили 3 одинаковые башенки по 6 кубиков в каждой и ещё 4 кубика осталось. Сколько всего было кубиков?",
+    "answer": 22,
+    "solution": "3 · 6 = 18; 18 + 4 = 22 кубика.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><line x1=\"14\" y1=\"110\" x2=\"166\" y2=\"110\" stroke=\"#334155\" stroke-width=\"3\"/><rect x=\"20\" y=\"94\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"20\" y=\"80\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"20\" y=\"66\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"20\" y=\"52\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"20\" y=\"38\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"20\" y=\"24\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"56\" y=\"94\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"56\" y=\"80\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"56\" y=\"66\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"56\" y=\"52\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"56\" y=\"38\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"56\" y=\"24\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"92\" y=\"94\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"92\" y=\"80\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"92\" y=\"66\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"92\" y=\"52\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"92\" y=\"38\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"92\" y=\"24\" width=\"24\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"132\" y=\"94\" width=\"12\" height=\"12\" rx=\"2\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"148\" y=\"94\" width=\"12\" height=\"12\" rx=\"2\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"132\" y=\"80\" width=\"12\" height=\"12\" rx=\"2\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"148\" y=\"80\" width=\"12\" height=\"12\" rx=\"2\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
+    "id": "yard.g2.003",
+    "no": 130,
+    "grade": 2,
+    "line": "sport",
+    "level": 2,
+    "verified": true,
+    "text": "На поле расставили 4 ряда по 5 фишек. Потом 3 фишки убрали. Сколько фишек осталось на поле?",
+    "answer": 17,
+    "solution": "4 · 5 = 20; 20 − 3 = 17 фишек.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"8\" y=\"8\" width=\"164\" height=\"110\" rx=\"8\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"2.5\"/><rect x=\"16\" y=\"16\" width=\"148\" height=\"94\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2\"/><circle cx=\"34\" cy=\"30\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"62\" cy=\"30\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"90\" cy=\"30\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"118\" cy=\"30\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"146\" cy=\"30\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"34\" cy=\"52\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"62\" cy=\"52\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"90\" cy=\"52\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"118\" cy=\"52\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"146\" cy=\"52\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"34\" cy=\"74\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"62\" cy=\"74\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"90\" cy=\"74\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"118\" cy=\"74\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"146\" cy=\"74\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"34\" cy=\"96\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"62\" cy=\"96\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"90\" cy=\"96\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"118\" cy=\"96\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"146\" cy=\"96\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/></svg>"
+  },
+  {
+    "id": "yard.g2.004",
+    "no": 131,
+    "grade": 3,
+    "line": "time",
+    "level": 2,
+    "verified": true,
+    "text": "Ребята вышли в парк в 4 часа дня, а вернулись в 6 часов 30 минут. Сколько минут они гуляли? Выбери верный ответ.",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "120 минут",
+        "150 минут",
+        "90 минут",
+        "180 минут"
+      ],
+      "correct": 1
+    },
+    "solution": "Прошло 2 часа 30 минут = 60 + 60 + 30 = 150 минут.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"46\" cy=\"63\" r=\"34\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"46.0\" y1=\"35.0\" x2=\"46.0\" y2=\"30.0\" stroke=\"#334155\" stroke-width=\"2\"/><line x1=\"61.0\" y1=\"37.0\" x2=\"62.5\" y2=\"34.4\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"72.0\" y1=\"48.0\" x2=\"74.6\" y2=\"46.5\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"74.0\" y1=\"63.0\" x2=\"79.0\" y2=\"63.0\" stroke=\"#334155\" stroke-width=\"2\"/><line x1=\"72.0\" y1=\"78.0\" x2=\"74.6\" y2=\"79.5\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"61.0\" y1=\"89.0\" x2=\"62.5\" y2=\"91.6\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"46.0\" y1=\"91.0\" x2=\"46.0\" y2=\"96.0\" stroke=\"#334155\" stroke-width=\"2\"/><line x1=\"31.0\" y1=\"89.0\" x2=\"29.5\" y2=\"91.6\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"20.0\" y1=\"78.0\" x2=\"17.4\" y2=\"79.5\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"18.0\" y1=\"63.0\" x2=\"13.0\" y2=\"63.0\" stroke=\"#334155\" stroke-width=\"2\"/><line x1=\"20.0\" y1=\"48.0\" x2=\"17.4\" y2=\"46.5\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"31.0\" y1=\"37.0\" x2=\"29.5\" y2=\"34.4\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"46\" y1=\"63\" x2=\"61.3\" y2=\"71.8\" stroke=\"#1e293b\" stroke-width=\"3.2\"/><line x1=\"46\" y1=\"63\" x2=\"46.0\" y2=\"37.2\" stroke=\"#2f9a27\" stroke-width=\"2\"/><circle cx=\"46\" cy=\"63\" r=\"3\" fill=\"#e06d2b\"/><line x1=\"84\" y1=\"63\" x2=\"96\" y2=\"63\" stroke=\"#475569\" stroke-width=\"2.5\"/><polygon points=\"94,58 100,63 94,68\" fill=\"#475569\"/><circle cx=\"134\" cy=\"63\" r=\"34\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"134.0\" y1=\"35.0\" x2=\"134.0\" y2=\"30.0\" stroke=\"#334155\" stroke-width=\"2\"/><line x1=\"149.0\" y1=\"37.0\" x2=\"150.5\" y2=\"34.4\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"160.0\" y1=\"48.0\" x2=\"162.6\" y2=\"46.5\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"162.0\" y1=\"63.0\" x2=\"167.0\" y2=\"63.0\" stroke=\"#334155\" stroke-width=\"2\"/><line x1=\"160.0\" y1=\"78.0\" x2=\"162.6\" y2=\"79.5\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"149.0\" y1=\"89.0\" x2=\"150.5\" y2=\"91.6\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"134.0\" y1=\"91.0\" x2=\"134.0\" y2=\"96.0\" stroke=\"#334155\" stroke-width=\"2\"/><line x1=\"119.0\" y1=\"89.0\" x2=\"117.5\" y2=\"91.6\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"108.0\" y1=\"78.0\" x2=\"105.4\" y2=\"79.5\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"106.0\" y1=\"63.0\" x2=\"101.0\" y2=\"63.0\" stroke=\"#334155\" stroke-width=\"2\"/><line x1=\"108.0\" y1=\"48.0\" x2=\"105.4\" y2=\"46.5\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"119.0\" y1=\"37.0\" x2=\"117.5\" y2=\"34.4\" stroke=\"#334155\" stroke-width=\"1\"/><line x1=\"134\" y1=\"63\" x2=\"129.4\" y2=\"80.1\" stroke=\"#1e293b\" stroke-width=\"3.2\"/><line x1=\"134\" y1=\"63\" x2=\"134.0\" y2=\"88.8\" stroke=\"#2f9a27\" stroke-width=\"2\"/><circle cx=\"134\" cy=\"63\" r=\"3\" fill=\"#e06d2b\"/></svg>"
+  },
+  {
+    "id": "yard.g2.005",
+    "no": 132,
+    "grade": 2,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "В забеге участвовали 4 зверька: заяц, белка, лиса и ёжик. Заяц финишировал сразу за белкой, а лиса — между зайцем и ёжиком. Кто прибежал первым?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "Белка",
+        "Заяц",
+        "Лиса",
+        "Ёжик"
+      ],
+      "correct": 0
+    },
+    "solution": "Порядок: белка → заяц → лиса → ёжик. Первой была белка."
+  },
+  {
+    "id": "yard.g2.006",
+    "no": 133,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Два одинаковых арбуза разрезали на 8 долек каждый. 5 долек раздали игрокам. Сколько долек осталось?",
+    "answer": 11,
+    "solution": "Всего 8 + 8 = 16 долек; 16 − 5 = 11.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"52\" cy=\"63\" r=\"32\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"2.5\"/><circle cx=\"52\" cy=\"63\" r=\"27\" fill=\"#ef4444\" stroke=\"#86efac\" stroke-width=\"2\"/><line x1=\"25.0\" y1=\"63.0\" x2=\"79.0\" y2=\"63.0\" stroke=\"#ffffff\" stroke-width=\"1.5\"/><line x1=\"32.9\" y1=\"43.9\" x2=\"71.1\" y2=\"82.1\" stroke=\"#ffffff\" stroke-width=\"1.5\"/><line x1=\"52.0\" y1=\"36.0\" x2=\"52.0\" y2=\"90.0\" stroke=\"#ffffff\" stroke-width=\"1.5\"/><line x1=\"71.1\" y1=\"43.9\" x2=\"32.9\" y2=\"82.1\" stroke=\"#ffffff\" stroke-width=\"1.5\"/><circle cx=\"128\" cy=\"63\" r=\"32\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"2.5\"/><circle cx=\"128\" cy=\"63\" r=\"27\" fill=\"#ef4444\" stroke=\"#86efac\" stroke-width=\"2\"/><line x1=\"101.0\" y1=\"63.0\" x2=\"155.0\" y2=\"63.0\" stroke=\"#ffffff\" stroke-width=\"1.5\"/><line x1=\"108.9\" y1=\"43.9\" x2=\"147.1\" y2=\"82.1\" stroke=\"#ffffff\" stroke-width=\"1.5\"/><line x1=\"128.0\" y1=\"36.0\" x2=\"128.0\" y2=\"90.0\" stroke=\"#ffffff\" stroke-width=\"1.5\"/><line x1=\"147.1\" y1=\"43.9\" x2=\"108.9\" y2=\"82.1\" stroke=\"#ffffff\" stroke-width=\"1.5\"/></svg>"
+  },
+  {
+    "id": "yard.g2.007",
+    "no": 134,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "В секции 3 группы по 7 ребят. Сколько всего ребят в секции?",
+    "answer": 21,
+    "solution": "3 · 7 = 21.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#eef9ee\" stroke=\"#86efac\" stroke-width=\"2\"/><rect x=\"16\" y=\"18\" width=\"44\" height=\"90\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><circle cx=\"29\" cy=\"32\" r=\"5.5\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"47\" cy=\"32\" r=\"5.5\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"29\" cy=\"52\" r=\"5.5\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"47\" cy=\"52\" r=\"5.5\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"29\" cy=\"72\" r=\"5.5\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"47\" cy=\"72\" r=\"5.5\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"38\" cy=\"92\" r=\"5.5\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"68\" y=\"18\" width=\"44\" height=\"90\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><circle cx=\"81\" cy=\"32\" r=\"5.5\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"99\" cy=\"32\" r=\"5.5\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"81\" cy=\"52\" r=\"5.5\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"99\" cy=\"52\" r=\"5.5\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"81\" cy=\"72\" r=\"5.5\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"99\" cy=\"72\" r=\"5.5\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"90\" cy=\"92\" r=\"5.5\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"120\" y=\"18\" width=\"44\" height=\"90\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><circle cx=\"133\" cy=\"32\" r=\"5.5\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"151\" cy=\"32\" r=\"5.5\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"133\" cy=\"52\" r=\"5.5\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"151\" cy=\"52\" r=\"5.5\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"133\" cy=\"72\" r=\"5.5\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"151\" cy=\"72\" r=\"5.5\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><circle cx=\"142\" cy=\"92\" r=\"5.5\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
+    "id": "yard.g2.008",
+    "no": 135,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "На 4 скамейках сидят по 6 болельщиков. Сколько всего болельщиков?",
+    "answer": 24,
+    "solution": "4 · 6 = 24."
+  },
+  {
+    "id": "yard.g2.009",
+    "no": 136,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "В 5 коробках по 8 мячей. Сколько всего мячей?",
+    "answer": 40,
+    "solution": "5 · 8 = 40."
+  },
+  {
+    "id": "yard.g2.010",
+    "no": 137,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "У команды 6 пакетов по 4 бутылки воды. Сколько всего бутылок?",
+    "answer": 24,
+    "solution": "6 · 4 = 24."
+  },
+  {
+    "id": "yard.g2.011",
+    "no": 138,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "В мешке 27 мячей. Их разложили поровну в 3 корзины. Сколько мячей в каждой корзине?",
+    "answer": 9,
+    "solution": "27 : 3 = 9."
+  },
+  {
+    "id": "yard.g2.012",
+    "no": 139,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "32 флажка раздали поровну 4 ребятам. Сколько флажков получил каждый?",
+    "answer": 8,
+    "solution": "32 : 4 = 8."
+  },
+  {
+    "id": "yard.g2.013",
+    "no": 140,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "В первом тайме команда сделала 18 точных пасов, а во втором — на 7 больше. Сколько пасов сделали за два тайма?",
+    "answer": 43,
+    "solution": "Во 2-м тайме 18 + 7 = 25; всего 18 + 25 = 43."
+  },
+  {
+    "id": "yard.g2.014",
+    "no": 141,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "У Кати 24 наклейки, а у Вани на 6 меньше. Сколько наклеек у них вместе?",
+    "answer": 42,
+    "solution": "У Вани 24 − 6 = 18; вместе 24 + 18 = 42."
+  },
+  {
+    "id": "yard.g2.015",
+    "no": 142,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "На полке стояло 35 кубков. 16 кубков перенесли в новый зал, а 9 привезли с турнира. Сколько кубков стало на полке?",
+    "answer": 28,
+    "solution": "35 − 16 + 9 = 28."
+  },
+  {
+    "id": "yard.g2.016",
+    "no": 143,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "В автобусе ехали 45 человек. На первой остановке вышли 18, а вошли 12. Сколько человек стало в автобусе?",
+    "answer": 39,
+    "solution": "45 − 18 + 12 = 39."
+  },
+  {
+    "id": "yard.g2.017",
+    "no": 144,
+    "grade": 2,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Сторона квадратной клумбы равна 5 метрам. Чему равен её периметр (в метрах)?",
+    "answer": 20,
+    "solution": "У квадрата 4 равные стороны: 5 + 5 + 5 + 5 = 20 метров.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"45\" y=\"18\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"63\" y=\"18\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"81\" y=\"18\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"99\" y=\"18\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"117\" y=\"18\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"45\" y=\"36\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"63\" y=\"36\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"81\" y=\"36\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"99\" y=\"36\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"117\" y=\"36\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"45\" y=\"54\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"63\" y=\"54\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"81\" y=\"54\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"99\" y=\"54\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"117\" y=\"54\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"45\" y=\"72\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"63\" y=\"72\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"81\" y=\"72\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"99\" y=\"72\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"117\" y=\"72\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"45\" y=\"90\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"63\" y=\"90\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"81\" y=\"90\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"99\" y=\"90\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"117\" y=\"90\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/></svg>"
+  },
+  {
+    "id": "yard.g2.018",
+    "no": 145,
+    "grade": 2,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "Длина прямоугольной площадки 8 метров, а ширина 4 метра. Чему равен её периметр?",
+    "answer": 24,
+    "solution": "8 + 4 + 8 + 4 = 24 метра.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"18\" y=\"27\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"36\" y=\"27\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"54\" y=\"27\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"72\" y=\"27\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"90\" y=\"27\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"108\" y=\"27\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"126\" y=\"27\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"144\" y=\"27\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"18\" y=\"45\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"36\" y=\"45\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"54\" y=\"45\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"72\" y=\"45\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"90\" y=\"45\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"108\" y=\"45\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"126\" y=\"45\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"144\" y=\"45\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"18\" y=\"63\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"36\" y=\"63\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"54\" y=\"63\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"72\" y=\"63\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"90\" y=\"63\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"108\" y=\"63\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"126\" y=\"63\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"144\" y=\"63\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"18\" y=\"81\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"36\" y=\"81\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"54\" y=\"81\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"72\" y=\"81\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"90\" y=\"81\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"108\" y=\"81\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"126\" y=\"81\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/><rect x=\"144\" y=\"81\" width=\"18\" height=\"18\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.3\"/></svg>"
+  },
+  {
+    "id": "yard.g2.019",
+    "no": 146,
+    "grade": 2,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "На рисунке показаны башенки из кубиков. Сколько кубиков нужно добавить, чтобы все 4 башенки стали высотой 6 кубиков?",
+    "answer": 9,
+    "solution": "Сейчас 3 + 5 + 4 + 3 = 15 кубиков, нужно 4 · 6 = 24; 24 − 15 = 9.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><line x1=\"14\" y1=\"110\" x2=\"166\" y2=\"110\" stroke=\"#334155\" stroke-width=\"3\"/><rect x=\"18\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"55\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"55\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"55\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"55\" y=\"52\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"55\" y=\"38\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"92\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"92\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"92\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"92\" y=\"52\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"129\" y=\"94\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"129\" y=\"80\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.2\"/><rect x=\"129\" y=\"66\" width=\"26\" height=\"12\" rx=\"2\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.2\"/></svg>"
+  },
+  {
+    "id": "yard.g2.020",
+    "no": 147,
+    "grade": 2,
+    "line": "logic",
+    "level": 1,
+    "verified": true,
+    "text": "Вдоль дорожки поставили 6 флажков через каждые 2 метра. Какое расстояние от первого флажка до последнего?",
+    "answer": 10,
+    "solution": "Между 6 флажками 5 промежутков по 2 метра: 5 · 2 = 10 метров.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#eef9ee\" stroke=\"#86efac\" stroke-width=\"2\"/><line x1=\"20\" y1=\"92\" x2=\"160\" y2=\"92\" stroke=\"#1e293b\" stroke-width=\"3\"/><line x1=\"24\" y1=\"92\" x2=\"24\" y2=\"48\" stroke=\"#334155\" stroke-width=\"2.5\"/><polygon points=\"24,48 38,55 24,62\" fill=\"#2f9a27\"/><circle cx=\"24\" cy=\"92\" r=\"3\" fill=\"#1e293b\"/><line x1=\"50\" y1=\"92\" x2=\"50\" y2=\"48\" stroke=\"#334155\" stroke-width=\"2.5\"/><polygon points=\"50,48 64,55 50,62\" fill=\"#e06d2b\"/><circle cx=\"50\" cy=\"92\" r=\"3\" fill=\"#1e293b\"/><line x1=\"77\" y1=\"92\" x2=\"77\" y2=\"48\" stroke=\"#334155\" stroke-width=\"2.5\"/><polygon points=\"77,48 91,55 77,62\" fill=\"#2f9a27\"/><circle cx=\"77\" cy=\"92\" r=\"3\" fill=\"#1e293b\"/><line x1=\"103\" y1=\"92\" x2=\"103\" y2=\"48\" stroke=\"#334155\" stroke-width=\"2.5\"/><polygon points=\"103,48 117,55 103,62\" fill=\"#e06d2b\"/><circle cx=\"103\" cy=\"92\" r=\"3\" fill=\"#1e293b\"/><line x1=\"130\" y1=\"92\" x2=\"130\" y2=\"48\" stroke=\"#334155\" stroke-width=\"2.5\"/><polygon points=\"130,48 144,55 130,62\" fill=\"#2f9a27\"/><circle cx=\"130\" cy=\"92\" r=\"3\" fill=\"#1e293b\"/><line x1=\"156\" y1=\"92\" x2=\"156\" y2=\"48\" stroke=\"#334155\" stroke-width=\"2.5\"/><polygon points=\"156,48 170,55 156,62\" fill=\"#e06d2b\"/><circle cx=\"156\" cy=\"92\" r=\"3\" fill=\"#1e293b\"/></svg>"
+  },
+  {
+    "id": "yard.g2.021",
+    "no": 148,
+    "grade": 2,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "Бревно распилили на 4 части. Сколько распилов сделали?",
+    "answer": 3,
+    "solution": "Чтобы получить 4 части, нужно 4 − 1 = 3 распила."
+  },
+  {
+    "id": "yard.g2.022",
+    "no": 149,
+    "grade": 2,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "У трёх мальчиков вместе 15 конфет, у всех поровну. Сколько конфет у двух из них?",
+    "answer": 10,
+    "solution": "У каждого 15 : 3 = 5 конфет; у двоих 5 · 2 = 10."
+  },
+  {
+    "id": "yard.g2.023",
+    "no": 150,
+    "grade": 2,
+    "line": "logic",
+    "level": 3,
+    "verified": true,
+    "text": "Через 4 года Пете будет 13 лет. Сколько лет было Пете 2 года назад?",
+    "answer": 7,
+    "solution": "Сейчас Пете 13 − 4 = 9 лет; 2 года назад было 9 − 2 = 7 лет."
+  },
+  {
+    "id": "yard.g2.024",
+    "no": 151,
+    "grade": 2,
+    "line": "logic",
+    "level": 3,
+    "verified": true,
+    "text": "В очереди стоят 12 ребят. Аня 4-я с начала, а Боря 3-й с конца. Сколько ребят стоит между Аней и Борей?",
+    "answer": 5,
+    "solution": "12 − 4 − 3 = 5 ребят."
+  },
+  {
+    "id": "yard.g2.025",
+    "no": 152,
+    "grade": 2,
+    "line": "logic",
+    "level": 3,
+    "verified": true,
+    "text": "На двух полках стояло по 10 книг. С первой полки переложили 3 книги на вторую. На сколько больше книг стало на второй полке?",
+    "answer": 6,
+    "solution": "На первой стало 7, на второй 13; 13 − 7 = 6."
+  },
+  {
+    "id": "yard.g2.026",
+    "no": 153,
+    "grade": 2,
+    "line": "time",
+    "level": 1,
+    "verified": true,
+    "text": "Урок длится 40 минут, а перемена 15 минут. Сколько минут длятся урок и перемена вместе?",
+    "answer": 55,
+    "solution": "40 + 15 = 55 минут."
+  },
+  {
+    "id": "yard.g2.027",
+    "no": 154,
+    "grade": 2,
+    "line": "time",
+    "level": 2,
+    "verified": true,
+    "text": "На часах 11 часов 20 минут. Какое время покажут часы через 40 минут? Введи только число часов.",
+    "answer": 12,
+    "solution": "20 + 40 = 60 минут = 1 час; 11 + 1 = 12 часов.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"90\" cy=\"63\" r=\"50\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"3\"/><line x1=\"90\" y1=\"21\" x2=\"90\" y2=\"15\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"111\" y1=\"27\" x2=\"114\" y2=\"21\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"126\" y1=\"42\" x2=\"132\" y2=\"39\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"132\" y1=\"63\" x2=\"138\" y2=\"63\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"126\" y1=\"84\" x2=\"132\" y2=\"87\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"111\" y1=\"99\" x2=\"114\" y2=\"105\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"90\" y1=\"105\" x2=\"90\" y2=\"111\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"69\" y1=\"99\" x2=\"66\" y2=\"105\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"54\" y1=\"84\" x2=\"48\" y2=\"87\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"48\" y1=\"63\" x2=\"42\" y2=\"63\" stroke=\"#334155\" stroke-width=\"3\"/><line x1=\"54\" y1=\"42\" x2=\"48\" y2=\"39\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"69\" y1=\"27\" x2=\"66\" y2=\"21\" stroke=\"#334155\" stroke-width=\"1.5\"/><line x1=\"90\" y1=\"63\" x2=\"81\" y2=\"39\" stroke=\"#1e293b\" stroke-width=\"4\"/><line x1=\"90\" y1=\"63\" x2=\"123\" y2=\"82\" stroke=\"#2f9a27\" stroke-width=\"2.5\"/><circle cx=\"90\" cy=\"63\" r=\"4\" fill=\"#e06d2b\"/></svg>"
+  },
+  {
+    "id": "yard.g2.028",
+    "no": 155,
+    "grade": 2,
+    "line": "sport",
+    "level": 1,
+    "verified": true,
+    "text": "Команда выиграла 4 матча (по 3 очка за победу) и 2 сыграла вничью (по 1 очку). Сколько очков она набрала?",
+    "answer": 14,
+    "solution": "4 · 3 + 2 = 14 очков."
+  },
+  {
+    "id": "yard.g2.029",
+    "no": 156,
+    "grade": 2,
+    "line": "sport",
+    "level": 2,
+    "verified": true,
+    "text": "За гол головой на тренировке дают 2 очка, за гол ногой — 1 очко. Миша забил 3 гола головой и 5 ногой. Сколько очков он набрал?",
+    "answer": 11,
+    "solution": "3 · 2 + 5 = 11 очков."
+  },
+  {
+    "id": "yard.g2.030",
+    "no": 157,
+    "grade": 2,
+    "line": "comb",
+    "level": 2,
+    "verified": true,
+    "text": "В буфете есть 3 вида булочек и 2 вида сока. Сколькими способами можно выбрать булочку и сок?",
+    "answer": 6,
+    "solution": "3 · 2 = 6 способов."
+  },
+  {
+    "id": "yard.g2.031",
+    "no": 158,
+    "grade": 2,
+    "line": "comb",
+    "level": 3,
+    "verified": true,
+    "text": "Сколько двузначных чисел можно составить из цифр 2, 5 и 8, если цифры в числе не повторяются?",
+    "answer": 6,
+    "solution": "На первом месте любая из 3 цифр, на втором — одна из 2 оставшихся: 3 · 2 = 6."
+  },
+  {
+    "id": "yard.g2.032",
+    "no": 159,
+    "grade": 2,
+    "line": "frac",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери рисунки, на которых закрашена ровно половина клеток.",
+    "answer": {
+      "kind": "pictures",
+      "pictures": [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"24\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"8\" width=\"24\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"8\" y=\"32\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"32\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"24\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"8\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"8\" y=\"32\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"32\" width=\"24\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"12\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"20\" y=\"8\" width=\"12\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"8\" width=\"12\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"44\" y=\"8\" width=\"12\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"8\" y=\"32\" width=\"12\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"20\" y=\"32\" width=\"12\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"32\" y=\"32\" width=\"12\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"44\" y=\"32\" width=\"12\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"16\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"24\" y=\"8\" width=\"16\" height=\"24\" fill=\"#2f9a27\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"40\" y=\"8\" width=\"16\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"8\" y=\"32\" width=\"16\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"24\" y=\"32\" width=\"16\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/><rect x=\"40\" y=\"32\" width=\"16\" height=\"24\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.5\"/></svg>"
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    "solution": "Половина закрашена на 1-м (2 из 4) и 3-м (4 из 8) рисунках."
+  },
+  {
+    "id": "yard.g2.033",
+    "no": 160,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери рисунки, где кружков чётное число.",
+    "answer": {
+      "kind": "pictures",
+      "pictures": [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"48\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"16\" cy=\"34\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"34\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"48\" cy=\"34\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"48\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"16\" cy=\"34\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"34\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"18\" r=\"6\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"18\" r=\"6\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"48\" cy=\"18\" r=\"6\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"16\" cy=\"34\" r=\"6\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.5\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"32\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><circle cx=\"48\" cy=\"18\" r=\"6\" fill=\"#e06d2b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/></svg>"
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    "solution": "Чётные числа — 6 и 4 (рисунки 1 и 3)."
+  },
+  {
+    "id": "yard.g2.034",
+    "no": 161,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Отметь все чётные числа.",
+    "answer": {
+      "kind": "multi",
+      "options": [
+        "12",
+        "17",
+        "24",
+        "31",
+        "40"
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    },
+    "solution": "На 2 делятся 12, 24 и 40."
+  },
+  {
+    "id": "yard.g2.035",
+    "no": 162,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Отметь все примеры с ответом 24.",
+    "answer": {
+      "kind": "multi",
+      "options": [
+        "3 · 8",
+        "4 · 7",
+        "6 · 4",
+        "15 + 9",
+        "30 − 8"
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    },
+    "solution": "3 · 8 = 24, 6 · 4 = 24, 15 + 9 = 24."
+  },
+  {
+    "id": "yard.g2.036",
+    "no": 163,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Расставь суммы от самой маленькой (сверху) к самой большой.",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "9 + 5",
+        "8 + 9",
+        "12 + 8",
+        "15 + 10"
+      ]
+    },
+    "solution": "14 < 17 < 20 < 25."
+  },
+  {
+    "id": "yard.g2.037",
+    "no": 164,
+    "grade": 2,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "Расставь фигуры по числу сторон: сверху — с наименьшим числом сторон.",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "Треугольник",
+        "Квадрат",
+        "Пятиугольник",
+        "Шестиугольник"
+      ]
+    },
+    "solution": "3 < 4 < 5 < 6 сторон."
+  },
+  {
+    "id": "yard.g2.038",
+    "no": 165,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Соедини произведение и его значение.",
+    "answer": {
+      "kind": "match",
+      "left": [
+        "3 · 6",
+        "4 · 5",
+        "7 · 2"
+      ],
+      "right": [
+        "14",
+        "18",
+        "20"
+      ],
+      "pairs": [
+        1,
+        2,
+        0
+      ]
+    },
+    "solution": "3 · 6 = 18, 4 · 5 = 20, 7 · 2 = 14."
+  },
+  {
+    "id": "yard.g2.039",
+    "no": 166,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "В двух командах вместе 14 игроков, в первой на 2 больше, чем во второй. Сколько игроков в каждой команде?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "В первой",
+          "value": 8
+        },
+        {
+          "label": "Во второй",
+          "value": 6
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "(14 − 2) : 2 = 6 во второй и 6 + 2 = 8 в первой."
+  },
+  {
+    "id": "yard.g2.040",
+    "no": 167,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Вставь числа в равенство для 4 рядов по 5 стульев.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        null,
+        "×",
+        null,
+        "=",
+        null
+      ],
+      "values": [
+        4,
+        5,
+        20
+      ]
+    },
+    "solution": "4 × 5 = 20."
+  },
+  {
+    "id": "yard.g2.041",
+    "no": 168,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Выбери верный знак между выражениями.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "4 · 5",
+        [
+          "<",
+          "=",
+          ">"
+        ],
+        "3 · 7"
+      ],
+      "correct": [
+        0
+      ]
+    },
+    "solution": "4 · 5 = 20, а 3 · 7 = 21; 20 < 21."
+  },
+  {
+    "id": "yard.g2.042",
+    "no": 169,
+    "grade": 2,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "Какое число пропущено в ряду: 4, 8, 12, …, 20?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "14",
+        "15",
+        "16",
+        "18"
+      ],
+      "correct": 2
+    },
+    "solution": "Каждое следующее число на 4 больше: 12 + 4 = 16."
+  },
+  {
+    "id": "yard.g1.101",
+    "no": 401,
+    "grade": 1,
+    "line": "logic",
+    "level": 1,
+    "verified": true,
+    "text": "Три мяча разного размера лежат на полке. Красный мяч больше зелёного, а зелёный больше оранжевого. Какой мяч самый маленький?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "Красный",
+        "Зелёный",
+        "Оранжевый"
+      ],
+      "correct": 2
+    },
+    "solution": "Красный больше зелёного, а зелёный больше оранжевого — значит самый маленький оранжевый мяч."
+  },
+  {
+    "id": "yard.g1.102",
+    "no": 402,
+    "grade": 1,
+    "line": "time",
+    "level": 1,
+    "verified": true,
+    "text": "На часах ровно 7 часов (как на рисунке). Который час они покажут через 4 часа?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "11 часов",
+        "10 часов",
+        "12 часов",
+        "3 часа"
+      ],
+      "correct": 0
+    },
+    "solution": "К 7 часам прибавим 4 часа: 7 + 4 = 11. Через 4 часа часы покажут ровно 11 часов.",
+    "figure": "art/tasks/clock-seven.webp"
+  },
+  {
+    "id": "yard.g1.103",
+    "no": 403,
+    "grade": 1,
+    "line": "logic",
+    "level": 1,
+    "verified": true,
+    "text": "У ворот стоят 3 конуса: белый, зелёный и фиолетовый. Белый не крайний, а фиолетовый стоит левее белого. Какой конус стоит справа с краю?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "Белый",
+        "Зелёный",
+        "Фиолетовый"
+      ],
+      "correct": 1
+    },
+    "solution": "Белый не крайний — значит он посередине. Фиолетовый левее белого — значит слева. Тогда справа с краю стоит зелёный конус."
+  },
+  {
+    "id": "yard.g1.104",
+    "no": 404,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "На какие две одинаковые фигуры распадётся квадрат, если разрезать его по прямой от одного угла до противоположного?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "Из двух кругов",
+        "Из двух треугольников",
+        "Из двух квадратов",
+        "Из двух овалов"
+      ],
+      "correct": 1
+    },
+    "solution": "Диагональ делит квадрат ровно на два одинаковых треугольника."
+  },
+  {
+    "id": "yard.g1.105",
+    "no": 405,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "На скамейке сидели 5 ребят. Потом все они встали и построились в круг, взявшись за руки. Изменилось ли число ребят?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "Стало больше на 1",
+        "Стало меньше на 1",
+        "Осталось 5 ребят",
+        "Стало 10 ребят"
+      ],
+      "correct": 2
+    },
+    "solution": "Никто не ушёл и никто не пришёл, ребята только поменяли расположение — их осталось 5."
+  },
+  {
+    "id": "yard.g1.106",
+    "no": 406,
+    "grade": 1,
+    "line": "sport",
+    "level": 2,
+    "verified": true,
+    "text": "В футбольном турнире сыграли 3 команды: «Искра», «Комета» и «Волна». «Комета» забила больше голов, чем «Волна», но меньше, чем «Искра». Кто забил больше всех?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "Искра",
+        "Комета",
+        "Волна"
+      ],
+      "correct": 0
+    },
+    "solution": "«Искра» забила больше «Кометы», а «Комета» больше «Волны». Значит больше всех забила «Искра»."
+  },
+  {
+    "id": "yard.g1.107",
+    "no": 407,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери все пары чисел, которые в сумме дают ровно 10.",
+    "answer": {
+      "kind": "multi",
+      "options": [
+        "3 и 7",
+        "4 и 5",
+        "2 и 8",
+        "6 и 3",
+        "1 и 9"
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    },
+    "solution": "3 + 7 = 10, 2 + 8 = 10 и 1 + 9 = 10. Остальные дают 9."
+  },
+  {
+    "id": "yard.g1.108",
+    "no": 408,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Отметь все чётные числа, которые меньше 12.",
+    "answer": {
+      "kind": "multi",
+      "options": [
+        "4",
+        "7",
+        "10",
+        "14",
+        "6"
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    },
+    "solution": "Чётные числа делятся пополам без остатка: это 4, 10, 14 и 6. Меньше 12 из них — 4, 10 и 6."
+  },
+  {
+    "id": "yard.g1.109",
+    "no": 409,
+    "grade": 1,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "Отметь все фигуры, у которых ровно 4 угла.",
+    "answer": {
+      "kind": "multi",
+      "options": [
+        "Квадрат",
+        "Треугольник",
+        "Прямоугольник",
+        "Круг",
+        "Ромб"
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    },
+    "solution": "По 4 угла имеют квадрат, прямоугольник и ромб. У треугольника 3 угла, а у круга углов нет."
+  },
+  {
+    "id": "yard.g1.110",
+    "no": 410,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери все карточки, на которых ровно 4 кружка.",
+    "answer": {
+      "kind": "pictures",
+      "pictures": [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"22\" cy=\"22\" r=\"7\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"42\" cy=\"22\" r=\"7\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"22\" cy=\"42\" r=\"7\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"42\" cy=\"42\" r=\"7\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.8\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"20\" cy=\"32\" r=\"7\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"32\" cy=\"20\" r=\"7\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"44\" cy=\"32\" r=\"7\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"1.8\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"22\" r=\"6\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"32\" cy=\"22\" r=\"6\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"48\" cy=\"22\" r=\"6\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"24\" cy=\"42\" r=\"6\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"40\" cy=\"42\" r=\"6\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"15\" r=\"6.5\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"49\" cy=\"32\" r=\"6.5\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"32\" cy=\"49\" r=\"6.5\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><circle cx=\"15\" cy=\"32\" r=\"6.5\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.8\"/></svg>"
+      ],
+      "correct": [
+        0,
+        3
+      ]
+    },
+    "solution": "На первой карточке 4 зелёных кружка, на четвёртой — 4 бирюзовых. На второй их 3, на третьей — 5."
+  },
+  {
+    "id": "yard.g1.111",
+    "no": 411,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери все карточки, на которых фигура разделена ровно пополам.",
+    "answer": {
+      "kind": "pictures",
+      "pictures": [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"12\" y=\"16\" width=\"20\" height=\"32\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"32\" y=\"16\" width=\"20\" height=\"32\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"12\" y=\"16\" width=\"12\" height=\"32\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"24\" y=\"16\" width=\"28\" height=\"32\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"20\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M 32 12 A 20 20 0 0 0 32 52 Z\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"12\" y=\"16\" width=\"40\" height=\"10\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"12\" y=\"26\" width=\"40\" height=\"22\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    "solution": "На первой карточке прямоугольник разрезан ровно посередине, на третьей — круг разделён пополам. На остальных части неравные."
+  },
+  {
+    "id": "yard.g1.112",
+    "no": 412,
+    "grade": 1,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "Выбери все карточки, на которых квадрат находится внутри круга.",
+    "answer": {
+      "kind": "pictures",
+      "pictures": [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"22\" fill=\"#dcfce7\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"22\" y=\"22\" width=\"20\" height=\"20\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"12\" y=\"12\" width=\"40\" height=\"40\" fill=\"#ffedd5\" stroke=\"#1e293b\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"12\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"22\" fill=\"#f3e8ff\" stroke=\"#1e293b\" stroke-width=\"2\"/><polygon points=\"32,18 46,44 18,44\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"22\" fill=\"#ccfbf1\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"24\" y=\"24\" width=\"16\" height=\"16\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+      ],
+      "correct": [
+        0,
+        3
+      ]
+    },
+    "solution": "На первой и четвёртой карточках квадрат лежит внутри круга. На второй круг внутри квадрата, на третьей — треугольник."
+  },
+  {
+    "id": "yard.g1.113",
+    "no": 413,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "У Саши 5 наклеек, а у Димы на 3 наклейки больше. Сколько наклеек у Димы и сколько у них двоих вместе?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "У Димы",
+          "value": 8
+        },
+        {
+          "label": "Всего",
+          "value": 13
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "У Димы 5 + 3 = 8 наклеек. Вместе у ребят 5 + 8 = 13 наклеек."
+  },
+  {
+    "id": "yard.g1.114",
+    "no": 414,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "В двух корзинах лежат 10 мячей, причём в первой на 2 мяча больше, чем во второй. Сколько мячей в каждой корзине?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "В первой",
+          "value": 6
+        },
+        {
+          "label": "Во второй",
+          "value": 4
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "Уберём 2 лишних мяча: 10 − 2 = 8. Поделим 8 пополам — по 4 мяча. Вернём 2 в первую корзину: 4 + 2 = 6."
+  },
+  {
+    "id": "yard.g1.115",
+    "no": 415,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "На рисунке сложены плитки в 2 ряда по 4 плитки, и 3 плитки уже покрашены в зелёный цвет. Сколько всего плиток и сколько осталось покрасить?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "Всего",
+          "value": 8
+        },
+        {
+          "label": "Осталось",
+          "value": 5
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "В двух рядах по 4 плитки: 4 + 4 = 8 плиток. Осталось покрасить 8 − 3 = 5 плиток.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"22\" y=\"29\" width=\"34\" height=\"34\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"56\" y=\"29\" width=\"34\" height=\"34\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"90\" y=\"29\" width=\"34\" height=\"34\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"124\" y=\"29\" width=\"34\" height=\"34\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"22\" y=\"63\" width=\"34\" height=\"34\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"56\" y=\"63\" width=\"34\" height=\"34\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"90\" y=\"63\" width=\"34\" height=\"34\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"124\" y=\"63\" width=\"34\" height=\"34\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.116",
+    "no": 416,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "В первом тайме команда забила 3 гола, во втором — на 2 гола больше, чем в первом. Сколько голов забили во втором тайме и сколько за весь матч?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "Во втором тайме",
+          "value": 5
+        },
+        {
+          "label": "За весь матч",
+          "value": 8
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "Во втором тайме забили 3 + 2 = 5 голов, а за весь матч 3 + 5 = 8 голов."
+  },
+  {
+    "id": "yard.g1.117",
+    "no": 417,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "В коробке было 12 мелков. Утром взяли 3 мелка, а днём ещё 4 мелка. Сколько мелков взяли всего и сколько осталось в коробке?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "Взяли",
+          "value": 7
+        },
+        {
+          "label": "Осталось",
+          "value": 5
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "Всего взяли 3 + 4 = 7 мелков. Осталось 12 − 7 = 5 мелков."
+  },
+  {
+    "id": "yard.g1.118",
+    "no": 418,
+    "grade": 1,
+    "line": "time",
+    "level": 2,
+    "verified": true,
+    "text": "Сейчас на часах ровно 6 часов (как на рисунке). Который час был 2 часа назад и который час будет через 3 часа?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "2 часа назад",
+          "value": 4
+        },
+        {
+          "label": "Через 3 часа",
+          "value": 9
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "2 часа назад было 6 − 2 = 4 часа, а через 3 часа станет 6 + 3 = 9 часов.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"90\" cy=\"63\" r=\"44\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"90.0\" y1=\"27.0\" x2=\"90.0\" y2=\"21.0\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"109.5\" y1=\"29.2\" x2=\"111.0\" y2=\"26.6\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><line x1=\"123.8\" y1=\"43.5\" x2=\"126.4\" y2=\"42.0\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><line x1=\"126.0\" y1=\"63.0\" x2=\"132.0\" y2=\"63.0\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"123.8\" y1=\"82.5\" x2=\"126.4\" y2=\"84.0\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><line x1=\"109.5\" y1=\"96.8\" x2=\"111.0\" y2=\"99.4\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><line x1=\"90.0\" y1=\"99.0\" x2=\"90.0\" y2=\"105.0\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"70.5\" y1=\"96.8\" x2=\"69.0\" y2=\"99.4\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><line x1=\"56.2\" y1=\"82.5\" x2=\"53.6\" y2=\"84.0\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><line x1=\"54.0\" y1=\"63.0\" x2=\"48.0\" y2=\"63.0\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"56.2\" y1=\"43.5\" x2=\"53.6\" y2=\"42.0\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><line x1=\"70.5\" y1=\"29.2\" x2=\"69.0\" y2=\"26.6\" stroke=\"#1e293b\" stroke-width=\"1.5\"/><line x1=\"90\" y1=\"63\" x2=\"90\" y2=\"30\" stroke=\"#475569\" stroke-width=\"2.5\"/><line x1=\"90\" y1=\"63\" x2=\"90.0\" y2=\"87.0\" stroke=\"#ea580c\" stroke-width=\"4\"/><circle cx=\"90\" cy=\"63\" r=\"3.5\" fill=\"#1e293b\"/></svg>"
+  },
+  {
+    "id": "yard.g1.119",
+    "no": 419,
+    "grade": 1,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "Из зелёных и оранжевых кубиков сложили лесенку в 4 ступеньки высотой 1, 2, 3 и 4 кубика (как на рисунке). Сколько всего кубиков в этой лесенке и сколько ещё кубиков нужно добавить сверху, чтобы получилась квадратная стенка 4 × 4 из 16 кубиков?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "Кубиков в лесенке",
+          "value": 10
+        },
+        {
+          "label": "Нужно добавить",
+          "value": 6
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "В лесенке 1 + 2 + 3 + 4 = 10 кубиков. Чтобы достроить её до стенки из 16 кубиков, не хватает 16 − 10 = 6 кубиков.",
+    "figure": "art/tasks/cubes-stairs-4.webp"
+  },
+  {
+    "id": "yard.g1.120",
+    "no": 420,
+    "grade": 1,
+    "line": "logic",
+    "level": 3,
+    "verified": true,
+    "text": "У Миши, Толи и Жени вместе 12 значков, причём у каждого следующее число на 1 больше предыдущего (у Миши меньше всех, у Жени больше всех). Сколько значков у каждого?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "У Миши",
+          "value": 3
+        },
+        {
+          "label": "У Толи",
+          "value": 4
+        },
+        {
+          "label": "У Жени",
+          "value": 5
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "Три подряд идущих числа в сумме дают 12 — это 3, 4 и 5: 3 + 4 + 5 = 12."
+  },
+  {
+    "id": "yard.g1.121",
+    "no": 421,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Вставь пропущенное число, чтобы равенство стало верным.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        "7",
+        "+",
+        null,
+        "=",
+        "12"
+      ],
+      "values": [
+        5
+      ]
+    },
+    "solution": "Чтобы из 7 получить 12, нужно прибавить 5: 7 + 5 = 12."
+  },
+  {
+    "id": "yard.g1.122",
+    "no": 422,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Вставь пропущенное число в вычитание.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        "15",
+        "−",
+        null,
+        "=",
+        "9"
+      ],
+      "values": [
+        6
+      ]
+    },
+    "solution": "Из 15 вычли 6 и получили 9: 15 − 6 = 9."
+  },
+  {
+    "id": "yard.g1.123",
+    "no": 423,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Катя задумала число, отняла от него 4 и получила 7. Вставь задуманное число.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        null,
+        "−",
+        "4",
+        "=",
+        "7"
+      ],
+      "values": [
+        11
+      ]
+    },
+    "solution": "Если после вычитания 4 осталось 7, то сначала было 7 + 4 = 11."
+  },
+  {
+    "id": "yard.g1.124",
+    "no": 424,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "На левой чаше весов оранжевый мяч и 3 гирьки по 1 кг, а на правой — 8 таких же гирек. Весы в равновесии. Заполни равенство для массы мяча.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        null,
+        "+",
+        "3",
+        "=",
+        "8"
+      ],
+      "values": [
+        5
+      ]
+    },
+    "solution": "Снимем по 3 гирьки с обеих чаш: мяч весит 8 − 3 = 5 кг. Проверка: 5 + 3 = 8.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><polygon points=\"90,62 76,110 104,110\" fill=\"#64748b\"/><rect x=\"64\" y=\"108\" width=\"52\" height=\"8\" rx=\"4\" fill=\"#334155\"/><line x1=\"28\" y1=\"64\" x2=\"152\" y2=\"64\" stroke=\"#1e293b\" stroke-width=\"4\"/><line x1=\"40\" y1=\"64\" x2=\"40\" y2=\"82\" stroke=\"#475569\" stroke-width=\"2\"/><line x1=\"140\" y1=\"64\" x2=\"140\" y2=\"82\" stroke=\"#475569\" stroke-width=\"2\"/><rect x=\"12\" y=\"82\" width=\"56\" height=\"7\" rx=\"3\" fill=\"#2f9a27\"/><rect x=\"112\" y=\"82\" width=\"56\" height=\"7\" rx=\"3\" fill=\"#2f9a27\"/><circle cx=\"24\" cy=\"73\" r=\"8\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"1.6\"/><rect x=\"34\" y=\"69\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/><rect x=\"46\" y=\"69\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/><rect x=\"58\" y=\"69\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/><rect x=\"116\" y=\"69\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/><rect x=\"128\" y=\"69\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/><rect x=\"140\" y=\"69\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/><rect x=\"152\" y=\"69\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/><rect x=\"124\" y=\"55\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/><rect x=\"136\" y=\"55\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/><rect x=\"148\" y=\"55\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/><rect x=\"160\" y=\"55\" width=\"10\" height=\"12\" rx=\"2\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.4\"/></svg>"
+  },
+  {
+    "id": "yard.g1.125",
+    "no": 425,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "В первом ящике 6 мячей, во втором 5 мячей, а 3 мяча уже вынесли на поле. Вставь число мячей в первом ящике и найди, сколько мячей осталось в ящиках.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        null,
+        "+",
+        "5",
+        "−",
+        "3",
+        "=",
+        null
+      ],
+      "values": [
+        6,
+        8
+      ]
+    },
+    "solution": "В двух ящиках было 6 + 5 = 11 мячей. После того как вынесли 3, осталось 11 − 3 = 8 мячей."
+  },
+  {
+    "id": "yard.g1.126",
+    "no": 426,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Подбери пропущенное число, чтобы левая и правая части равенства стали равны.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        "8",
+        "+",
+        "4",
+        "=",
+        "9",
+        "+",
+        null
+      ],
+      "values": [
+        3
+      ]
+    },
+    "solution": "Слева 8 + 4 = 12. Чтобы справа тоже стало 12, к 9 нужно прибавить 3."
+  },
+  {
+    "id": "yard.g1.127",
+    "no": 427,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Уравняй обе части: вставь пропущенное число.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        "14",
+        "−",
+        "5",
+        "=",
+        null,
+        "+",
+        "2"
+      ],
+      "values": [
+        7
+      ]
+    },
+    "solution": "Слева 14 − 5 = 9. Значит справа нужно 7 + 2 = 9."
+  },
+  {
+    "id": "yard.g1.128",
+    "no": 428,
+    "grade": 1,
+    "line": "arith",
+    "level": 3,
+    "verified": true,
+    "text": "Три одинаковых числа в сумме дают 15. Вставь это число в каждое окошко.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        null,
+        "+",
+        null,
+        "+",
+        null,
+        "=",
+        "15"
+      ],
+      "values": [
+        5,
+        5,
+        5
+      ]
+    },
+    "solution": "5 + 5 + 5 = 15, значит в каждом окошке стоит число 5."
+  },
+  {
+    "id": "yard.g1.129",
+    "no": 429,
+    "grade": 1,
+    "line": "frac",
+    "level": 1,
+    "verified": true,
+    "text": "Круглый пирог разрезали ровно на 2 одинаковые части и одну часть закрасили зелёным (как на рисунке). Какая часть пирога закрашена?",
+    "answer": {
+      "kind": "fraction",
+      "num": 1,
+      "den": 2,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Пирог разделили на 2 равные части и взяли 1 — это половина, то есть 1/2.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"90\" cy=\"63\" r=\"44\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M 90 19 A 44 44 0 0 0 90 107 Z\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/><line x1=\"90\" y1=\"19\" x2=\"90\" y2=\"107\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.130",
+    "no": 430,
+    "grade": 1,
+    "line": "frac",
+    "level": 1,
+    "verified": true,
+    "text": "Полоску разделили на 3 равные дольки и одну дольку закрасили оранжевым (как на рисунке). Какая часть полоски закрашена?",
+    "answer": {
+      "kind": "fraction",
+      "num": 1,
+      "den": 3,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Из 3 равных долек закрашена 1 — это одна треть, то есть 1/3.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"18.0\" y=\"44\" width=\"48.0\" height=\"38\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"66.0\" y=\"44\" width=\"48.0\" height=\"38\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"114.0\" y=\"44\" width=\"48.0\" height=\"38\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.131",
+    "no": 431,
+    "grade": 1,
+    "line": "frac",
+    "level": 1,
+    "verified": true,
+    "text": "Круглую пиццу разрезали на 4 равных куска, и 1 кусок уже переложили на белую тарелку (как на рисунке). Какую часть всей пиццы положили на тарелку?",
+    "answer": {
+      "kind": "fraction",
+      "num": 1,
+      "den": 4,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Вся пицца состоит из 4 равных кусков, на тарелке лежит 1 кусок — это 1/4 пиццы.",
+    "figure": "art/tasks/pizza-quarters.webp"
+  },
+  {
+    "id": "yard.g1.132",
+    "no": 432,
+    "grade": 1,
+    "line": "frac",
+    "level": 1,
+    "verified": true,
+    "text": "Шоколадку разделили на 3 равные дольки, и 2 дольки закрашены на рисунке. Какая часть шоколадки закрашена?",
+    "answer": {
+      "kind": "fraction",
+      "num": 2,
+      "den": 3,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Всего 3 равные дольки, из них закрашены 2 — это две трети, то есть 2/3.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"18.0\" y=\"44\" width=\"48.0\" height=\"38\" fill=\"#78350f\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"66.0\" y=\"44\" width=\"48.0\" height=\"38\" fill=\"#78350f\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"114.0\" y=\"44\" width=\"48.0\" height=\"38\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.133",
+    "no": 433,
+    "grade": 1,
+    "line": "frac",
+    "level": 1,
+    "verified": true,
+    "text": "Футбольное поле поделили на 4 равные полосы, и 3 полосы уже полили (они тёмно-зелёные на рисунке). Какую часть поля полили?",
+    "answer": {
+      "kind": "fraction",
+      "num": 3,
+      "den": 4,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Из 4 равных полос полили 3 — это три четверти, то есть 3/4.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#eef9ee\" stroke=\"#86efac\" stroke-width=\"2\"/><rect x=\"22.0\" y=\"23\" width=\"34.0\" height=\"80\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"2\"/><rect x=\"56.0\" y=\"23\" width=\"34.0\" height=\"80\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"2\"/><rect x=\"90.0\" y=\"23\" width=\"34.0\" height=\"80\" fill=\"#2f9a27\" stroke=\"#14532d\" stroke-width=\"2\"/><rect x=\"124.0\" y=\"23\" width=\"34.0\" height=\"80\" fill=\"#dcfce7\" stroke=\"#14532d\" stroke-width=\"2\"/><circle cx=\"90\" cy=\"63\" r=\"14\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.134",
+    "no": 434,
+    "grade": 1,
+    "line": "frac",
+    "level": 2,
+    "verified": true,
+    "text": "Квадратный платок разделили на 4 равных треугольника и один закрасили фиолетовым (как на рисунке). Какая часть платка осталась белой?",
+    "answer": {
+      "kind": "fraction",
+      "num": 3,
+      "den": 4,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Всего 4 равных треугольника, фиолетовый 1, значит белых осталось 4 − 1 = 3. Белая часть — 3/4.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><polygon points=\"50,23 130,23 90,63\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"2\"/><polygon points=\"130,23 130,103 90,63\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><polygon points=\"130,103 50,103 90,63\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><polygon points=\"50,103 50,23 90,63\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.135",
+    "no": 435,
+    "grade": 1,
+    "line": "frac",
+    "level": 2,
+    "verified": true,
+    "text": "Вишнёвый пирог разрезали на 3 равных куска, и 1 кусок отодвинули в сторону (как на рисунке). Какая часть пирога осталась лежать вместе слева?",
+    "answer": {
+      "kind": "fraction",
+      "num": 2,
+      "den": 3,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Всего в пироге 3 равных куска, из них 2 куска остались вместе — это 2/3 пирога.",
+    "figure": "art/tasks/pie-thirds.webp"
+  },
+  {
+    "id": "yard.g1.136",
+    "no": 436,
+    "grade": 1,
+    "line": "frac",
+    "level": 2,
+    "verified": true,
+    "text": "Полоску разделили на 4 равные клетки, и 3 клетки закрасили бирюзовым (как на рисунке). Какая часть полоски осталась незакрашенной?",
+    "answer": {
+      "kind": "fraction",
+      "num": 1,
+      "den": 4,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Из 4 равных клеток белой осталась ровно 1 — это 1/4.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"18.0\" y=\"44\" width=\"36.0\" height=\"38\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"54.0\" y=\"44\" width=\"36.0\" height=\"38\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"90.0\" y=\"44\" width=\"36.0\" height=\"38\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"126.0\" y=\"44\" width=\"36.0\" height=\"38\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g1.137",
+    "no": 437,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери верный знак сравнения между выражениями.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "6 + 5",
+        [
+          "<",
+          "=",
+          ">"
+        ],
+        "12"
+      ],
+      "correct": [
+        0
+      ]
+    },
+    "solution": "6 + 5 = 11, а 11 меньше 12, значит ставим знак <."
+  },
+  {
+    "id": "yard.g1.138",
+    "no": 438,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери верный знак, чтобы запись стала правдивой.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "13 − 4",
+        [
+          "<",
+          "=",
+          ">"
+        ],
+        "4 + 5"
+      ],
+      "correct": [
+        1
+      ]
+    },
+    "solution": "13 − 4 = 9 и 4 + 5 = 9, значит обе части равны (=)."
+  },
+  {
+    "id": "yard.g1.139",
+    "no": 439,
+    "grade": 1,
+    "line": "logic",
+    "level": 1,
+    "verified": true,
+    "text": "Дополни верное утверждение о днях недели.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "Если вчера была пятница, то завтра будет",
+        [
+          "суббота",
+          "воскресенье",
+          "понедельник"
+        ]
+      ],
+      "correct": [
+        1
+      ]
+    },
+    "solution": "Если вчера была пятница, то сегодня суббота, а завтра — воскресенье."
+  },
+  {
+    "id": "yard.g1.140",
+    "no": 440,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери знак действия, чтобы равенство стало верным.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "14",
+        [
+          "+",
+          "−"
+        ],
+        "6 = 8"
+      ],
+      "correct": [
+        1
+      ]
+    },
+    "solution": "14 − 6 = 8, а 14 + 6 = 20. Нужен знак «−»."
+  },
+  {
+    "id": "yard.g1.141",
+    "no": 441,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери правильное слово о фигурах.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "У квадрата сторон",
+        [
+          "меньше, чем",
+          "столько же, сколько",
+          "больше, чем"
+        ],
+        "у треугольника"
+      ],
+      "correct": [
+        2
+      ]
+    },
+    "solution": "У квадрата 4 стороны, а у треугольника 3. Значит у квадрата сторон больше."
+  },
+  {
+    "id": "yard.g1.142",
+    "no": 442,
+    "grade": 1,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Выбери оба верных знака, чтобы получилось 10.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "9",
+        [
+          "+",
+          "−"
+        ],
+        "4",
+        [
+          "+",
+          "−"
+        ],
+        "3 = 10"
+      ],
+      "correct": [
+        0,
+        1
+      ]
+    },
+    "solution": "9 + 4 = 13, а 13 − 3 = 10. Подходят знаки «+» и «−»."
+  },
+  {
+    "id": "yard.g1.143",
+    "no": 443,
+    "grade": 1,
+    "line": "time",
+    "level": 2,
+    "verified": true,
+    "text": "Матч начался в 4 часа и длился 2 часа. Дополни предложение.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "Матч закончился в",
+        [
+          "2 часа",
+          "5 часов",
+          "6 часов",
+          "7 часов"
+        ]
+      ],
+      "correct": [
+        2
+      ]
+    },
+    "solution": "4 + 2 = 6 часов."
+  },
+  {
+    "id": "yard.g1.144",
+    "no": 444,
+    "grade": 1,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "Кот тяжелее щенка, а щенок тяжелее хомяка. Выбери верное слово.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "Кот",
+        [
+          "легче",
+          "тяжелее"
+        ],
+        "хомяка"
+      ],
+      "correct": [
+        1
+      ]
+    },
+    "solution": "Кот тяжелее щенка, а щенок тяжелее хомяка, значит кот точно тяжелее хомяка."
+  },
+  {
+    "id": "yard.g1.145",
+    "no": 445,
+    "grade": 1,
+    "line": "arith",
+    "level": 3,
+    "verified": true,
+    "text": "Выбери верный знак между двумя суммами, не считая до конца.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "8 + 7",
+        [
+          "<",
+          "=",
+          ">"
+        ],
+        "7 + 9"
+      ],
+      "correct": [
+        0
+      ]
+    },
+    "solution": "Слагаемое 7 есть с обеих сторон, а 8 < 9. Значит 8 + 7 < 7 + 9 (15 < 16)."
+  },
+  {
+    "id": "yard.g1.146",
+    "no": 446,
+    "grade": 1,
+    "line": "logic",
+    "level": 1,
+    "verified": true,
+    "text": "Расставь зверей от самого маленького (сверху) к самому большому: мышка, лиса, слон, кот.",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "Мышка",
+        "Кот",
+        "Лиса",
+        "Слон"
+      ]
+    },
+    "solution": "По росту: мышка меньше кота, кот меньше лисы, а слон самый большой."
+  },
+  {
+    "id": "yard.g1.147",
+    "no": 447,
+    "grade": 1,
+    "line": "time",
+    "level": 1,
+    "verified": true,
+    "text": "Расставь части суток по порядку, начиная с утра (сверху).",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "Утро",
+        "День",
+        "Вечер",
+        "Ночь"
+      ]
+    },
+    "solution": "Сутки идут по порядку: утро, затем день, вечер и ночь."
+  },
+  {
+    "id": "yard.g1.148",
+    "no": 448,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Расставь примеры на сложение по возрастанию ответа — от меньшего (сверху) к большему.",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "2 + 3",
+        "4 + 4",
+        "6 + 5",
+        "8 + 7"
+      ]
+    },
+    "solution": "Посчитаем: 2 + 3 = 5, 4 + 4 = 8, 6 + 5 = 11, 8 + 7 = 15. Порядок: 5 < 8 < 11 < 15."
+  },
+  {
+    "id": "yard.g1.149",
+    "no": 449,
+    "grade": 1,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "Антон выше Бори, но ниже Вани. Расставь мальчиков от самого низкого (сверху) к самому высокому.",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "Боря",
+        "Антон",
+        "Ваня"
+      ]
+    },
+    "solution": "Боря ниже Антона, а Антон ниже Вани — значит от самого низкого к самому высокому: Боря, Антон, Ваня."
+  },
+  {
+    "id": "yard.g1.150",
+    "no": 450,
+    "grade": 1,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "Расставь верёвки от самой короткой (сверху) к самой длинной: красная 11 шагов, зелёная 7 шагов, белая 15 шагов, оранжевая 9 шагов.",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "Зелёная (7 шагов)",
+        "Оранжевая (9 шагов)",
+        "Красная (11 шагов)",
+        "Белая (15 шагов)"
+      ]
+    },
+    "solution": "Сравниваем длины: 7 < 9 < 11 < 15."
+  },
+  {
+    "id": "yard.g1.151",
+    "no": 451,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Соедини каждую пару чисел с их суммой.",
+    "answer": {
+      "kind": "match",
+      "left": [
+        "7 + 6",
+        "9 + 5",
+        "8 + 8"
+      ],
+      "right": [
+        "16",
+        "13",
+        "14"
+      ],
+      "pairs": [
+        1,
+        2,
+        0
+      ]
+    },
+    "solution": "7 + 6 = 13, 9 + 5 = 14, 8 + 8 = 16."
+  },
+  {
+    "id": "yard.g1.152",
+    "no": 452,
+    "grade": 1,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Соедини фигуру с числом её сторон.",
+    "answer": {
+      "kind": "match",
+      "left": [
+        "Треугольник",
+        "Квадрат",
+        "Пятиугольник"
+      ],
+      "right": [
+        "4 стороны",
+        "5 сторон",
+        "3 стороны"
+      ],
+      "pairs": [
+        2,
+        0,
+        1
+      ]
+    },
+    "solution": "У треугольника 3 стороны, у квадрата — 4, у пятиугольника — 5."
+  },
+  {
+    "id": "yard.g1.153",
+    "no": 453,
+    "grade": 1,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Соедини вычитание с верным ответом.",
+    "answer": {
+      "kind": "match",
+      "left": [
+        "12 − 4",
+        "17 − 8",
+        "15 − 9"
+      ],
+      "right": [
+        "6",
+        "8",
+        "9"
+      ],
+      "pairs": [
+        1,
+        2,
+        0
+      ]
+    },
+    "solution": "12 − 4 = 8, 17 − 8 = 9, 15 − 9 = 6."
+  },
+  {
+    "id": "yard.g1.154",
+    "no": 454,
+    "grade": 1,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "На столе стоят три закрытые коробки с подарками: зелёная, красная и фиолетовая (как на рисунке). У Игоря коробка не красная и не зелёная, а у Лены — не зелёная. Соедини каждого друга с его коробкой.",
+    "answer": {
+      "kind": "match",
+      "left": [
+        "Игорь",
+        "Лена",
+        "Рома"
+      ],
+      "right": [
+        "Зелёная коробка",
+        "Фиолетовая коробка",
+        "Красная коробка"
+      ],
+      "pairs": [
+        1,
+        2,
+        0
+      ]
+    },
+    "solution": "У Игоря не красная и не зелёная — значит фиолетовая. У Лены не зелёная — остаётся красная. Роме досталась зелёная коробка.",
+    "figure": "art/tasks/boxes-three.webp"
+  },
+  {
+    "id": "yard.g1.155",
+    "no": 455,
+    "grade": 1,
+    "line": "arith",
+    "level": 3,
+    "verified": true,
+    "text": "Соедини задачу с её ответом.",
+    "answer": {
+      "kind": "match",
+      "left": [
+        "Половина от 14",
+        "На 3 меньше 12",
+        "На 4 больше 7"
+      ],
+      "right": [
+        "11",
+        "7",
+        "9"
+      ],
+      "pairs": [
+        1,
+        2,
+        0
+      ]
+    },
+    "solution": "Половина от 14 — это 7; 12 − 3 = 9; 7 + 4 = 11."
+  },
+  {
+    "id": "yard.g2.101",
+    "no": 456,
+    "grade": 2,
+    "line": "frac",
+    "level": 1,
+    "verified": true,
+    "text": "Плитку шоколада из 6 равных долек разломили: 4 дольки остались вместе слева, а 2 дольки отломили справа (как на рисунке). Какая часть всей плитки осталась слева?",
+    "answer": {
+      "kind": "fraction",
+      "num": 4,
+      "den": 6,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Всего 6 равных долек, слева остались 4 дольки — это 4/6 (или 2/3) плитки.",
+    "figure": "art/tasks/choco-sixths.webp"
+  },
+  {
+    "id": "yard.g2.102",
+    "no": 457,
+    "grade": 2,
+    "line": "frac",
+    "level": 1,
+    "verified": true,
+    "text": "Круглый пирог разрезали на 5 равных кусков, и 2 куска закрасили зелёным (как на рисунке). Какую часть пирога закрасили?",
+    "answer": {
+      "kind": "fraction",
+      "num": 2,
+      "den": 5,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Из 5 равных кусков закрашены 2 — это 2/5.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"90\" cy=\"63\" r=\"44\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M 90 63 L 90.0 19.0 A 44 44 0 0 1 131.8 49.4 Z\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M 90 63 L 131.8 49.4 A 44 44 0 0 1 115.9 98.6 Z\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M 90 63 L 115.9 98.6 A 44 44 0 0 1 64.1 98.6 Z\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M 90 63 L 64.1 98.6 A 44 44 0 0 1 48.2 49.4 Z\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M 90 63 L 48.2 49.4 A 44 44 0 0 1 90.0 19.0 Z\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g2.103",
+    "no": 458,
+    "grade": 2,
+    "line": "frac",
+    "level": 2,
+    "verified": true,
+    "text": "Полоску разделили на 5 равных частей, и 2 части закрасили оранжевым (как на рисунке). Какая часть полоски осталась белой?",
+    "answer": {
+      "kind": "fraction",
+      "num": 3,
+      "den": 5,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Всего 5 равных частей, оранжевых 2, значит белых 5 − 2 = 3. Белая часть — 3/5.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"18.0\" y=\"44\" width=\"28.8\" height=\"38\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"46.8\" y=\"44\" width=\"28.8\" height=\"38\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"75.6\" y=\"44\" width=\"28.8\" height=\"38\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"104.4\" y=\"44\" width=\"28.8\" height=\"38\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"133.2\" y=\"44\" width=\"28.8\" height=\"38\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g2.104",
+    "no": 459,
+    "grade": 2,
+    "line": "frac",
+    "level": 2,
+    "verified": true,
+    "text": "Праздничный торт разрезали на 10 равных кусков: 3 куска уже переложили гостям на маленькую тарелочку, а 7 кусков остались на большом блюде (как на рисунке). Какую часть всего торта переложили на тарелочку?",
+    "answer": {
+      "kind": "fraction",
+      "num": 3,
+      "den": 10,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Всего в торте 7 + 3 = 10 равных кусков, из них 3 переложили на тарелочку — это 3/10 торта.",
+    "figure": "art/tasks/cake-eighths.webp"
+  },
+  {
+    "id": "yard.g2.105",
+    "no": 460,
+    "grade": 2,
+    "line": "frac",
+    "level": 2,
+    "verified": true,
+    "text": "Грядку разделили на 6 равных квадратов, и 1 квадрат уже засеяли укропом (зелёный на рисунке). Какую часть грядки засеяли?",
+    "answer": {
+      "kind": "fraction",
+      "num": 1,
+      "den": 6,
+      "mixed": false,
+      "reduced": false
+    },
+    "solution": "Из 6 равных квадратов засеян 1 — это 1/6.",
+    "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 126\"><rect x=\"4\" y=\"4\" width=\"172\" height=\"118\" rx=\"10\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"25\" y=\"20\" width=\"43\" height=\"43\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"68\" y=\"20\" width=\"43\" height=\"43\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"111\" y=\"20\" width=\"43\" height=\"43\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"25\" y=\"63\" width=\"43\" height=\"43\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"68\" y=\"63\" width=\"43\" height=\"43\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"111\" y=\"63\" width=\"43\" height=\"43\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+  },
+  {
+    "id": "yard.g2.106",
+    "no": 461,
+    "grade": 2,
+    "line": "logic",
+    "level": 1,
+    "verified": true,
+    "text": "Четыре команды сыграли между собой по одному матчу. Сколько всего матчей состоялось?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "4",
+        "6",
+        "8",
+        "12"
+      ],
+      "correct": 1
+    },
+    "solution": "Первая команда сыграла с 3 другими, вторая ещё с 2, третья ещё с 1: 3 + 2 + 1 = 6 матчей."
+  },
+  {
+    "id": "yard.g2.107",
+    "no": 462,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "У паука 8 ног, а у жука 6 ног. На сколько больше ног у двух пауков, чем у двух жуков?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "На 2",
+        "На 4",
+        "На 6",
+        "На 8"
+      ],
+      "correct": 1
+    },
+    "solution": "У двух пауков 16 ног, у двух жуков 12 ног: 16 − 12 = 4 (или по 2 лишние ноги у каждого из двух пауков)."
+  },
+  {
+    "id": "yard.g2.108",
+    "no": 463,
+    "grade": 2,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "Периметр квадрата равен 20 см. Чему равна длина одной его стороны?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "4 см",
+        "5 см",
+        "6 см",
+        "10 см"
+      ],
+      "correct": 1
+    },
+    "solution": "У квадрата 4 равные стороны: 20 : 4 = 5 см."
+  },
+  {
+    "id": "yard.g2.109",
+    "no": 464,
+    "grade": 2,
+    "line": "logic",
+    "level": 2,
+    "verified": true,
+    "text": "Вдоль парковой дорожки поставили 5 зелёных флажков в один ряд на равном расстоянии друг от друга (как на рисунке). От первого флажка до второго — 3 метра. Сколько метров от первого флажка до последнего?",
+    "answer": {
+      "kind": "choice",
+      "options": [
+        "9",
+        "12",
+        "15",
+        "18"
+      ],
+      "correct": 1
+    },
+    "solution": "Между 5 флажками в ряду ровно 5 − 1 = 4 равных промежутка. 4 × 3 = 12 метров.",
+    "figure": "art/tasks/flags-alley-five.webp"
+  },
+  {
+    "id": "yard.g2.110",
+    "no": 465,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Отметь все числа, которые делятся на 3 без остатка.",
+    "answer": {
+      "kind": "multi",
+      "options": [
+        "9",
+        "14",
+        "18",
+        "22",
+        "27"
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    },
+    "solution": "9 = 3 · 3, 18 = 3 · 6, 27 = 3 · 9. Числа 14 и 22 на 3 без остатка не делятся."
+  },
+  {
+    "id": "yard.g2.111",
+    "no": 466,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Выбери все выражения, значение которых равно 24.",
+    "answer": {
+      "kind": "multi",
+      "options": [
+        "4 · 6",
+        "3 · 7",
+        "30 − 6",
+        "8 · 3",
+        "15 + 8"
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    },
+    "solution": "4 · 6 = 24, 30 − 6 = 24 и 8 · 3 = 24. А 3 · 7 = 21 и 15 + 8 = 23."
+  },
+  {
+    "id": "yard.g2.112",
+    "no": 467,
+    "grade": 2,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери все фигуры, у которых закрашена ровно одна четверть (1/4).",
+    "answer": {
+      "kind": "pictures",
+      "pictures": [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"12\" y=\"12\" width=\"20\" height=\"20\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"32\" y=\"12\" width=\"20\" height=\"20\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"12\" y=\"32\" width=\"20\" height=\"20\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"32\" y=\"32\" width=\"20\" height=\"20\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"12\" y=\"12\" width=\"20\" height=\"20\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"32\" y=\"12\" width=\"20\" height=\"20\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"12\" y=\"32\" width=\"20\" height=\"20\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"32\" y=\"32\" width=\"20\" height=\"20\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"20\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M 32 32 L 32 12 A 20 20 0 0 1 52 32 Z\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"2\"/><line x1=\"32\" y1=\"12\" x2=\"32\" y2=\"52\" stroke=\"#1e293b\" stroke-width=\"2\"/><line x1=\"12\" y1=\"32\" x2=\"52\" y2=\"32\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"10\" y=\"20\" width=\"14\" height=\"24\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"24\" y=\"20\" width=\"14\" height=\"24\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"38\" y=\"20\" width=\"16\" height=\"24\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    "solution": "На первой карточке закрашен 1 из 4 равных квадратов, на третьей — 1 из 4 равных секторов круга. На второй — половина, на четвёртой — 3 части."
+  },
+  {
+    "id": "yard.g2.113",
+    "no": 468,
+    "grade": 2,
+    "line": "geom",
+    "level": 2,
+    "verified": true,
+    "text": "Выбери все карточки, на которых ровно 6 одинаковых квадратиков.",
+    "answer": {
+      "kind": "pictures",
+      "pictures": [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"11\" y=\"18\" width=\"14\" height=\"14\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"25\" y=\"18\" width=\"14\" height=\"14\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"39\" y=\"18\" width=\"14\" height=\"14\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"11\" y=\"32\" width=\"14\" height=\"14\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"25\" y=\"32\" width=\"14\" height=\"14\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"39\" y=\"32\" width=\"14\" height=\"14\" fill=\"#2f9a27\" stroke=\"#1e293b\" stroke-width=\"1.8\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"18\" y=\"18\" width=\"14\" height=\"14\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"32\" y=\"18\" width=\"14\" height=\"14\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"18\" y=\"32\" width=\"14\" height=\"14\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"32\" y=\"32\" width=\"14\" height=\"14\" fill=\"#ea580c\" stroke=\"#1e293b\" stroke-width=\"1.8\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"11\" y=\"11\" width=\"14\" height=\"14\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"11\" y=\"25\" width=\"14\" height=\"14\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"11\" y=\"39\" width=\"14\" height=\"14\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"25\" y=\"25\" width=\"14\" height=\"14\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"25\" y=\"39\" width=\"14\" height=\"14\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"39\" y=\"39\" width=\"14\" height=\"14\" fill=\"#7c3aed\" stroke=\"#1e293b\" stroke-width=\"1.8\"/></svg>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"8\" fill=\"#ffffff\" stroke=\"#cbd5e1\" stroke-width=\"2\"/><rect x=\"11\" y=\"18\" width=\"14\" height=\"14\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"25\" y=\"18\" width=\"14\" height=\"14\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"39\" y=\"18\" width=\"14\" height=\"14\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"25\" y=\"32\" width=\"14\" height=\"14\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.8\"/><rect x=\"39\" y=\"32\" width=\"14\" height=\"14\" fill=\"#0d9488\" stroke=\"#1e293b\" stroke-width=\"1.8\"/></svg>"
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    "solution": "На первой карточке прямоугольник 3 × 2 = 6 квадратиков, на третьей лесенка 1 + 2 + 3 = 6 квадратиков. На второй 4, на четвёртой 5."
+  },
+  {
+    "id": "yard.g2.114",
+    "no": 469,
+    "grade": 2,
+    "line": "geom",
+    "level": 1,
+    "verified": true,
+    "text": "Длина футбольной площадки для малышей 9 м, а ширина 5 м. Найди полупериметр (длину + ширину) и весь периметр площадки.",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "Длина + ширина (м)",
+          "value": 14
+        },
+        {
+          "label": "Периметр (м)",
+          "value": 28
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "Длина + ширина = 9 + 5 = 14 м, а весь периметр в два раза больше: 14 + 14 = 28 м."
+  },
+  {
+    "id": "yard.g2.115",
+    "no": 470,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "В двух коробках 22 мяча. Когда из первой переложили во вторую 3 мяча, в коробках стало поровну. Сколько мячей было в каждой коробке сначала?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "В первой",
+          "value": 14
+        },
+        {
+          "label": "Во второй",
+          "value": 8
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "После перекладывания стало по 22 : 2 = 11 мячей. Вернём 3 мяча обратно: в первой было 11 + 3 = 14, во второй 11 − 3 = 8."
+  },
+  {
+    "id": "yard.g2.116",
+    "no": 471,
+    "grade": 2,
+    "line": "arith",
+    "level": 3,
+    "verified": true,
+    "text": "За 3 одинаковые тетради и 1 ручку заплатили 35 рублей. Ручка стоит 11 рублей. Сколько стоят 3 тетради вместе и сколько стоит одна тетрадь?",
+    "answer": {
+      "kind": "fields",
+      "fields": [
+        {
+          "label": "3 тетради (руб.)",
+          "value": 24
+        },
+        {
+          "label": "1 тетрадь (руб.)",
+          "value": 8
+        }
+      ],
+      "unordered": false
+    },
+    "solution": "Три тетради стоят 35 − 11 = 24 рубля, значит одна тетрадь стоит 24 : 3 = 8 рублей."
+  },
+  {
+    "id": "yard.g2.117",
+    "no": 472,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Вставь пропущенный множитель в равенство.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        "6",
+        "×",
+        null,
+        "=",
+        "42"
+      ],
+      "values": [
+        7
+      ]
+    },
+    "solution": "6 × 7 = 42."
+  },
+  {
+    "id": "yard.g2.118",
+    "no": 473,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Уравняй левую и правую части: вставь недостающее слагаемое.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        "5",
+        "×",
+        "6",
+        "=",
+        "23",
+        "+",
+        null
+      ],
+      "values": [
+        7
+      ]
+    },
+    "solution": "Слева 5 × 6 = 30. Чтобы справа получить 30, нужно к 23 прибавить 7."
+  },
+  {
+    "id": "yard.g2.119",
+    "no": 474,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "В 4 сетках по 6 мячей, и ещё 5 мячей лежат на газоне. Заполни равенство для общего числа мячей.",
+    "answer": {
+      "kind": "expr",
+      "parts": [
+        "4",
+        "×",
+        null,
+        "+",
+        "5",
+        "=",
+        null
+      ],
+      "values": [
+        6,
+        29
+      ]
+    },
+    "solution": "4 × 6 = 24 мяча в сетках, да ещё 5 на газоне: 24 + 5 = 29 мячей."
+  },
+  {
+    "id": "yard.g2.120",
+    "no": 475,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Выбери верный знак сравнения между произведениями.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "6 · 4",
+        [
+          "<",
+          "=",
+          ">"
+        ],
+        "8 · 3"
+      ],
+      "correct": [
+        1
+      ]
+    },
+    "solution": "6 · 4 = 24 и 8 · 3 = 24, значит они равны (=)."
+  },
+  {
+    "id": "yard.g2.121",
+    "no": 476,
+    "grade": 2,
+    "line": "time",
+    "level": 2,
+    "verified": true,
+    "text": "Тренировка длилась 1 час 15 минут. Выбери верное сравнение с 70 минутами.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "1 час 15 минут",
+        [
+          "меньше, чем",
+          "равно",
+          "больше, чем"
+        ],
+        "70 минут"
+      ],
+      "correct": [
+        2
+      ]
+    },
+    "solution": "1 час = 60 минут, значит 1 час 15 минут = 75 минут, а 75 > 70."
+  },
+  {
+    "id": "yard.g2.122",
+    "no": 477,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Выбери верные знаки действий, чтобы получить 20.",
+    "answer": {
+      "kind": "select",
+      "row": [
+        "4",
+        [
+          "+",
+          "×"
+        ],
+        "6",
+        [
+          "+",
+          "−"
+        ],
+        "4 = 20"
+      ],
+      "correct": [
+        1,
+        1
+      ]
+    },
+    "solution": "4 × 6 = 24, а 24 − 4 = 20."
+  },
+  {
+    "id": "yard.g2.123",
+    "no": 478,
+    "grade": 2,
+    "line": "arith",
+    "level": 1,
+    "verified": true,
+    "text": "Расставь выражения от самого маленького значения (сверху) к самому большому.",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "3 · 4",
+        "2 · 8",
+        "5 · 4",
+        "4 · 7"
+      ]
+    },
+    "solution": "Считаем: 3 · 4 = 12, 2 · 8 = 16, 5 · 4 = 20, 4 · 7 = 28. Порядок: 12 < 16 < 20 < 28."
+  },
+  {
+    "id": "yard.g2.124",
+    "no": 479,
+    "grade": 2,
+    "line": "time",
+    "level": 2,
+    "verified": true,
+    "text": "Расставь промежутки времени от самого короткого (сверху) к самому длинному.",
+    "answer": {
+      "kind": "order",
+      "items": [
+        "45 минут",
+        "1 час",
+        "1 час 20 минут",
+        "2 часа"
+      ]
+    },
+    "solution": "Переведём в минуты: 45 мин < 60 мин (1 час) < 80 мин (1 ч 20 мин) < 120 мин (2 часа)."
+  },
+  {
+    "id": "yard.g2.125",
+    "no": 480,
+    "grade": 2,
+    "line": "arith",
+    "level": 2,
+    "verified": true,
+    "text": "Соедини деление с верным частным.",
+    "answer": {
+      "kind": "match",
+      "left": [
+        "24 : 4",
+        "35 : 5",
+        "36 : 4"
+      ],
+      "right": [
+        "9",
+        "6",
+        "7"
+      ],
+      "pairs": [
+        1,
+        2,
+        0
+      ]
+    },
+    "solution": "24 : 4 = 6, 35 : 5 = 7, 36 : 4 = 9."
+  }
+]

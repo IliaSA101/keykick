@@ -23,7 +23,8 @@ export const home = {
   thenLesson: 'потом урок {n}',
   go: 'На матч',
   region: 'В Район',
-  regionWhere: 'Район: 12 новых букв и новые игры',
+  newLetters: { one: 'новая буква', few: 'новые буквы', many: 'новых букв' },
+  regionWhere: 'Район: {n} {letters} и новые игры',
   regionLead: 'Двор пройден{cup}',
   stars2: 'За звёздами',
   starsLead: 'Район строится · пока — за звёздами',
@@ -70,18 +71,25 @@ export const home = {
   /** Арка и Район. */
   regionBuilding: 'Район строится',
   regionOpen: 'Район открыт',
-  regionAnnounce: '12 новых букв и новые игры',
+  regionAnnounce: '{n} {letters} и новые игры',
   /** Табличка стадиона. */
   stadium: 'Стадион «Коробка»',
   next: 'дальше: {name} — после урока {n}',
   nextOpening: 'дальше: «Открытие» — за Кубок двора',
   built: 'построен целиком',
   newStep: 'Новая ступень: {name}!',
+  /** Праздничная строка шапки таблички стадиона при волне позолоты `М13` (074 Т3, Момент 13). */
+  shine: 'Стадион засиял!',
+  /** Строка карточки наведения «что построят»: сколько ступеней уже золотые. */
+  peekGold: 'Золотые ступени: {k} из {of}',
   festive: 'Кубок двора наш! «Открытие»',
   /** Надписи в картинке: табло достроенного стадиона и табличка полного двора. */
   tabloCup: 'КУБОК',
   tabloGoal: '3:1',
   plaque: '★ Идеальный двор ★',
+  bannerFull: '{city} болеет за «{name}»!',
+  bannerShort: '{city} болеет',
+  bannerClub: 'Вперёд, «{name}»!',
   tabloFans: 'на табло — число болельщиков',
   tabloOver: 'на табло — болельщики сверх мест',
   tabloFansGoal: 'на табло — {n} болельщиков',
@@ -95,7 +103,14 @@ export const home = {
     left: { one: 'ещё {n} урок', few: 'ещё {n} урока', many: 'ещё {n} уроков' },
   },
   /** Мечта в шапке (по наведению на монеты). */
-  dream: { done: 'всё для двора куплено', locked: '{name} — с урока {from}', buy: '{name} — можно купить', save: '{name} — ещё {left}' },
+  dream: {
+    done: 'всё для двора куплено',
+    locked: '{name} — с урока {from}',
+    buy: '{name} — можно купить',
+    save: '{name} — ещё {left}',
+    openBuy: 'В Лавке можно купить: {name}',
+    openSave: 'В Лавке открыто: {name} — ещё {left}',
+  },
   items: { 'gate-sticker': 'наклейка', 'center-circle': 'круг', 'seats-club': 'сиденья', 'boots-yard': 'бутсы «дворовые»', 'net-flags': 'флажки', graffiti: 'граффити', drum: 'барабан', 'goal-anim': 'гол на табло', banner: 'растяжка', garland: 'гирлянда', 'boots-box': 'бутсы «коробка»' } as Record<string, string>,
   /** Тренер. */
   coach: {

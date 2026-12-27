@@ -13,6 +13,7 @@ import { fill } from '../../app/home/texts';
 import { useHead } from '../../app/head/useHead';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { saveFail } from '../../app/school/gate';
+import { shopAddress } from '../../app/shop/input';
 import { artUrl } from '../../art/assets';
 import SceneFill from '../../components/home/SceneFill.vue';
 import { useStageWidth } from '../../components/home/useStageWidth';
@@ -22,8 +23,8 @@ import KeyButton from '../../components/kit/KeyButton.vue';
 import KitChip from '../../components/kit/KitChip.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
 import ScreenHead from '../../components/league/ScreenHead.vue';
-import { bootPairs, lockerView, lockerWear, lockerWearBoots, ownsCupBoots, wornBootsOf, type Hanger } from '../../engine/album/locker';
-import { albumDef, type Album, type BootId } from '../../engine/album/section';
+import { allBootSlots, CLUB_KIT_ID, lockerView, lockerWear, lockerWearBoots, milestoneDeco, ownsCupBoots, wornBootsOf, type BootSlot, type Hanger } from '../../engine/album/locker';
+import { albumDef, type Album } from '../../engine/album/section';
 import { cupDef, type Cup } from '../../engine/cup';
 import { clubDef, type Club } from '../../engine/club/section';
 import { COACHES, DEFAULT_COACH } from '../../engine/club/start';
@@ -50,7 +51,7 @@ const album = computed<Album>(() => data<Album>(albumDef.name, albumDef.empty())
 const shop = computed<Shop>(() => data<Shop>(shopDef.name, shopDef.empty()));
 const cup = computed(() => data<Cup>(cupDef.name, cupDef.empty()));
 const cupWon = computed(() => ownsCupBoots(cup.value));
-const boots = computed(() => bootPairs(shop.value.bought, album.value.boots, cupWon.value));
+const bootSlots = computed(() => allBootSlots(shop.value.bought, album.value.boots, cupWon.value));
 const wornId = computed(() => wornBootsOf(shop.value, album.value, cup.value));
 const wornBootsUrl = computed(() => artUrl(BOOT_ART[wornId.value]));
 const silver = computed(() => wornId.value === 'cup');
@@ -63,7 +64,10 @@ const editable = computed(() => session.status.value === 'ok');
 const back = computed(() => ({ name: club.value.backName, number: club.value.backNumber }));
 const worn = computed(() => lookOf(album.value.worn, club.value.kit));
 // отделка надетой: у «Звёздных» своя (кант, блик, звёзды), у прочих — кант вехи по звёздам ребёнка (ТЗ-4.3); одно место с матчем и итогом
-const deco = computed(() => wornLook(album.value, club.value.kit, headData.value?.view.stars.n ?? 0).deco);
+const stars = computed(() => headData.value?.view.stars.n ?? 0);
+const shelfDeco = computed(() => milestoneDeco(stars.value));
+const deco = computed(() => wornLook(album.value, club.value.kit, stars.value).deco);
+const prizeDeco = (id: string) => ({ ...shelfDeco.value, ...lookOf(id, club.value.kit).deco });
 // сдвиг сцены и край правой стойки в базовых px макета: на 1920 — (4,2; 154,5), на 1024 — (0; 150)
 const wide = computed(() => width.value > 1024);
 // стенд кадров (только разработка): открытое окно и фокус карточки; в игре поставщика нет, их открывает ребёнок
@@ -79,10 +83,16 @@ function commit(r: { ok: boolean; album: Album; changed: boolean }): void {
   if (!r.ok || !r.changed) return;
   fail.value = saveFail(session.save({ [albumDef.name]: r.album })) ?? '';
 }
-/** «Надеть» пару бутс: явный выбор пишется всегда, кроме повтора; чужая пара — отказ (071 Т8, 071-Р43). */
-function wearBoots(id: BootId): void {
-  if (editable.value) commit(lockerWearBoots(album.value, shop.value.bought, cupWon.value, id));
+/** «Надеть» пару бутс или перейти в Лавку за неполученной парой (Момент 2). */
+function onBootClick(b: BootSlot): void {
+  if (b.owned) {
+    if (editable.value) commit(lockerWearBoots(album.value, shop.value.bought, cupWon.value, b.id));
+  } else if (b.source === 'shop') {
+    void router.push(shopAddress('/locker'));
+  }
 }
+const bootLabel = (b: BootSlot): string => (b.owned ? (b.worn ? `${t.boots[b.id]} · ${t.boots.on}` : t.boots[b.id]) : b.source === 'shop' ? `${t.boots[b.id]} · ${t.boots.inShop}` : t.boots.forCup);
+const bootAria = (b: BootSlot): string => fill(b.owned ? t.boots.pick : b.source === 'shop' ? t.boots.shopAria : t.boots.cupAria, { name: t.boots[b.id] });
 /** Причина, по которой «Надеть» не записалось (закрыто или сбой записи); пусто — всё хорошо. */
 const fail = ref('');
 
@@ -125,7 +135,10 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 </script>
 
 <template>
-  <main class="locker">
+  <main
+    v-if="input"
+    class="locker"
+  >
     <SceneFill
       :active="off > 0"
       :src="artUrl('albumLockerIn')"
@@ -152,6 +165,8 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
         :name="worn.plate ?? worn.name ?? t.clubName"
         :boots="wornBootsUrl"
         :silver="silver"
+        :static-motion="stand !== null"
+        @view="show(album.worn ?? CLUB_KIT_ID)"
       />
       <span
         v-if="mode !== 'players'"
@@ -164,6 +179,16 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
           @click="openEdit"
         >{{ t.nameNumber }}</KitChip>
       </span>
+      <span
+        v-if="mode !== 'players'"
+        class="chipv"
+        :style="{ left: `${axis - 52}px` }"
+      >
+        <KitChip
+          sm
+          @click="show(album.worn ?? CLUB_KIT_ID)"
+        >{{ t.viewChip }}</KitChip>
+      </span>
       <KitPanel
         v-if="mode !== 'players'"
         soft
@@ -174,12 +199,22 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
           <h2>{{ t.standHead }}</h2>
           <span>{{ fill(t.albumCount, { n: view.parts, all: view.total, full: view.full, of: view.kits.length }) }}</span>
           <em v-if="view.foilFrom">{{ fill(t.foilNote, { from: view.foilFrom, to: view.kits.length }) }}</em>
-          <KeyButton
-            md
-            @click="mode = 'players'"
-          >
-            {{ ru.parent.players.title }}
-          </KeyButton>
+          <div class="head-acts">
+            <KeyButton
+              v-if="view.pending > 0"
+              primary
+              md
+              @click="router.push('/pack')"
+            >
+              {{ fill(t.openPack, { n: view.pending }) }}
+            </KeyButton>
+            <KeyButton
+              md
+              @click="mode = 'players'"
+            >
+              {{ ru.parent.players.title }}
+            </KeyButton>
+          </div>
         </header>
         <p class="pack-rule">
           {{ t.partsRule }}
@@ -203,6 +238,7 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
             v-for="h in view.kits"
             :key="h.id"
             :kit="lookOf(h.id, club.kit).kit"
+            :deco="shelfDeco"
             :label="nameOf(h)"
             :title="nameOf(h)"
             :have="h.have"
@@ -219,16 +255,18 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
           />
           <LockerCard
             :kit="club.kit"
+            :deco="shelfDeco"
             :label="t.clubName"
             :title="t.clubName"
             :have="[true, true, true]"
             :foot="t.clubSub"
             :state="view.clubWorn ? 'worn' : 'wearable'"
             :focus="picked === 'club'"
-            :can-view="false"
+            can-view
             :editable="editable"
             @pick="picked = 'club'"
             @wear="wear(null)"
+            @view="show(CLUB_KIT_ID)"
           />
         </ul>
         <p class="sub">
@@ -239,6 +277,8 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
             v-for="h in view.prizes"
             :key="h.id"
             :kit="lookOf(h.id, club.kit).kit"
+            :deco="prizeDeco(h.id)"
+            :back="h.id === 'p-star2' ? back : null"
             :label="nameOf(h)"
             :title="nameOf(h)"
             prize
@@ -247,31 +287,32 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
             :foot="h.state === 'locked' ? t.prizeNone : t.prizeHave"
             :state="h.state"
             :focus="picked === h.id"
-            :can-view="false"
+            :can-view="h.state !== 'locked'"
             :editable="editable"
             @pick="picked = h.id"
             @wear="wear(h.id)"
+            @view="show(h.id)"
           />
         </ul>
         <div class="boots">
           <span class="lab">{{ t.boots.head }}</span>
           <button
-            v-for="b in boots"
+            v-for="b in bootSlots"
             :key="b.id"
             type="button"
             class="bt"
-            :class="{ on: b.worn }"
-            :disabled="!editable"
-            :aria-pressed="b.worn"
-            :aria-label="fill(t.boots.pick, { name: t.boots[b.id] })"
-            @click="wearBoots(b.id)"
+            :class="{ on: b.worn, locked: !b.owned, link: !b.owned && b.source === 'shop' }"
+            :disabled="b.owned ? !editable : b.source !== 'shop'"
+            :aria-pressed="b.owned ? b.worn : undefined"
+            :aria-label="bootAria(b)"
+            @click="onBootClick(b)"
           >
             <img
               :src="artUrl(BOOT_ART[b.id])"
-              :style="b.id === 'cup' ? { filter: BOOT_SILVER } : undefined"
+              :style="b.owned && b.id === 'cup' ? { filter: BOOT_SILVER } : undefined"
               alt=""
             >
-            <i>{{ b.worn ? t.boots.on : t.boots[b.id] }}</i>
+            <i>{{ bootLabel(b) }}</i>
           </button>
         </div>
       </KitPanel>
@@ -285,20 +326,21 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
     <ScreenHead
       class="lhead"
       :title="mode === 'players' ? ru.album.playersView.title : ru.home.houses.locker"
-      :chips="[`${mode === 'players' ? ru.handsHelp.back : ru.frame.menu.home} · ${ru.kit.esc}`]"
+      :chips="[`${ru.kit.back} · ${ru.kit.esc}`]"
       :input="input"
       sub="club"
       @chip="onChip"
     />
     <KitView
       v-if="mode === 'view'"
-      :ids="view.viewable"
+      :ids="view.allViewable"
       :start="viewId"
       :worn="album.worn"
       :club="club.kit"
       :boots="wornBootsUrl"
       :silver="silver"
       :back="back"
+      :stars="headData?.view.stars.n ?? 0"
       :editable="editable"
       @wear="wear"
       @close="mode = 'stand'"
@@ -324,7 +366,7 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 .stand header { display: flex; align-items: baseline; gap: 10px; }
 .stand h2 { margin: 0; font-size: 16px; }
 .stand header > span, .stand header > em { font-size: 11px; font-style: normal; color: var(--text-muted); }
-.stand header > :last-child { margin-left: auto; align-self: center; }
+.head-acts { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 6px; }
 .pack-rule { flex: none; margin: 0; color: var(--text-muted); font-size: 11px; line-height: 14px; white-space: nowrap; }
 .muted { margin: 0; color: var(--text-muted); font-size: 12px; }
 .fail { margin: 0; color: #ffb4a8; font-weight: 700; }
@@ -335,14 +377,18 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 .g7 { grid-template-columns: repeat(7, 1fr); flex: 412 1 0; min-height: 0; grid-auto-rows: 1fr; gap: 7px; }
 .g6 { grid-template-columns: repeat(6, 1fr); flex: 241 1 0; min-height: 0; }
 .chipn { position: absolute; top: 182px; z-index: 5; }
-/* строка бутсов — Э2К.11 (.ce-boots): подпись зелёная, надетая пара подсвечена зелёным; кеды и пары Лавки — картинками пары */
-.boots { flex: none; display: flex; align-items: center; gap: 12px; padding: 5px 10px; border-radius: 10px; background: #1a1c45; }
-.lab { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #9fe3b8; }
-.bt { display: flex; align-items: center; gap: 4px; font: inherit; font-size: 11px; color: var(--text-muted); background: none; border: 0; padding: 2px 4px; border-radius: 8px; cursor: pointer; }
+.chipv { position: absolute; top: 580px; z-index: 5; }
+/* строка бутсов — Э2К.11 (.ce-boots): все 4 пары (Момент 2); свои в цвете, неполученные силуэтами */
+.boots { flex: none; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 4px; padding: 5px 8px; border-radius: 10px; background: #1a1c45; max-width: 100%; box-sizing: border-box; }
+.lab { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #9fe3b8; flex-shrink: 0; }
+.bt { display: flex; align-items: center; gap: 3px; font: inherit; font-size: 10.5px; color: var(--text-muted); background: none; border: 0; padding: 2px 3px; border-radius: 8px; cursor: pointer; white-space: nowrap; min-width: 0; }
 .bt:disabled { cursor: default; }
 .bt:focus-visible { outline: 2px solid #7fdca2; outline-offset: 1px; }
-.bt img { height: 28px; width: auto; }
+.bt img { height: 22px; width: auto; flex-shrink: 0; }
 .bt i { font-style: normal; color: #d6d8e2; }
 .bt.on, .bt.on i { color: #7fdca2; font-weight: 800; }
 .bt.on img { filter: drop-shadow(0 0 6px #7fdca2); }
+.bt.locked img { filter: brightness(0) invert(0.32) sepia(1) hue-rotate(190deg) saturate(2); opacity: 0.78; }
+.bt.locked i { color: #9a9cab; }
+.bt.link:hover i { color: #d6d8e2; text-decoration: underline; }
 </style>

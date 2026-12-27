@@ -69,6 +69,16 @@ function onHelpKey(e: KeyboardEvent): void {
       :focus-on-close="focusOnClose"
       @close="emit('close')"
     >
+      <template #head>
+        <KeyButton
+          quiet
+          :sub="ru.kit.esc"
+          @click="emit('close')"
+        >
+          {{ ru.kit.close }}
+        </KeyButton>
+      </template>
+
       <div
         class="bars"
         role="group"
@@ -172,7 +182,7 @@ function onHelpKey(e: KeyboardEvent): void {
           :disabled="stepIndex === 0"
           @click="go(-1)"
         >
-          {{ h.back }}
+          {{ ru.kit.back }}
         </KeyButton>
         <span class="keys-hint">{{ h.keys }}</span>
         <KeyButton
@@ -204,6 +214,7 @@ function onHelpKey(e: KeyboardEvent): void {
   gap: 6px;
 }
 .seg {
+  position: relative;
   flex: 1;
   height: 8px;
   padding: 0;
@@ -212,6 +223,15 @@ function onHelpKey(e: KeyboardEvent): void {
   background: rgb(255 255 255 / 0.2);
   cursor: pointer;
   transition: background var(--motion-fast) ease;
+}
+.seg::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
 }
 .seg:hover {
   background: rgb(255 255 255 / 0.42);

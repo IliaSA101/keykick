@@ -10,7 +10,7 @@ import { IW, offOf } from './yardGeometry';
 import YardShade from './YardShade.vue';
 import SceneFill from './SceneFill.vue';
 
-const props = withDefaults(defineProps<{ width: number; yard: 'full' | 'empty' | null; shade?: 'map' | 'none' }>(), { shade: 'map' });
+const props = withDefaults(defineProps<{ width: number; yard: 'full' | 'empty' | null; shade?: 'map' | 'none'; leaving?: boolean }>(), { shade: 'map', leaving: false });
 const base = import.meta.env.BASE_URL;
 const off = computed(() => offOf(props.width));
 const box = computed(() => (props.yard === null ? null : art.map.yard[props.yard]));
@@ -18,12 +18,11 @@ const box = computed(() => (props.yard === null ? null : art.map.yard[props.yard
 
 <template>
   <SceneFill
-    :active="off > 0"
+    :active="off > 0 && !leaving"
     :src="`${base}${art.map.base}`"
   />
   <img
-    class="bg"
-    :class="{ 'scene-soft-edge': off > 0 }"
+    :class="[leaving ? 'bg-leave' : 'bg', { 'scene-soft-edge': off > 0 }]"
     :src="`${base}${art.map.base}`"
     :style="{ left: `${off}px`, width: `${IW}px` }"
     alt=""
@@ -43,11 +42,13 @@ const box = computed(() => (props.yard === null ? null : art.map.yard[props.yard
 
 <style scoped>
 .bg,
+.bg-leave,
 .yardcut {
   position: absolute;
   pointer-events: none;
 }
-.bg {
+.bg,
+.bg-leave {
   top: 0;
   height: 640px;
 }

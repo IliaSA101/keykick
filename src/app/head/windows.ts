@@ -7,6 +7,11 @@ import { computed, inject, type ComputedRef } from 'vue';
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import { PACKS_YARD } from '../../engine/album/order';
 import { albumDef, type Album } from '../../engine/album/section';
+import { bestSpeed } from '../../engine/club/card';
+import type { CourseProgress } from '../../engine/course/reconcile';
+import { recentAccuracy, seasonTimeMs } from '../../engine/day/activity';
+import { emptyDay, type Day } from '../../engine/day/section';
+import type { Stadium } from '../../engine/home/section';
 import { isScreen } from '../../engine/nav';
 import { GAMES } from '../../engine/learn/queue';
 import { learnDef, type Learn } from '../../engine/learn/section';
@@ -16,8 +21,9 @@ import { EMBLEM_FULL, emblemN } from '../../engine/school/medal';
 import type { School } from '../../engine/school/section';
 import type { useHomeInput } from '../home/useHomeInput';
 
+/** Окна оболочки поверх экранов меню: «Лист лиги» (`sheet`) и «Клуб» (`club`). Награды Двора вынесены на `#/awards` (073 Т5). */
 export type HeadWindow = 'sheet' | 'club';
-/** Окно из значения адреса или стенда; чужое — `null` (окна нет). */
+/** Окно из значения адреса или стенда; чужое (в т.ч. старые `stars`/`fans`) — `null` (окна нет). */
 export const windowOf = (v: unknown): HeadWindow | null => (v === 'sheet' || v === 'club' ? v : null);
 
 /** Адрес с окном `name` (или без окна — `null`) поверх текущего: остальные ключи адреса остаются. Чистая — тест без роутера. */
@@ -37,7 +43,7 @@ export function clubWindowTo(screen: string, route: { path: string; query: Locat
 }
 
 /** Окно оболочки текущего экрана: какое открыто, открыть, закрыть. Стенд кадра (`kk-home-stand.win`) ставит окно сам. */
-export function useHeadWin(): { win: ComputedRef<HeadWindow | null>; open: (name: HeadWindow) => void; close: () => void } {
+export function useHeadWin(): { win: ComputedRef<HeadWindow | null>; open: (name: HeadWindow) => void; swap: (name: HeadWindow) => void; close: () => void } {
   const route = useRoute();
   const router = useRouter();
   const stand = inject<(() => { win?: string } | null) | null>('kk-home-stand', null)?.() ?? null;
@@ -45,6 +51,7 @@ export function useHeadWin(): { win: ComputedRef<HeadWindow | null>; open: (name
   return {
     win,
     open: (name) => void router.push({ path: route.path, query: withWindow(route.query, name) }),
+    swap: (name) => void router.replace({ path: route.path, query: withWindow(route.query, name) }),
     close: () => void router.replace({ path: route.path, query: withWindow(route.query, null) }),
   };
 }
@@ -55,11 +62,41 @@ export function sheetOf(data: ReturnType<typeof useHomeInput>['data'], cur: numb
     cur,
     parts: {
       stars: { have: stars.n, total: stars.of },
-      album: { have: data<Album>('album', albumDef.empty()).packs, total: PACKS_YARD },
+      album: { have: data<Album>('album', albumDef.empty()).shown, total: PACKS_YARD },
       emblem: { have: emblemN(data<School | null>('school', null)?.emblem ?? 0), total: EMBLEM_FULL },
       rights: { have: bronzeCount(data<Learn>(learnDef.name, learnDef.empty())), total: GAMES.length },
     },
   });
+}
+
+/** Статистика блока «Твой сезон» в Листе лиги (Момент 11): 6 живых показателей из разделов сеанса. */
+export interface SeasonStats {
+  matches: number;
+  days: number;
+  goals: number;
+  tasks: number;
+  bestSpeed: number;
+  accuracy: number | null;
+  todayMs: number;
+  totalMs: number;
+}
+
+export function seasonOf(data: ReturnType<typeof useHomeInput>['data'], today: string): SeasonStats {
+  const day = data<Day>('day', emptyDay());
+  const stadium = data<Stadium>('stadium', { fans: 0, goals: 0 });
+  const school = data<School | null>('school', null);
+  const course = data<Pick<CourseProgress, 'lessons' | 'archive'>>('course:ru', { lessons: {}, archive: {} });
+  const { todayMs, totalMs } = seasonTimeMs(day, today);
+  return {
+    matches: day.played,
+    days: day.days,
+    goals: stadium.goals,
+    tasks: school?.solved.length ?? 0,
+    bestSpeed: bestSpeed(course),
+    accuracy: recentAccuracy(day),
+    todayMs,
+    totalMs,
+  };
 }
 
 /**

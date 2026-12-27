@@ -13,7 +13,12 @@ const rows = computed(() => t.kinds.map((label, i) => ({
   label,
   today: props.view.rows[i]?.todayMin ?? 0,
   week: props.view.rows[i]?.weekMin ?? 0,
+  todayLess: props.view.rows[i]?.todayLess === true,
+  weekLess: props.view.rows[i]?.weekLess === true,
 })));
+/** Ненулевая активность короче 1 минуты отображается как `< 1 мин` вместо `0 мин` (Момент 11). */
+const fmtMin = (min: number, less?: boolean): string => (less === true ? `< 1 ${t.min}` : `${min} ${t.min}`);
+const fmtBar = (min: number, less?: boolean): string => (less === true ? '<1' : String(min));
 const noMarks = computed(() => {
   const m = props.view.marks;
   return m.over60.length === 0 && m.late.length === 0 && m.accDrop.length === 0;
@@ -49,13 +54,13 @@ const markDays = computed(() => [...new Set([...props.view.marks.late, ...props.
             :key="r.label"
           >
             <th><i :class="`pa-sw k${i}`" />{{ r.label }}</th>
-            <td>{{ r.today }} {{ t.min }}</td>
-            <td>{{ r.week }} {{ t.min }}</td>
+            <td>{{ fmtMin(r.today, r.todayLess) }}</td>
+            <td>{{ fmtMin(r.week, r.weekLess) }}</td>
           </tr>
           <tr class="pa-all">
             <th>{{ t.total }}</th>
-            <td>{{ view.totalTodayMin }} {{ t.min }}</td>
-            <td>{{ view.totalWeekMin }} {{ t.min }}</td>
+            <td>{{ fmtMin(view.totalTodayMin, view.totalTodayLess) }}</td>
+            <td>{{ fmtMin(view.totalWeekMin, view.totalWeekLess) }}</td>
           </tr>
         </tbody>
       </table>
@@ -69,7 +74,7 @@ const markDays = computed(() => [...new Set([...props.view.marks.late, ...props.
           class="pa-day"
           :class="{ today: i === view.days.length - 1 }"
         >
-          <em>{{ d.minutes }}</em>
+          <em>{{ fmtBar(d.minutes, d.less) }}</em>
           <span class="pa-col">
             <s
               v-for="k in [3, 2, 1, 0]"

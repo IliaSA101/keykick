@@ -1,10 +1,11 @@
 /**
- * Открытие и лимит игр на интерес (ТЗ-7.10, 7.12, 10.1): чистые функции, день и состояние игрока приходят снаружи.
- * Лимит — 2 игры на интерес в день; исчерпан — игры на интерес «завтра», учебные и «минута тренера» открыты всегда.
+ * Открытие игр на интерес (ТЗ-7.10, 7.12, 10.1; 074 Момент 21; 076-Р1 Момент 1): чистые функции, день и состояние игрока приходят снаружи.
+ * Все открытые по вехам игры на интерес доступны сразу (без ежедневного «после матча» и без суточного лимита) на рекорд за 0 монет.
  */
 import cfg from '../../content/base.json';
 import type { Learn } from '../learn/section';
-import { lastIsRecord, type Base, type FunRecord, type LastScore } from './section';
+import { FUN_IDS, lastIsRecord, type Base, type FunRecord, type LastScore } from './section';
+export { FUN_IDS };
 
 export type FunId = 'keepy' | 'mini' | 'free' | 'memo' | 'keeper';
 
@@ -20,8 +21,6 @@ export interface FunGame {
 }
 
 export const FUN_GAMES = cfg.games as FunGame[];
-export const FUN_IDS: readonly string[] = FUN_GAMES.map((g) => g.id);
-export const FUN_PER_DAY: number = cfg.perDay;
 
 export interface BaseCtx {
   /** Календарный день `ГГГГ-ММ-ДД`. */
@@ -30,14 +29,14 @@ export interface BaseCtx {
   cur: number;
   /** База открыта по замку (`systemOpen('base', …)`, ТЗ-1.9). */
   open: boolean;
-  /** Матчей сыграно сегодня: База — после первого матча дня (ТЗ-7.10). */
+  /** Матчей сыграно сегодня (сохраняется в контексте; ежедневного замка у игр на интерес нет, 076-Р1 Момент 1). */
   matchesToday: number;
   /** Сыгран первый матч Кубка (Штрафной, ТЗ-7.12). */
   cupPlayed: boolean;
 }
 
-/** Почему игра закрыта: `later` — веха не достигнута (или База закрыта), `afterMatch` — после матча дня, `tomorrow` — лимит. */
-export type Wait = 'later' | 'afterMatch' | 'tomorrow';
+/** Почему игра закрыта: `later` — веха не достигнута (или База закрыта). */
+export type Wait = 'later';
 
 export interface FunView {
   id: FunId;
@@ -57,18 +56,9 @@ export interface FunView {
 
 export interface BaseView {
   fun: FunView[];
-  /** Сколько игр на интерес осталось сегодня. */
-  left: number;
-  /** Сколько сыграно сегодня. */
-  spent: number;
 }
 
-/** Сыграно игр на интерес в день `day` (счётчик другого дня — не считается). */
-export function spentOn(base: Base, day: string): number {
-  return base.day === day ? base.today : 0;
-}
-
-/** Достигнута ли веха игры (без замка Базы и лимита). */
+/** Достигнута ли веха игры (без замка Базы). */
 export function milestone(g: FunGame, ctx: BaseCtx): boolean {
   if (g.open.kind === 'base') return true;
   const passed = ctx.cur > g.open.after;
@@ -76,12 +66,10 @@ export function milestone(g: FunGame, ctx: BaseCtx): boolean {
 }
 
 export function baseView(base: Base, _learn: Learn, ctx: BaseCtx): BaseView {
-  const spent = spentOn(base, ctx.day);
-  const left = Math.max(0, FUN_PER_DAY - spent);
   const fun = FUN_GAMES.map((g): FunView => {
     const reached = ctx.open && milestone(g, ctx);
-    const wait: Wait | null = !reached ? 'later' : ctx.matchesToday < 1 ? 'afterMatch' : left === 0 ? 'tomorrow' : null;
+    const wait: Wait | null = reached ? null : 'later';
     return { id: g.id, open: wait === null, newMark: reached && !base.seen.includes(g.id), record: base.records[g.id] ?? null, last: base.lastN[g.id] ?? null, lastRecord: lastIsRecord(base, g.id), played: base.day === ctx.day && base.played.includes(g.id), wait };
   });
-  return { fun, left, spent };
+  return { fun };
 }

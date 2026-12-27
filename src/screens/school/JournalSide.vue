@@ -13,6 +13,7 @@ import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
 
 const props = defineProps<{ view: JournalView; knower: number; narrow: boolean }>();
+const emit = defineEmits<{ tactics: [] }>();
 const t = ru.school;
 const done = computed(() => props.view.done);
 const crestH = computed(() => (props.narrow ? 150 : 168));
@@ -23,7 +24,11 @@ const pairs = computed(() => {
   return out;
 });
 const knowerHead = computed(() => fill(t.knower.head, { n: String(props.knower), word: plural(props.knower, t.knower.words) }));
-const knowerSub = computed(() => (props.view.expert.done ? fill(t.knower.doneSub, { n: String(props.knower) }) : fill(t.knower.left, { n: String(props.view.expert.left), tours: plural(props.view.expert.left, t.knower.tours) })));
+const knowerSub = computed(() => {
+  const e = props.view.expert;
+  if (e.done) return fill(t.knower.doneSub, { n: String(props.knower) });
+  return fill(e.bonusSteps > 0 ? t.knower.leftBonus : t.knower.left, { n: String(e.left), tours: plural(e.left, t.knower.tours), bonus: String(e.bonusSteps) });
+});
 </script>
 
 <template>
@@ -61,9 +66,20 @@ const knowerSub = computed(() => (props.view.expert.done ? fill(t.knower.doneSub
     >
       {{ t.emblemNote }}
     </p>
-    <p class="tac">
-      {{ fill(t.tactics.head, { n: String(view.tactics.n), of: String(view.tactics.of) }) }}<span>{{ t.tactics.tours }}</span>
+    <p
+      v-else-if="view.nowPartTaken"
+      class="note"
+    >
+      {{ t.secondTourNote }}
     </p>
+    <button
+      type="button"
+      class="tac"
+      @click="emit('tactics')"
+    >
+      <span class="tac-head">{{ fill(t.tactics.head, { n: String(view.tactics.n), of: String(view.tactics.of) }) }} ›</span>
+      <span class="tac-sub">{{ t.tactics.tours }}</span>
+    </button>
     <hr>
     <div class="xp">
       <img
@@ -94,8 +110,11 @@ const knowerSub = computed(() => (props.view.expert.done ? fill(t.knower.doneSub
 .parts span.on { color: var(--text); font-weight: 700; }
 .parts span.on::before { content: '✓ '; color: #8fe3a8; }
 .note { margin: 0; font-size: 12.5px; color: var(--text-muted); }
-.tac { margin: 0; font-size: 15px; font-weight: 700; }
-.tac span { display: block; font-size: 12.5px; color: var(--text-muted); }
+.tac { display: block; width: 100%; margin: 0; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: rgb(255 255 255 / 0.05); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.tac:hover { background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.24); }
+.tac:focus-visible { outline: 3px solid var(--paper-focus); outline-offset: 2px; }
+.tac-head { display: block; }
+.tac-sub { display: block; font-size: 12.5px; color: var(--text-muted); }
 hr { width: 100%; height: 1px; margin: 0; border: 0; background: rgb(255 255 255 / 0.12); }
 .xp { display: flex; gap: 10px; align-items: center; }
 .xp img { width: 37px; height: 52px; object-fit: cover; object-position: top; border-radius: 4px; background: var(--award-plate); padding: 3px; }

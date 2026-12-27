@@ -7,3 +7,5 @@ export type { Bezier, RideAt } from './ride';
 export type { BusMode, BusView, Travel, TravelGo, TravelPhase, TravelPress } from './travel';
 export { leagueSheet, SHEET_KEYS, SHEET_LEFT_FROM } from './sheet';
 export type { LeagueSheet, SheetInput, SheetKey, SheetPart, SheetRow } from './sheet';
+export { cloudVariant, findNewlyClearedFog, fogIdsOf, fogScopeOf, yardFogStages } from './fog';
+export type { FogNode, YardCloudStage } from './fog';

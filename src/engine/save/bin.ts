@@ -9,23 +9,38 @@ import { dayNo } from './remind';
 import { isDay } from './section';
 import { isObj } from './snapshot';
 
-/** Строка корзины: имя берётся из лежащего конверта (`null` — не читается), день удаления — из устройства (`null` — не записан). */
+/** Строка корзины: имя, клуб и текущий урок берутся из лежащего конверта (`null` — не читаются), день удаления — из устройства (`null` — не записан). */
 export interface BinEntry {
   pid: string;
   name: string | null;
+  club?: string | null;
+  lesson?: string | null;
   day: string | null;
   /** Сколько дней лежит (0 — удалён сегодня); дня нет — `null`. */
   days: number | null;
 }
 
-/** Имя из сырого конверта корзины; не JSON, не объект или имени нет — `null`. Конверт не открывается и не мигрирует: корзина хранит его как был. */
-export function trashName(raw: string): string | null {
+/** Имя, название клуба и id текущего урока из сырого конверта корзины без открытия и миграции разделов. */
+export function trashMeta(raw: string): { name: string | null; club: string | null; lesson: string | null } {
   try {
     const parsed: unknown = JSON.parse(raw);
-    return isObj(parsed) && typeof parsed.name === 'string' && parsed.name !== '' ? parsed.name : null;
+    if (!isObj(parsed)) return { name: null, club: null, lesson: null };
+    const name = typeof parsed.name === 'string' && parsed.name !== '' ? parsed.name : null;
+    const sections = isObj(parsed.sections) ? parsed.sections : null;
+    const clubSec = sections && isObj(sections.club) && isObj(sections.club.data) ? sections.club.data : null;
+    const club = clubSec && typeof clubSec.name === 'string' && clubSec.name.trim() !== '' ? clubSec.name.trim() : null;
+    const courseKey = typeof parsed.course === 'string' ? `course:${parsed.course}` : 'course:ru';
+    const courseSec = sections && isObj(sections[courseKey]) && isObj(sections[courseKey].data) ? sections[courseKey].data : null;
+    const lesson = courseSec && typeof courseSec.current === 'string' && courseSec.current !== '' ? courseSec.current : null;
+    return { name, club, lesson };
   } catch {
-    return null;
+    return { name: null, club: null, lesson: null };
   }
+}
+
+/** Имя из сырого конверта корзины; не JSON, не объект или имени нет — `null`. Конверт не открывается и не мигрирует: корзина хранит его как был. */
+export function trashName(raw: string): string | null {
+  return trashMeta(raw).name;
 }
 
 /** Раздел корзины: свежее удалённое выше, без дня — в конце (по `pid`, чтобы порядок не прыгал). `today` — день `ГГГГ-ММ-ДД` снаружи. */
@@ -34,7 +49,15 @@ export function binEntries(pids: readonly string[], raws: Readonly<Record<string
     const day = device.bin?.[pid];
     const known = isDay(day) ? day : null;
     const raw = raws[pid];
-    return { pid, name: raw === undefined ? null : trashName(raw), day: known, days: known !== null && isDay(today) ? Math.max(0, Math.round(dayNo(today) - dayNo(known))) : null };
+    const meta = raw === undefined ? { name: null, club: null, lesson: null } : trashMeta(raw);
+    return {
+      pid,
+      name: meta.name,
+      club: meta.club,
+      lesson: meta.lesson,
+      day: known,
+      days: known !== null && isDay(today) ? Math.max(0, Math.round(dayNo(today) - dayNo(known))) : null,
+    };
   });
   return list.sort((a, b) => (a.day === b.day ? a.pid.localeCompare(b.pid) : a.day === null ? 1 : b.day === null ? -1 : b.day.localeCompare(a.day)));
 }

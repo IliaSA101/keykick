@@ -63,7 +63,7 @@ export function seriesView(ui: SeriesUi, score: { me: number; opp: number }): { 
       score,
       line: null,
       balls: [],
-      target: hit === null ? null : { code: hit.key.code, thumb, finger: fingerName(hit.key.finger, thumb) },
+      target: hit === null ? null : { code: hit.key.code, shift: hit.shift, thumb, finger: fingerName(hit.key.finger, thumb) },
       typed,
       next: [],
     },

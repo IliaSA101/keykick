@@ -4,6 +4,8 @@
  */
 import { gcd, normalizeWord, type TaskAnswer } from './answers';
 import { createRandom, pick } from '../random';
+import { isDotId } from '../save/section';
+import { GRADE_MAX, GRADE_MIN, gradeOk, inGradeCorridor, lettersOk } from './level';
 
 export const taskLevels = [1, 2, 3] as const;
 /** 1 — разминка, 2 — средняя, 3 — трудная. */
@@ -19,10 +21,14 @@ export interface Task {
   solution: string;
   verified: boolean;
   level: TaskLevel;
-  /** Рисунок к условию — безопасная SVG-разметка (`svgPicture`); листы выводят его справа от условия (067-Р106). */
+  /** Рисунок к условию — безопасная SVG-разметка или растр `art/tasks/*.webp` (`svgOrArtPicture`); листы выводят его справа от условия (067-Р106). */
   figure?: string;
   /** Подсказка тренера в колонке тура (067-Р106). */
   hint?: string;
+  /** Рекомендованный класс 1…8 (Момент 7, 13.12). */
+  grade?: number;
+  /** Линия темы (`logic`, `arith`, `comb`, `geom`, `time`, `sport`, `main`). */
+  line?: string;
 }
 
 /**
@@ -113,7 +119,14 @@ function svgPicture(v: unknown, where: string): string {
   return v;
 }
 
-/** Номера верных (с нуля) среди n вариантов: непусто, без повторов, по возрастанию. */
+/** Разрешённый путь растровой иллюстрации задачи (`public/art/tasks/*.webp`). */
+export const ART_TASK_PIC = /^art\/tasks\/[a-z0-9-]+\.webp$/;
+
+/** Картинка задачи в контенте: либо безопасный `<svg>`, либо проверенный путь `art/tasks/*.webp`. */
+export function svgOrArtPicture(v: unknown, where: string): string {
+  if (typeof v === 'string' && ART_TASK_PIC.test(v)) return v;
+  return svgPicture(v, where);
+}
 function correctSet(v: unknown, n: number, where: string): number[] {
   if (!Array.isArray(v) || v.length === 0) throw new Error(`${where}: expected non-empty list`);
   const list = v.map((x: unknown) => index(x, n, where));
@@ -172,7 +185,7 @@ export function parseAnswer(v: unknown, where: string): TaskAnswer {
       const pictures = r.pictures === undefined
         ? undefined
         : Array.isArray(r.pictures) && r.pictures.length === options.length
-          ? r.pictures.map((x: unknown, i) => svgPicture(x, `${where}.pictures[${i}]`))
+          ? r.pictures.map((x: unknown, i) => svgOrArtPicture(x, `${where}.pictures[${i}]`))
           : (() => { throw new Error(`${where}.pictures: expected one picture per option`); })();
       return { kind: 'choice', options, ...(pictures === undefined ? {} : { pictures }), correct: index(r.correct, options.length, `${where}.correct`) };
     }
@@ -216,7 +229,7 @@ export function parseAnswer(v: unknown, where: string): TaskAnswer {
       if (!Array.isArray(r.pictures) || r.pictures.length < 2 || r.pictures.length > MAX_OPTIONS) {
         throw new Error(`${where}.pictures: expected 2–${MAX_OPTIONS} pictures`);
       }
-      const pictures = r.pictures.map((x: unknown, i) => svgPicture(x, `${where}.pictures[${i}]`));
+      const pictures = r.pictures.map((x: unknown, i) => svgOrArtPicture(x, `${where}.pictures[${i}]`));
       return { kind: 'pictures', pictures, correct: correctSet(r.correct, pictures.length, `${where}.correct`) };
     }
 
@@ -248,15 +261,22 @@ export function parseTasks(raw: unknown): Task[] {
       return v;
     };
     const id = str('id');
+    if (!isDotId(id)) throw new Error(`tasks[${n}].id: invalid id`);
     if (ids.has(id)) throw new Error(`tasks[${n}]: duplicate id ${id}`);
     ids.add(id);
-    const { verified, level, no } = r;
+    const { verified, level, no, grade, line } = r;
     if (!isInt(no) || no < 1 || no > TASK_NO_MAX) throw new Error(`tasks[${n}].no: expected integer 1…${TASK_NO_MAX}`);
     if (nos.has(no)) throw new Error(`tasks[${n}]: duplicate no ${no}`);
     nos.add(no);
     const answer = parseAnswer(r.answer, `tasks[${n}].answer`);
     if (typeof verified !== 'boolean') throw new Error(`tasks[${n}].verified: expected boolean`);
     if (!(taskLevels as readonly unknown[]).includes(level)) throw new Error(`tasks[${n}].level: expected 1, 2 or 3`);
+    if (grade !== undefined && (!isInt(grade) || grade < GRADE_MIN || grade > GRADE_MAX)) {
+      throw new Error(`tasks[${n}].grade: expected integer ${GRADE_MIN}…${GRADE_MAX}`);
+    }
+    if (line !== undefined && !isDotId(line)) {
+      throw new Error(`tasks[${n}].line: invalid line`);
+    }
     return {
       id,
       no,
@@ -265,8 +285,10 @@ export function parseTasks(raw: unknown): Task[] {
       solution: str('solution'),
       verified,
       level: level as TaskLevel,
-      ...(r.figure === undefined ? {} : { figure: svgPicture(r.figure, `tasks[${n}].figure`) }),
+      ...(r.figure === undefined ? {} : { figure: svgOrArtPicture(r.figure, `tasks[${n}].figure`) }),
       ...(r.hint === undefined ? {} : { hint: str('hint') }),
+      ...(grade === undefined ? {} : { grade }),
+      ...(line === undefined ? {} : { line }),
     };
   });
 }
@@ -367,12 +389,88 @@ const PENALTY_SALT = 0x9e3779b1;
  */
 export const PENALTY_KINDS: readonly TaskAnswer['kind'][] = ['integer', 'fraction', 'fields', 'choice', 'multi', 'order', 'text', 'select', 'match', 'pictures', 'expr'];
 
+/** Параметры фильтрации задачи пенальти (Момент 7, 13.12). */
+export interface PenaltyOpts {
+  /** Id уже решённых задач (`school.solved`). */
+  solved?: readonly string[];
+  /** Класс игрока 1…8 или `null` (стартовый коридор 3–4 кл.). */
+  grade?: number | null;
+  /** Выученные буквы текущего урока (`lettersLearned`): отсекает текстовые ответы с невыученными буквами. */
+  letters?: string;
+  /** Недавно показанные id (анти-повтор даже после промаха/пропуска). */
+  recent?: readonly string[];
+  /** Предыдущий вид ответа пенальти: по возможности чередуем `answer.kind`, чтобы подряд не шёл один и тот же ввод (Момент 6 ч. 2). */
+  prevKind?: TaskAnswer['kind'];
+  /** Резервный генератор задачи (`gen.ts`), когда весь авторский пул по классу уже решён (Момент 6 ч. 3). */
+  fallback?: (grade: number | null, seed: number) => Task;
+}
+
 /**
- * Задача пенальти матча: по зерну матча и номеру урока, проверенная, только из видов PENALTY_KINDS
- * (длинная тоже — лист листается, Э1.20).
- * Решённых пока не помним (раздел `school` растёт в волне 4): `solved` передаёт вызывающий.
+ * Доступный пул задач пенальти по классу и выученным буквам (для выдачи и теста покрытия `урок × класс`).
+ * Сначала возрастной коридор `[max(1, grade - 1), grade]` (при `null` — `3–4`), при пустоте — расширение ±1, затем `gradeOk`.
  */
-export function pickPenaltyTask(tasks: readonly Task[], matchSeed: number, lessonNo: number, solved: readonly string[] = []): Task {
-  const known = tasks.filter((t) => PENALTY_KINDS.includes(t.answer.kind));
-  return pickTask(known, (matchSeed ^ PENALTY_SALT) >>> 0, solved, penaltyLevel(lessonNo));
+export function penaltyPool(tasks: readonly Task[], grade: number | null, letters?: string): Task[] {
+  const known = tasks.filter((t) => t.verified && PENALTY_KINDS.includes(t.answer.kind));
+  const byLetters = letters === undefined ? known : known.filter((t) => lettersOk(t, letters));
+  const base = byLetters.length > 0 ? byLetters : known;
+  const strict = base.filter((t) => inGradeCorridor(t, grade));
+  if (strict.length > 0) return strict;
+  const wide = base.filter((t) => inGradeCorridor(t, grade, 1));
+  if (wide.length > 0) return wide;
+  const upTo = base.filter((t) => gradeOk(t, grade));
+  return upTo.length > 0 ? upTo : base;
+}
+
+/**
+ * Задача пенальти матча: по зерну матча и номеру урока, проверенная, с тремя фильтрами (Момент 7, 13.12):
+ * 1) выученные буквы `lettersOk`; 2) возрастной коридор класса с мягким расширением, когда все в коридоре решены;
+ * 3) исключение решённых (`solved`) и недавно показанных (`recent`).
+ */
+export function pickPenaltyTask(
+  tasks: readonly Task[],
+  matchSeed: number,
+  lessonNo: number,
+  solvedOrOpts: readonly string[] | PenaltyOpts = [],
+): Task {
+  const opts: PenaltyOpts = Array.isArray(solvedOrOpts) ? { solved: solvedOrOpts } : (solvedOrOpts as PenaltyOpts);
+  const solved = opts.solved ?? [];
+  const recent = opts.recent ?? [];
+  const grade = opts.grade === undefined ? null : opts.grade;
+  const known = tasks.filter((t) => t.verified && PENALTY_KINDS.includes(t.answer.kind));
+  const penaltySeed = (matchSeed ^ PENALTY_SALT) >>> 0;
+  if (known.length === 0) {
+    if (opts.fallback !== undefined) return opts.fallback(grade, penaltySeed);
+    throw new Error('pickPenaltyTask: no verified tasks');
+  }
+  const byLetters = opts.letters === undefined ? known : known.filter((t) => lettersOk(t, opts.letters));
+  const eligible = byLetters.length > 0 ? byLetters : known;
+  const recentSet = new Set(recent);
+  const notRecent = eligible.filter((t) => !recentSet.has(t.id));
+  const poolBase = notRecent.length > 0 ? notRecent : eligible;
+  const done = new Set(solved);
+  let exhausted = false;
+  const pickPool = (): Task[] => {
+    const strict = poolBase.filter((t) => inGradeCorridor(t, grade));
+    const strictFresh = strict.filter((t) => !done.has(t.id));
+    if (strictFresh.length > 0) return strictFresh;
+    const wideFresh = poolBase.filter((t) => inGradeCorridor(t, grade, 1) && !done.has(t.id));
+    if (wideFresh.length > 0) return wideFresh;
+    const upToFresh = poolBase.filter((t) => gradeOk(t, grade) && !done.has(t.id));
+    if (upToFresh.length > 0) return upToFresh;
+    exhausted = true;
+    if (strict.length > 0) return strict;
+    const wide = poolBase.filter((t) => inGradeCorridor(t, grade, 1));
+    return wide.length > 0 ? wide : poolBase;
+  };
+  const pool = pickPool();
+  if (exhausted && opts.fallback !== undefined) return opts.fallback(grade, penaltySeed);
+  const level = penaltyLevel(lessonNo);
+  const sameLevel = pool.filter((t) => t.level === level);
+  const byLevel = sameLevel.length > 0 ? sameLevel : pool;
+  const lastRecentId = recent.length > 0 ? recent[recent.length - 1] : undefined;
+  const prevKind = opts.prevKind ?? (lastRecentId === undefined ? undefined : tasks.find((t) => t.id === lastRecentId)?.answer.kind);
+  const rotated = prevKind === undefined ? byLevel : byLevel.filter((t) => t.answer.kind !== prevKind);
+  const poolRotated = prevKind === undefined ? pool : pool.filter((t) => t.answer.kind !== prevKind);
+  const finalPool = rotated.length > 0 ? rotated : (poolRotated.length > 0 ? poolRotated : byLevel);
+  return pick(createRandom(penaltySeed), finalPool);
 }

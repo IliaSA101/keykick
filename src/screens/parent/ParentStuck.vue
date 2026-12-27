@@ -67,6 +67,7 @@ async function go(): Promise<void> {
 <template>
   <div
     ref="root"
+    class="pa-stuck"
     @keydown.esc="close"
   >
     <template

@@ -203,21 +203,23 @@ describe('К17: совпадение pid и лимит игроков', () => {
     expect(summarize(old).coins).toBeNull();
   });
 
-  it('К17: overLimit: 3 на устройстве + 2 новых — да; + 1 новый — нет; совпавший не считается дважды', () => {
+  it('К17: overLimit: MAX_PLAYERS - 1 на устройстве + 2 новых — да; + 1 новый — нет; совпавший не считается дважды', () => {
     // Ловит: лимит считается по числу игроков в файле (а не по занятым местам) или совпавший pid занимает второе место.
     const here = (pids: string[]) => ({ device: device(pids), players: pids.map((p) => player(p)) });
-    const h3 = here(['a', 'b', 'c']);
-    expect(okPlan(planImport(validTextOf([player('d'), player('e')]), h3, defs, {})).overLimit).toBe(true);
-    expect(okPlan(planImport(validTextOf([player('d')]), h3, defs, {})).overLimit).toBe(false);
-    expect(okPlan(planImport(validTextOf([player('a'), player('d')]), h3, defs, {})).overLimit).toBe(false);
-    expect(okPlan(planImport(validTextOf([player('a'), player('b'), player('c'), player('d')]), h3, defs, {})).overLimit).toBe(false);
-    expect(okPlan(planImport(validTextOf(['a', 'b', 'c', 'd', 'e'].map((p) => player(p))), EMPTY_HERE, defs, {})).overLimit).toBe(true);
+    const basePids = Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => `p${i + 1}`);
+    const hAlmost = here(basePids);
+    expect(okPlan(planImport(validTextOf([player('n1'), player('n2')]), hAlmost, defs, {})).overLimit).toBe(true);
+    expect(okPlan(planImport(validTextOf([player('n1')]), hAlmost, defs, {})).overLimit).toBe(false);
+    expect(okPlan(planImport(validTextOf([player(basePids[0]!), player('n1')]), hAlmost, defs, {})).overLimit).toBe(false);
+    expect(okPlan(planImport(validTextOf([...basePids.map((p) => player(p)), player('n1')]), hAlmost, defs, {})).overLimit).toBe(false);
+    expect(okPlan(planImport(validTextOf([...basePids.map((p) => player(p)), player('n1')]), EMPTY_HERE, defs, {})).overLimit).toBe(false);
   });
 
   it('К17: место в записи устройства без конверта тоже занято', () => {
     // Ловит: лимит смотрит только на открытые конверты, а игрок с потерянным конвертом освобождает место, которое ему ещё положено.
-    const h = { device: device(['a', 'b', 'c', 'ghost']), players: [player('a')] };
-    const plan = okPlan(planImport(validTextOf([player('d')]), h, defs, {}));
+    const pids = [...Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => `p${i + 1}`), 'ghost'];
+    const h = { device: device(pids), players: [player('p1')] };
+    const plan = okPlan(planImport(validTextOf([player('extra')]), h, defs, {}));
     expect(plan.overLimit).toBe(true);
     expect(plan.clash).toEqual([]);
   });

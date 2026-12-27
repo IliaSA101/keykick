@@ -8,12 +8,14 @@ import { fileURLToPath } from 'node:url'
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../../src/content/packs/ru.yard')
 const read = (file) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
 
-/** Пакет `ru.yard` как его отдаёт загрузчик: `{ manifest, lessons, text: { <язык>: … } }` — на вход `parseLessons`. */
+/** Пакет `ru.yard` как его отдаёт загрузчик: `{ manifest, lessons, text: { <язык>: … }, recipes? }` — на вход `parseLessons`. */
 export function readYardPack() {
   const manifest = read('pack.json')
   const text = {}
   for (const [lang, file] of Object.entries(manifest.files.text)) text[lang] = read(file)
-  return { manifest, lessons: read(manifest.files.lessons), text }
+  const out = { manifest, lessons: read(manifest.files.lessons), text }
+  if (manifest.files.recipes) out.recipes = read(manifest.files.recipes)
+  return out
 }
 
 /** `{ league, rowWidth, ladders, lengthBands, stages: [{ n, name, newKeys }], lessons: [{ id, stage, name, tip, … }] }` */

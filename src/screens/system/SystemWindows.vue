@@ -11,16 +11,20 @@ import { useRoute } from 'vue-router';
 import { shellOld } from '../../app/packs/usePack';
 import { saveClubFile } from '../../app/save/exportFile';
 import { useSession } from '../../app/save/session';
+import { closeWhatsNew, whatsNewOpen } from '../../app/versions/whatsNew';
+import WhatsNewModal from '../../components/versions/WhatsNewModal.vue';
 import news from '../../content/news.json';
 import { APP_VERSION } from '../../engine/save/envelope';
 import { seenDef, type Seen } from '../../engine/seen/section';
-import { markNewsSeen, pendingNews, systemWindow, updateLines } from '../../engine/versions/news';
+import { latestKidNews, markNewsSeen, pendingNews, shortVersionOf, systemWindow, updateLines } from '../../engine/versions/news';
 import QuotaWindow from './QuotaWindow.vue';
 import UpdateWindow from './UpdateWindow.vue';
 
 const route = useRoute();
 const session = useSession();
 const quiet = computed(() => route.meta.bare === true);
+const shortVersion = shortVersionOf(APP_VERSION);
+const manualLines = latestKidNews(news, APP_VERSION);
 
 const seen = computed<Seen>(() => {
   const p = session.player.value;
@@ -33,8 +37,11 @@ const laterUpdate = ref(false);
 const laterQuota = ref(false);
 const savedAs = ref<string | null>(null);
 const failed = ref(false);
-// Esc на окне квоты не навсегда: на следующем экране окно придёт снова; отказ записи снят — забываем всё
-watch(() => route.fullPath, () => void (laterQuota.value = false));
+// Esc на окне квоты не навсегда: на следующем экране окно придёт снова; ручное «Что нового» на смене экрана закрывается
+watch(() => route.fullPath, () => {
+  laterQuota.value = false;
+  closeWhatsNew();
+});
 // «Игра обновилась», закрытое Esc, — у игрока, а не у вкладки: другой игрок получит своё окно
 watch(
   () => (session.player.value.kind === 'ok' ? session.player.value.env.pid : undefined),
@@ -80,11 +87,23 @@ function saveFile(): void {
 </script>
 
 <template>
+  <WhatsNewModal
+    v-if="whatsNewOpen"
+    :version="shortVersion"
+    :lines="manualLines"
+    @close="closeWhatsNew"
+  />
   <UpdateWindow
-    v-if="which === 'update'"
+    v-else-if="which === 'update' && shellOld"
     :lines="lines ?? []"
     @go="reload"
     @later="later"
+  />
+  <WhatsNewModal
+    v-else-if="which === 'update'"
+    :version="shortVersion"
+    :lines="lines ?? []"
+    @close="later"
   />
   <QuotaWindow
     v-else-if="which === 'quota'"

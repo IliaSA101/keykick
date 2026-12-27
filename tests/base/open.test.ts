@@ -14,6 +14,7 @@ import { baseView, FUN_IDS, type BaseCtx } from '../../src/engine/base/open';
 import { baseDef, type Base } from '../../src/engine/base/section';
 import { baseCtxOf, funName, gameGate, recordSignText, startWhenText } from '../../src/app/base/run';
 import { homeInputOf } from '../../src/app/home/input';
+import { houseState, type HomeInput } from '../../src/engine/home';
 import { emptyCup, recordTour } from '../../src/engine/cup';
 import { emptyDay } from '../../src/engine/day/section';
 import { memoFound } from '../../src/app/base/memo';
@@ -28,7 +29,6 @@ const openIds = (b: Base, c: BaseCtx): string[] => baseView(b, learn, c).fun.fil
 describe('К5 · открытие игр (ТЗ-7.12)', () => {
   it('Ловит: id игр навсегда — пять, из контента', () => {
     expect(FUN_IDS).toEqual(['keepy', 'mini', 'free', 'memo', 'keeper']);
-    expect(cfg.perDay).toBe(2);
   });
 
   it('Р287 знак рекорда: у всех пяти игр есть своя единица, окончание меняется по числу', () => {
@@ -107,12 +107,11 @@ describe('К5 · открытие игр (ТЗ-7.12)', () => {
     expect(openIds(empty(), ctx({ cur: 21, cupPlayed: true }))).toContain('memo');
   });
 
-  it('Ловит: База закрыта по замку или нет матча дня — все игры закрыты с причиной', () => {
+  it('К1 Ловит: База закрыта по замку — все игры закрыты; при открытой Базе утром без матча дня (mt=0) игры на интерес открыты без afterMatch', () => {
     expect(openIds(empty(), ctx({ open: false }))).toEqual([]);
-    const v = baseView(empty(), learn, ctx({ matchesToday: 0 }));
-    expect(v.fun.every((f) => !f.open)).toBe(true);
-    expect(v.fun[0]?.wait).toBe('afterMatch');
-    expect(baseView(empty(), learn, ctx({ cur: 1 })).fun[1]?.wait).toBe('later');
+    const v = baseView(empty(), learn, ctx({ cur: 22, cupPlayed: true, matchesToday: 0 }));
+    expect(v.fun.every((f) => f.open && f.wait === null)).toBe(true);
+    expect(baseView(empty(), learn, ctx({ cur: 1, matchesToday: 0 })).fun[1]?.wait).toBe('later');
   });
 
   it('Ловит: «новая» — веха есть, игру ещё не видели; рекорд виден', () => {
@@ -124,24 +123,22 @@ describe('К5 · открытие игр (ТЗ-7.12)', () => {
   });
 });
 
-describe('К5 · лимит дня (ТЗ-7.10)', () => {
+describe('К4 · без суточного лимита после 1-го матча дня (074 Момент 21)', () => {
   let n = 0;
   const play = (b: Base, id: string, day = '2026-11-19'): Base => finishFun({ base: b }, { id, score: 5, run: `r${n++}` }, { day }).save.base;
 
-  it('Ловит: 3-я игра на интерес за день закрыта, остальные — «завтра», на другой день снова 2 (краснел на откате: да)', () => {
+  it('К4 Ловит: после 1-го матча дня 3-я и следующие игры на интерес открыты и записывают рекорд за 0 монет', () => {
     let b = empty();
     b = play(b, 'keepy');
-    expect(baseView(b, learn, ctx({ cur: 4 })).left).toBe(1);
     b = play(b, 'keepy');
     const v = baseView(b, learn, ctx({ cur: 4 }));
-    expect(v.left).toBe(0);
-    expect(v.spent).toBe(2);
-    expect(v.fun.filter((f) => f.open)).toEqual([]);
-    expect(v.fun[0]?.wait).toBe('tomorrow');
+    expect(v.fun.filter((f) => f.open).map((f) => f.id)).toEqual(['keepy', 'mini']);
+    expect(v.fun.every((f) => f.wait === null || f.wait === 'later')).toBe(true);
     const third = finishFun({ base: b }, { id: 'keepy', score: 99, run: 'r99' }, { day: '2026-11-19' });
-    expect(third.view).toBe('closed');
-    expect(third.save.base).toEqual(b);
-    expect(baseView(b, learn, ctx({ cur: 4, day: '2026-11-20' })).left).toBe(2);
+    expect(third.view).toEqual({ score: 99, record: 'beaten', coins: 0 });
+    expect(third.save.base.records.keepy?.n).toBe(99);
+    expect(third.save.base.today).toBe(2);
+    expect(baseDef.check(third.save.base)).toEqual([]);
     expect(play(b, 'keepy', '2026-11-20').today).toBe(1);
   });
 });
@@ -202,7 +199,7 @@ describe('К5 · вид игры: сыграна сегодня, последн�
 describe('К22 · имя закрытой игры', () => {
   it('К22 закрытая игра — название без клавиш («Вратарь»), открытая — полное; у игр без клавиш в названии разницы нет', () => {
     expect(funName('keeper', true)).toBe('Вратарь');
-    expect(funName('keeper', false)).toBe('Вратарь ФЫВА ОЛДЖ');
+    expect(funName('keeper', false)).toBe('Вратарь «фыва олдж»');
     expect(funName('free', true)).toBe(funName('free', false));
   });
 });
@@ -257,7 +254,6 @@ describe('К5 Т26 · реальный рендер общего старта', 
       goal: 'Держи мяч в воздухе и набери больше ударов подряд.',
       best,
       text: best === null ? ru.base.recordNone : '35 ударов подряд',
-      day: { n: 1, of: 2 },
       today: '2026-11-19',
       quiet: true,
     }, { default: () => h('p', { class: 'full-rules' }, ru.base.keepy.lead) }),
@@ -276,10 +272,49 @@ describe('К5 Т26 · реальный рендер общего старта', 
     expect(html).toContain('Держи мяч в воздухе и набери больше ударов подряд.');
     expect(html).toContain('35 ударов подряд');
     expect(html).toContain('в понедельник');
-    expect(html).toContain('Сегодня: игра 1 из 2');
+    expect(html).not.toContain('Сегодня: игра');
     expect(html).toContain('Как играть');
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('class="rec best"');
     expect(html).not.toContain(ru.base.keepy.lead);
+  });
+});
+
+describe('К4 074 Т4 · Момент 18 и 21: кнопки, 3D-иконки 8 учебных игр и Вратарь на Базе', () => {
+  const src = (rel: string): string => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
+
+  it('К4 Момент 18: ровно одна primary-кнопка, 8 3D-миниатюр 38×38 и силуэт Вратаря baseKeeperDive', () => {
+    const funCards = src('src/screens/base/FunCards.vue');
+    expect(funCards).toContain("keeper: 'baseKeeperDive'");
+    expect(funCards).toContain(':quiet="primary !== f.id"');
+    expect(funCards).not.toContain('wait.tomorrow');
+    const learnList = src('src/screens/base/LearnList.vue');
+    for (const key of ['learnIconPassArrows', 'learnIconPassMouse', 'learnIconTabDefenders', 'learnIconKeyboardBuild', 'learnIconSquadPick', 'learnIconScoreboard', 'learnIconMatchSheet', 'learnIconPairs']) {
+      expect(learnList, key).toContain(key);
+    }
+    expect(learnList).toContain('width: 38px; height: 38px;');
+    expect(learnList).toContain('opacity: 0.42');
+    const panel = src('src/components/coach/MinutePanel.vue');
+    expect(panel).toContain(':quiet="!primary"');
+    expect(panel).toContain('height: 56px;');
+    expect(panel).toContain('display: inline-grid; place-items: center;');
+  });
+});
+
+describe('К1 076-Р1 · База утром без матча дня и метка «новое»', () => {
+  const homeIn = (o: Partial<HomeInput> = {}): HomeInput => ({
+    cur: 6, day: 3, matchesToday: 0, played: 5, stars: {}, best: 0, coins: 0, fans: 0, bought: [],
+    friendly: false, round: null, end: false, region: false, pause5: false, extras: {}, ...o,
+  });
+
+  it('К1 Ловит: утром 3-го дня (mt=0, played<8) База открыта без «после матча» и горит «новое»; при played>=8 метки нет; замок Базы и Школа сохранены', () => {
+    expect(houseState('base', homeIn({ day: 3, matchesToday: 0, played: 5 }))).toEqual({ lock: null, sub: null, mark: 'new' });
+    expect(houseState('base', homeIn({ day: 3, matchesToday: 1, played: 5 }))).toEqual({ lock: null, sub: null, mark: 'new' });
+    expect(houseState('base', homeIn({ day: 3, matchesToday: 0, played: 8 }))).toEqual({ lock: null, sub: null, mark: '' });
+    expect(houseState('base', homeIn({ day: 4, matchesToday: 0, played: 5 }))).toEqual({ lock: null, sub: null, mark: '' });
+    expect(houseState('base', homeIn({ day: 2, matchesToday: 0, played: 5 })).lock).toEqual({ key: 'matches', n: 3, alt: 'next' });
+    expect(houseState('base', homeIn({ day: 2, matchesToday: 0, played: 8 })).lock).toBeNull();
+    expect(houseState('school', homeIn({ day: 3, matchesToday: 0, played: 5 })).sub).toEqual({ key: 'afterMatch' });
+    expect(readFileSync(new URL('../../src/screens/base/FunCards.vue', import.meta.url), 'utf8')).not.toContain('afterMatch');
   });
 });

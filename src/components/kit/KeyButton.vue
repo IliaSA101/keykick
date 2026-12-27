@@ -8,6 +8,8 @@ const props = defineProps<{
   sub?: string;
   /** Показ состояния без мыши (лист сверки); 'off' — ещё и disabled. */
   state?: 'hover' | 'down' | 'off' | undefined;
+  /** Переход в матч идёт: кнопка заблокирована, внутри компактный индикатор загрузки (Момент 20). */
+  loading?: boolean;
 }>();
 defineEmits<{ click: [event: MouseEvent] }>();
 const close = (): boolean => props.quiet === true && props.sub === 'Esc';
@@ -17,10 +19,20 @@ const close = (): boolean => props.quiet === true && props.sub === 'Esc';
   <button
     type="button"
     class="key-btn"
-    :class="[{ primary, quiet, md, close: close() }, state]"
-    :disabled="state === 'off'"
+    :class="[{ primary, quiet, md, close: close(), loading }, state]"
+    :disabled="state === 'off' || loading"
+    :aria-busy="loading || undefined"
     @click="$emit('click', $event)"
   >
-    <slot /><small v-if="sub || $slots.sub"><slot name="sub">{{ sub }}</slot></small>
+    <span
+      v-if="loading"
+      class="kb-loading"
+    ><i
+      class="kb-spin"
+      aria-hidden="true"
+    /><slot /></span>
+    <template v-else>
+      <slot /><small v-if="sub || $slots.sub"><slot name="sub">{{ sub }}</slot></small>
+    </template>
   </button>
 </template>

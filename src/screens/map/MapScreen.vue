@@ -14,6 +14,9 @@ import { fill } from '../../app/home/texts';
 import { useHead } from '../../app/head/useHead';
 import { windowOf, type HeadWindow } from '../../app/head/windows';
 import { useNav } from '../../app/nav/useNav';
+import { wornLook } from '../../app/album/locker';
+import { preloadMatch } from '../../app/preload/browser';
+import ShirtView from '../../components/club/ShirtView.vue';
 import { stageScale } from '../../components/shell/stageScale';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import ScreenHead from '../../components/league/ScreenHead.vue';
@@ -21,9 +24,15 @@ import EventPlate from '../../components/panel/EventPlate.vue';
 import CoachBubble from '../../components/panel/CoachBubble.vue';
 import GoCard from '../../components/panel/GoCard.vue';
 import PickCard from '../../components/panel/PickCard.vue';
+import { albumDef, type Album } from '../../engine/album/section';
+import { starsTotal } from '../../engine/album/prizes';
+import { rivalKitOf } from '../../engine/club/rival';
+import { clubDef, type Club } from '../../engine/club/section';
+import { ruCourseDef } from '../../engine/course/section';
+import { rivalOf } from '../../engine/cup/teams';
 import { easeRideBack, enterLesson, mapView, navigate, pickLesson, pickYard, rideMs, STAND_SHARE, travelKey, travelOf, type MapKey, type MapSel, type TravelPhase, type TravelPress } from '../../engine/map';
 import { ru } from '../../i18n/ru';
-import { yardAt } from './geometry';
+import { pickCardBox, yardAt } from './geometry';
 import { offOf as yardOffOf } from '../../components/home/yardGeometry';
 import MapBoard from './MapBoard.vue';
 import YardLegend from './YardLegend.vue';
@@ -34,7 +43,7 @@ const t = ru.map;
 const router = useRouter();
 const nav = useNav();
 const route = useRoute();
-const { session, stand, pack, player, home, map, club, lessonId, lessonName } = useMapInput();
+const { session, stand, pack, player, home, map, club, lessonId, lessonName, data } = useMapInput();
 /** Окно оболочки поверх Карты (`HeadWindows`: «Лист лиги» или «Клуб»); живёт в адресе `?win=`, стенд кадра ставит его сам. Пока открыто — ввод Карты молчит. */
 const mapWin = computed<HeadWindow | null>(() => windowOf(stand?.win ?? route.query.win));
 
@@ -127,9 +136,33 @@ const rows = computed<PickRow[]>(() => {
 const pick = computed(() => {
   const v = view.value;
   if (!v || !opened.value) return null;
-  const at = yardAt(W.value, v.sel.stage);
-  return { style: { left: `${at[0] - 160}px`, bottom: `${640 - at[1] + 34}px`, width: '320px' }, street: v.nodes[v.sel.stage - 1]!.street, stage: v.sel.stage };
+  const box = pickCardBox(W.value, sceneInset.value, yardAt(W.value, v.sel.stage));
+  return {
+    style: { left: `${box.left}px`, bottom: `${box.bottom}px`, width: `${box.width}px`, '--tail-x': `${box.tailX}px` },
+    street: v.nodes[v.sel.stage - 1]!.street,
+    stage: v.sel.stage,
+  };
 });
+/** Прогрев перекраски форм матча (OffscreenCanvas в ShirtView) и банка задач уже при открытии PickCard или в езде автобуса (075 Т4). */
+const warmKits = computed(() => {
+  const v = view.value;
+  if (stand || !v || (!opened.value && phase.value !== 'ride')) return null;
+  const fullClub = data<Club>(clubDef.name, clubDef.empty());
+  const worn = wornLook(data<Album>(albumDef.name, albumDef.empty()), fullClub.kit, starsTotal(data(ruCourseDef.name, ruCourseDef.empty())));
+  return {
+    usKit: worn.kit,
+    usDeco: worn.deco,
+    usBack: { name: fullClub.backName, number: fullClub.backNumber },
+    rivalKit: rivalKitOf(rivalOf(v.selLesson.n), worn.kit),
+  };
+});
+watch(
+  opened,
+  (on) => {
+    if (on && !stand) void preloadMatch({ immediate: true, tasks: true });
+  },
+  { immediate: true },
+);
 const goLead = computed(() => (view.value ? fill(t.lead, { n: view.value.selLesson.n, where: view.value.selLesson.away ? t.away : t.home }) : ''));
 const goRival = computed(() => (view.value ? fill(t.rival, { street: view.value.nodes[view.value.sel.stage - 1]!.street }) : ''));
 /** Вид урока — чипом в конце ленты (как в кадре): контрольный — белый, товарищеский — тихий. */
@@ -183,12 +216,16 @@ function press(k: TravelPress): void {
     return;
   }
   going.value = true;
-  void router.push({ path: '/match', query: { lesson: id } });
+  void preloadMatch({ immediate: true, tasks: true });
+  void router.push({ path: '/match', query: { lesson: id } }).catch(() => {
+    going.value = false;
+  });
 }
 const go = (): void => press('enter');
 // таймер езды: со входа «На матч» (`?travel=1`) идёт, когда Карта собрана; на стенде кадра езда стоит
 watch([phase, view], ([p, v]) => {
   if (p !== 'ride' || !v || stand?.travel === true || rideTimer !== undefined) return;
+  void preloadMatch({ immediate: true, tasks: true });
   rideT.value = 0;
   rideTick(globalThis.performance.now());
   rideTimer = globalThis.setTimeout(() => {
@@ -201,7 +238,7 @@ watch([phase, view], ([p, v]) => {
 const NOT_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab']);
 const ARROWS: Record<string, MapKey> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 function key(e: KeyboardEvent): void {
-  if (mapWin.value) return; // окно держит Esc, Tab и Enter само (KitModal)
+  if (e.defaultPrevented || mapWin.value) return; // окно держит Esc, Tab и Enter само (KitModal)
   const arrow = ARROWS[e.key];
   if (going.value) return;
   if (phase.value === 'ride') {
@@ -223,6 +260,7 @@ function key(e: KeyboardEvent): void {
 onMounted(() => {
   globalThis.addEventListener('keydown', key);
   globalThis.addEventListener('resize', onResize);
+  if (!stand) void preloadMatch();
 });
 onUnmounted(() => {
   rideStop();
@@ -248,6 +286,7 @@ onUnmounted(() => {
       :opening="opening?.stage ?? null"
       :travel="busOn"
       :hide-here="opened || mapWin !== null"
+      :static-motion="stand !== null"
       @pick="onPick"
       @hover="hover = $event"
       @home="nav.send({ t: 'menu', item: 'home' })"
@@ -268,6 +307,7 @@ onUnmounted(() => {
       :rows="rows"
       :hint="t.pickHint"
       :sum="pickSum"
+      :loading="going"
       @close="opened = false"
       @pick="onPickLesson"
       @play="go"
@@ -301,9 +341,10 @@ onUnmounted(() => {
           primary
           md
           :sub="ru.kit.enter"
+          :loading="going"
           @click="go"
         >
-          {{ t.travelGo }}
+          {{ going ? ru.kit.going : t.travelGo }}
         </KeyButton>
       </template>
     </EventPlate>
@@ -317,6 +358,7 @@ onUnmounted(() => {
       :no-action="home.festive === true"
       :chip-kind="view.selLesson.control ? '' : 'nt'"
       :where="goCup"
+      :loading="going"
       cup
       @go="go"
     />
@@ -324,6 +366,49 @@ onUnmounted(() => {
       v-if="opened && !mapWin"
       :style="{ left: `${68 + sceneInset}px` }"
     />
+    <div
+      v-if="warmKits"
+      class="warm-kits"
+      aria-hidden="true"
+    >
+      <ShirtView
+        :kit="warmKits.usKit"
+        :deco="warmKits.usDeco"
+      />
+      <ShirtView
+        :kit="warmKits.usKit"
+        :deco="warmKits.usDeco"
+        :back="warmKits.usBack"
+        crop
+      />
+      <ShirtView
+        :kit="warmKits.usKit"
+        part="shorts"
+        crop
+      />
+      <ShirtView
+        :kit="warmKits.usKit"
+        part="socks"
+        crop
+      />
+      <ShirtView
+        :kit="warmKits.rivalKit"
+      />
+      <ShirtView
+        :kit="warmKits.rivalKit"
+        crop
+      />
+      <ShirtView
+        :kit="warmKits.rivalKit"
+        part="shorts"
+        crop
+      />
+      <ShirtView
+        :kit="warmKits.rivalKit"
+        part="socks"
+        crop
+      />
+    </div>
   </main>
   <main
     v-else
@@ -363,6 +448,16 @@ onUnmounted(() => {
 }
 .open-event {
   z-index: 4;
+}
+.warm-kits {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
 }
 .wait {
   display: grid;

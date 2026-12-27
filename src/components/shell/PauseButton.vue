@@ -39,4 +39,8 @@ defineEmits<{ pause: [] }>();
   font-family: inherit;
   cursor: pointer;
 }
+.kb-pause:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
 </style>

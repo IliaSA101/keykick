@@ -10,10 +10,11 @@ import CoinIcon from '../../components/kit/CoinIcon.vue';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitModal from '../../components/panel/KitModal.vue';
 import { ENTER_DELAY } from '../../components/panel/focusCycle';
+import type { ClubKit } from '../../engine/club/section';
 import { ru } from '../../i18n/ru';
 import ShopThumb from './ShopThumb.vue';
 
-const props = defineProps<{ item: ShopItem; coins: number }>();
+const props = defineProps<{ item: ShopItem; coins: number; kit?: ClubKit | null | undefined; clubCity?: string | undefined; clubName?: string | undefined }>();
 const emit = defineEmits<{ buy: []; close: [] }>();
 const t = ru.shop;
 const sent = ref(false);
@@ -47,6 +48,9 @@ function buy(): void {
       :id="item.id"
       :height="116"
       tall
+      :kit="kit"
+      :club-city="clubCity"
+      :club-name="clubName"
     />
     <p class="muted">
       {{ fill(t.confirm.where, { where: t.where[props.item.id] ?? '' }) }}

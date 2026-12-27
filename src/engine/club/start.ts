@@ -195,3 +195,48 @@ export function loadCheck(plan: ImportPlan, order: readonly string[] = []): Load
     players: plan.add.map((env) => ({ name: env.name, facts: restoreFacts(env, order) })),
   };
 }
+
+/** Вход для выбора режима `#/start`: первый запуск, новый игрок (`?create=1`) или достройка пустого профиля (Момент 11, 074 Т8). */
+export interface StartModeInput {
+  frameStep?: Step | undefined;
+  queryStep?: 'club' | 'load' | undefined;
+  create: boolean;
+  active?: { pid: string; name: string; clubName: string; grade: number | null } | undefined;
+  playersCount: number;
+  from?: string | undefined;
+}
+
+export interface StartMode {
+  /** `pid` существующего пустого профиля для достройки в активный слот (`null` — создаём нового игрока). */
+  completePid: string | null;
+  step: Step;
+  backName: string;
+  grade: number | null;
+  /** Куда уводить при отмене шага `club` (`null` — вернуться к окну «Новый клуб»). */
+  cancelTo: string | null;
+}
+
+/** Режим экрана `#/start`: пустой профиль без `create=1` сразу достраивается в свой `pid` без создания дубля. */
+export function resolveStartMode(input: StartModeInput): StartMode {
+  if (input.frameStep !== undefined) {
+    return { completePid: null, step: input.frameStep, backName: '', grade: null, cancelTo: null };
+  }
+  if (!input.create && input.active && input.active.clubName.trim() === '') {
+    const g = input.active.grade;
+    return {
+      completePid: input.active.pid,
+      step: input.queryStep === 'load' ? 'load' : 'club',
+      backName: cleanText(input.active.name, BACK_NAME_MAX),
+      grade: g !== null && Number.isInteger(g) && g >= 1 && g <= 8 ? g : null,
+      cancelTo: input.playersCount > 1 ? '/who' : '/',
+    };
+  }
+  const back = input.from && input.from.startsWith('/') && !input.from.startsWith('//') && !input.from.startsWith('/parent') ? input.from : '/';
+  return {
+    completePid: null,
+    step: input.queryStep ?? 'new',
+    backName: '',
+    grade: null,
+    cancelTo: input.queryStep === 'club' ? back : null,
+  };
+}

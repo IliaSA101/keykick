@@ -13,28 +13,34 @@ import KeyButton from '../../components/kit/KeyButton.vue';
 import KitModal from '../../components/panel/KitModal.vue';
 import { ENTER_DELAY } from '../../components/panel/focusCycle';
 import { isFoil } from '../../engine/album/order';
-import { neighbour } from '../../engine/album/locker';
+import { CLUB_KIT_ID, milestoneDeco, neighbour } from '../../engine/album/locker';
 import type { ClubKit } from '../../engine/club/section';
 import { ru } from '../../i18n/ru';
 
-const props = defineProps<{ ids: readonly string[]; start: string; worn: string | null; club: ClubKit; boots: string; silver?: boolean; back: { name: string; number: number }; editable: boolean }>();
-const emit = defineEmits<{ wear: [id: string]; close: [] }>();
+const props = defineProps<{ ids: readonly string[]; start: string; worn: string | null; club: ClubKit; boots: string; silver?: boolean; back: { name: string; number: number }; stars?: number; editable: boolean }>();
+const emit = defineEmits<{ wear: [id: string | null]; close: [] }>();
 const t = ru.album.view;
 // размеры макета Э2К.22/.23: на 1920 окно 760, форма 205 px, верх 90; на узком окне — 700, 214 и 86 (сцена 1024 px)
 const width = useStageWidth();
 const wide = computed(() => width.value > 1024);
 
-const cur = ref(props.ids.includes(props.start) ? props.start : (props.ids[0] ?? ''));
-const look = computed(() => lookOf(cur.value, props.club));
-const foil = computed(() => isFoil(cur.value));
-const on = computed(() => props.worn === cur.value);
+const cur = ref(props.ids.includes(props.start) ? props.start : (props.start || props.ids[0] || CLUB_KIT_ID));
+const isClub = computed(() => cur.value === CLUB_KIT_ID || cur.value === '');
+const look = computed(() => lookOf(isClub.value ? null : cur.value, props.club));
+const deco = computed(() => ({ ...milestoneDeco(props.stars ?? 0), ...look.value.deco }));
+const titleText = computed(() => (isClub.value ? ru.album.locker.clubName : `«${look.value.name ?? ''}»`));
+const kitName = computed(() => look.value.name ?? ru.album.locker.clubName);
+const foil = computed(() => !isClub.value && isFoil(cur.value));
+const subHead = computed(() => (isClub.value ? ru.album.locker.clubSub : look.value.why ?? (foil.value ? t.half2 : t.half1)));
+const on = computed(() => (isClub.value ? props.worn === null : props.worn === cur.value));
 const at = computed(() => props.ids.indexOf(cur.value) + 1);
 
 function turn(dir: -1 | 1): void {
+  if (props.ids.length <= 1) return;
   cur.value = neighbour(props.ids, cur.value, dir) ?? cur.value;
 }
 function onKey(e: KeyboardEvent): void {
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+  if (props.ids.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     e.preventDefault();
     turn(e.key === 'ArrowLeft' ? -1 : 1);
   }
@@ -46,18 +52,18 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 <template>
   <KitModal
     class="kv"
-    :title="`«${look.name ?? ''}»`"
+    :title="titleText"
     :width="wide ? 760 : 700"
     :top="wide ? 90 : 86"
     :enter-delay="ENTER_DELAY"
     @close="emit('close')"
   >
     <template #head>
-      <span class="half">{{ foil ? t.half2 : t.half1 }}</span>
+      <span class="half">{{ subHead }}</span>
       <span
         v-if="ids.length > 0"
         class="count"
-      >{{ fill(t.counter, { i: at, n: ids.length }) }}</span>
+      >{{ fill(ids.length > 1 ? t.counter : t.counterOne, { i: at, n: ids.length }) }}</span>
     </template>
     <p
       v-if="ids.length === 0"
@@ -71,35 +77,67 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
         :style="{ '--kit': `${wide ? 205 : 214}px` }"
       >
         <button
+          v-if="ids.length > 1"
           type="button"
-          class="arr"
+          class="arr prev"
           aria-label="←"
           @click="turn(-1)"
         >
-          ‹
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            aria-hidden="true"
+          >
+            <path
+              d="M15 5l-7 7 7 7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
         </button>
         <figure class="kh">
           <ShirtView
             :kit="look.kit"
-            :label="`${t.front}: ${look.name}`"
+            :deco="deco"
+            :label="`${t.front}: ${kitName}`"
             crop
           />
         </figure>
         <figure class="kh">
           <ShirtView
             :kit="look.kit"
+            :deco="deco"
             :back="back"
-            :label="`${t.back}: ${look.name}`"
+            :label="`${t.back}: ${kitName}`"
             crop
           />
         </figure>
         <button
+          v-if="ids.length > 1"
           type="button"
-          class="arr"
+          class="arr next"
           aria-label="→"
           @click="turn(1)"
         >
-          ›
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            aria-hidden="true"
+          >
+            <path
+              d="M9 5l7 7-7 7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
         </button>
       </div>
       <div class="parts">
@@ -135,7 +173,7 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
         primary
         :sub="ru.kit.enter"
         :state="editable ? undefined : 'off'"
-        @click="emit('wear', cur)"
+        @click="emit('wear', isClub ? null : cur)"
       >
         {{ ru.album.pack.wear }}
       </KeyButton>
@@ -149,7 +187,7 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
         :sub="ru.kit.esc"
         @click="emit('close')"
       >
-        {{ ru.handsHelp.back }}
+        {{ ru.kit.back }}
       </KeyButton>
     </template>
   </KitModal>
@@ -167,7 +205,9 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
 .pair { display: flex; align-items: center; justify-content: center; gap: 28px; width: 100%; box-sizing: border-box; padding: 12px 0; border-radius: 16px; background: radial-gradient(ellipse at 50% 40%, #23265d, #11122c 70%); }
 .kh { margin: 0; height: var(--kit); display: flex; }
 .kh > :deep(.shirt) { height: 100%; width: auto; }
-.arr { width: 40px; height: 40px; border-radius: 50%; border: 0; font-size: 26px; cursor: pointer; background: #ffffff1f; color: #fff; }
+.arr { width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; padding: 0; cursor: pointer; background: #ffffff1f; color: #fff; }
+.arr.prev svg { transform: translateX(-1px); }
+.arr.next svg { transform: translateX(1px); }
 .arr:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .parts { display: flex; justify-content: center; align-items: flex-end; gap: 26px; padding: 8px 22px; border-radius: 12px; background: #151739; }
 .kp { margin: 0; }

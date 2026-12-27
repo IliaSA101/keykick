@@ -71,7 +71,7 @@ function key(e: KeyboardEvent): void {
         :sub="ru.kit.esc"
         @click="emit('back')"
       >
-        {{ ru.handsHelp.back }}
+        {{ ru.kit.back }}
       </KeyButton>
     </template>
   </KitModal>

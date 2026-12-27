@@ -4,12 +4,15 @@
  * Фишки крупнее, чем в игре: на карточке поле ≈ 0,15 натуральной величины. Только рисунок — расстановку даёт `tacticGeo`.
  */
 import { computed } from 'vue';
+import { pieceRim } from '../../engine/club/paint';
 import { RIVAL_TRIM } from '../../engine/club/rival';
+import ClassicBallSvg from '../kit/ClassicBallSvg.vue';
 import { at } from './miniGeo';
 import MiniTurf from './MiniTurf.vue';
 import { endOf, headOf, SCHEMES, TURF_VIEW } from './tacticGeo';
 
-const props = defineProps<{ id: string; built: number; gold: boolean; ours: string; rival: string }>();
+const props = defineProps<{ id: string; built: number; gold: boolean; ours: string; trim?: string | undefined; rival: string }>();
+const ourRim = computed(() => pieceRim(props.ours, props.trim));
 
 const scheme = computed(() => SCHEMES[props.id] ?? SCHEMES.wing!);
 const our = computed(() => scheme.value.our.map(at));
@@ -35,6 +38,7 @@ const chip = (p: { x: number; y: number }): string => `translate(${p.x} ${p.y}) 
     <MiniTurf
       :built="built"
       :gold="gold"
+      turf="baseFieldGoals"
     />
     <template
       v-for="(a, i) in arrows"
@@ -76,21 +80,14 @@ const chip = (p: { x: number; y: number }): string => `translate(${p.x} ${p.y}) 
       :transform="chip(p)"
       r="25"
       :fill="ours"
-      stroke="#ffffff"
-      stroke-width="3"
+      :stroke="ourRim"
+      stroke-width="3.5"
     />
-    <g :transform="`translate(${ball.x} ${ball.y})`">
-      <circle
-        r="24"
-        fill="#ffffff"
-        stroke="#15181f"
-        stroke-width="2"
-      />
-      <polygon
-        points="0,-10 9.6,-3.1 5.9,8.1 -5.9,8.1 -9.6,-3.1"
-        fill="#15181f"
-      />
-    </g>
+    <ClassicBallSvg
+      :x="ball.x"
+      :y="ball.y"
+      :r="24"
+    />
   </svg>
 </template>
 

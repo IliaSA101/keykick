@@ -27,7 +27,7 @@ const childEnv = {
 
 const vitestJson = path.join(cache, 'vitest.json')
 const tsArgs = ['vue-tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', path.join(cache, 'vue-tsc.tsbuildinfo')]
-const lintArgs = ['eslint', '.', '--cache', '--cache-location', path.join(cache, 'eslint'), '--max-warnings', '0']
+const lintArgs = ['eslint', '.', '--concurrency=auto', '--cache', '--cache-location', path.join(cache, 'eslint'), '--max-warnings', '0']
 const buildArgs = win && fs.existsSync('R:\\dist-check')
   ? ['vite', 'build', '--outDir', path.join('R:\\dist-check', wtSlug), '--emptyOutDir']
   : ['vite', 'build']

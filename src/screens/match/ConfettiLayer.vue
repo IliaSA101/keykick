@@ -3,7 +3,7 @@
  * Слой конфетти победы на <canvas> (061 Т10, решение 24.11 п. 4 / 05.12):
  * плавный 60 fps полёт 160 обрывков с непрерывной интенсивностью sin² (≈ 4,15 с),
  * физикой бумаги (вылет, маятник, 3D-переворот с бликом, 3 формы и 2 плана глубины)
- * и статичным кадром при prefers-reduced-motion: reduce или флаге staticFrame.
+ * и статичным кадром при prefers-reduced-motion: reduce.
  * pointer-events: none — не блокирует Enter, Esc и клики.
  */
 import { onMounted, onUnmounted, ref, watch } from 'vue';
@@ -16,8 +16,6 @@ import {
 } from '../../app/result/confetti';
 
 const props = defineProps<{
-  /** Статичный кадр стенда (без запуска анимации). */
-  staticFrame?: boolean;
   /** Зерно детерминированной раскладки. */
   seed?: number;
 }>();
@@ -110,7 +108,8 @@ function setupContext(): CanvasRenderingContext2D | null {
     canvas.width = w;
     canvas.height = h;
   }
-  const ctx = canvas.getContext('2d');
+  // Программный контекст ускоряет частые чтения пикселей (getImageData) в проверках кадра.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, PAD_X * dpr, PAD_Y * dpr);
   return ctx;
@@ -149,7 +148,7 @@ function start(): void {
   const ctx = setupContext();
   if (!ctx) return;
   const particles = orderedParticles(props.seed);
-  const reduced = Boolean(props.staticFrame || motionQuery?.matches);
+  const reduced = Boolean(motionQuery?.matches);
   if (reduced) {
     renderStatic(ctx, particles);
     return;
@@ -180,7 +179,7 @@ onMounted(() => {
   start();
 });
 
-watch(() => [props.staticFrame, props.seed] as const, () => start());
+watch(() => props.seed, () => start());
 
 onUnmounted(() => {
   stopLoop();

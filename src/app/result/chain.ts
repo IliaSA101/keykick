@@ -24,7 +24,7 @@ const ORDER: readonly Step[] = ['pack', 'celebrate', 'tourWaits', 'kicks'];
 /** Звенья с готовым экраном (067-Р70); `celebrate` — Дом с праздником (071 Т7). */
 export const READY_STEPS: readonly Step[] = ['pack', 'celebrate', 'tourWaits', 'kicks'];
 /** Куда ведёт цепочка, когда звенья кончились. */
-export const GO_PATH: Record<ResultGo, string> = { map: '/map', home: '/home', replay: '/match' };
+export const GO_PATH: Record<ResultGo, string> = { map: '/map', home: '/home', replay: '/match', cup: '/cup?tab=bracket' };
 
 /** Следующее звено после `after` (`null` — с начала): первое из `steps` позже него по порядку цепочки. */
 export function nextStep(steps: readonly Step[], after: Step | null): Step | null {

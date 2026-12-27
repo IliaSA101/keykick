@@ -87,15 +87,15 @@ describe('К21 · Штрафной на экране (067 Т21)', () => {
     expect(freeChar({ code: 'ShiftLeft' })).toBeNull();
   });
 
-  it('К21 клавиши в панели: в порядке клавиатуры (ФЫВА ОЛДЖ), не в порядке урока', () => {
-    expect(freeKeyList(['а', 'о', 'в', 'л', 'ы', 'д', 'ф', 'ж'])).toEqual(['Ф', 'Ы', 'В', 'А', 'О', 'Л', 'Д', 'Ж']);
-    expect(freeKeyList(['к', 'а', 'ф'])).toEqual(['Ф', 'А', 'К']);
+  it('К21 клавиши в панели: в порядке клавиатуры (фыва олдж), не в порядке урока, строчные (072 Т37)', () => {
+    expect(freeKeyList(['а', 'о', 'в', 'л', 'ы', 'д', 'ф', 'ж'])).toEqual(['ф', 'ы', 'в', 'а', 'о', 'л', 'д', 'ж']);
+    expect(freeKeyList(['к', 'а', 'ф'])).toEqual(['ф', 'а', 'к']);
   });
 
   it('К21 рекорд со временем: первая серия пишет голы и секунды (рекорд и последняя игра), 0 монет', () => {
     const r = saver(baseDef.empty());
     const end = finishFree(r.sections, r.save, 4, 21, 'f1', day);
-    expect(end).toMatchObject({ score: 4, record: 'first', best: 4, t: 21, bestT: 21, prevT: 0, left: 1, unsaved: false });
+    expect(end).toMatchObject({ score: 4, record: 'first', best: 4, t: 21, bestT: 21, prevT: 0, unsaved: false });
     const b = r.saved[0] as Base;
     expect(b.records.free).toEqual({ n: 4, t: 21, day });
     expect(b.lastN.free).toEqual({ n: 4, t: 21 });

@@ -15,8 +15,8 @@ const HERE_FROM: Pt = [0.132, -0.209];
 /** Длительность полного отъезда: смена сцены (`--motion-scene`, 061); короткий — `NAV.stepMs` (054-Р17). */
 export const FULL_MS = 900;
 
-const clamp = (x: number): number => Math.min(1, Math.max(0, x));
-const smooth = (x: number): number => {
+export const clamp = (x: number): number => Math.min(1, Math.max(0, x));
+export const smooth = (x: number): number => {
   const v = clamp(x);
   return v * v * (3 - 2 * v);
 };

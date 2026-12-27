@@ -122,7 +122,7 @@ test('К4.2 Э1.19: выбрана Б, гол 4 : 1 и переход дальш
   await expect(scope).toContainText('Гол!')
   await expect(scope.getByRole('button', { name: 'Б ✓', exact: true })).toBeVisible()
   await expect(scope).toContainText('Верно — гол! Счёт матча 4 : 1')
-  await expect(scope.getByRole('button', { name: ru.paper.penalty.next, exact: true })).toBeVisible()
+  await expect(scope.getByRole('button', { name: `${ru.result.next} ${ru.base.mini.space}`, exact: true })).toBeVisible()
 })
 
 test('К4.2 Э1.20: длинная задача — пустая соединялка и подсказка прокрутки', async ({ page }) => {

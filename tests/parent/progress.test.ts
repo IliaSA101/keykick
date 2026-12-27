@@ -1,12 +1,15 @@
 /**
  * Страница родителя (063 Т11): чистые функции `engine/parent/progress.ts` — плитки, «последний файл», «Что изменится». У каждого теста строка «Ловит:».
  */
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { saveOnePlayerFile } from '../../src/app/save/exportFile';
+import type { Session } from '../../src/app/save/session';
 import { SECTIONS } from '../../src/app/save/sections';
 import { newDevice } from '../../src/app/save/store';
 import { createTransfer } from '../../src/app/save/transfer';
 import { key, setup } from '../fixtures/storageKit';
-import { binNoteKey, changeRows, defaultPicks, lastFile, progressFacts, setLesson } from '../../src/engine/parent/progress';
+import { binNoteKey, changeRows, defaultPicks, lastFile, playerSubtitle, progressFacts, setLesson, trimDaySeries } from '../../src/engine/parent/progress';
 import type { CourseProgress } from '../../src/engine/course/reconcile';
 import { binLeftNames, deviceRow, repairNoteKey, stuckRows } from '../../src/engine/parent/repair';
 import { createPlayer, writePlayer } from '../../src/engine/save/envelope';
@@ -14,7 +17,7 @@ import type { ImportPlan } from '../../src/engine/save/import';
 import { ru } from '../../src/i18n/ru';
 import { emptyDay, type DayHistory } from '../../src/engine/day/section';
 import { timeSummary } from '../../src/engine/parent/time';
-import { barSegments, canStep, courseOf, lessonChoices, methodStep, minutesOf, stepRule } from '../../src/engine/parent/view';
+import { barSegments, canStep, courseOf, isSubMinute, isTotalSubMinute, lessonChoices, methodStep, minutesOf, stepRule } from '../../src/engine/parent/view';
 import { emptyMatch } from '../../src/engine/match/section';
 
 const kid = (pid: string, name: string, patch: Record<string, unknown> = {}) => writePlayer(createPlayer({ pid, name }, SECTIONS), patch);
@@ -35,7 +38,7 @@ describe('К11 progressFacts: плитки игрока', () => {
   });
 });
 
-describe('К13 (071-Т65-Р1) setLesson: «Поставить урок» только вперёд', () => {
+describe('К13 / К40.3 (Момент 11) setLesson: «Поставить урок» вперёд и назад', () => {
   const mark = { stars: 3, best: 480, bestAcc: 995, tries: 2, done: '2026-11-01' } as const;
   const base = (): CourseProgress => ({
     current: 'b',
@@ -44,8 +47,8 @@ describe('К13 (071-Т65-Р1) setLesson: «Поставить урок» тол�
     leaguesDone: { yard: '2026-11-20' },
   });
 
-  it('К13 первый непройденный доступен, текущий без новых отметок возвращает прежний объект; существующая отметка не переписана', () => {
-    // Ловит: первый непройденный ошибочно запрещён; повтор без изменений создаёт запись; неудачные tries/best стёрты.
+  it('К13 текущий урок возвращает прежний объект; движение вперёд не переписывает существующую отметку', () => {
+    // Ловит: повтор текущего урока создаёт запись; неудачные tries/best стёрты при движении вперёд.
     const p = base();
     const next = setLesson(p, 'b', ['a', 'b', 'c'], '2026-11-25');
     expect(next).toBe(p);
@@ -71,13 +74,36 @@ describe('К13 (071-Т65-Р1) setLesson: «Поставить урок» тол�
     expect(JSON.stringify(p)).toBe(before);
   });
 
-  it('К13 граница назад: цель раньше первого непройденного — отказ, прогресс прежний; все уроки пройдены — тоже отказ', () => {
-    // Ловит: родитель откатывает current без снятия passed, карта и указатель расходятся; пройденный курс получает ложный пропуск.
-    const p = base();
+  it('К40.3 откат назад (target < current): ставит current = target, очищает отметки ≥ target, сохраняет более ранние, archive и leaguesDone, не мутирует вход', () => {
+    // Ловит: откат назад заблокирован или оставляет старые звёзды на уроках ≥ target; затирает более ранние отметки или архив.
+    const p: CourseProgress = {
+      current: 'd',
+      lessons: {
+        a: mark,
+        b: { stars: 2, best: 200, tries: 1, done: '2026-11-02' },
+        c: { stars: 3, best: 250, tries: 1, done: '2026-11-03' },
+        d: { stars: 1, best: 180, tries: 2, done: '2026-11-04' },
+      },
+      archive: { old: { stars: 2, best: 300, tries: 4, done: '2026-10-01' } },
+      leaguesDone: { yard: '2026-11-20' },
+    };
     const before = JSON.stringify(p);
-    expect(setLesson(p, 'a', ['a', 'b', 'c'], '2026-11-25')).toBeNull();
-    expect(setLesson(p, 'a', ['a'], '2026-11-25')).toBeNull();
+    const rolled = setLesson(p, 'b', ['a', 'b', 'c', 'd'], '2026-11-25');
+    expect(rolled?.current).toBe('b');
+    expect(rolled?.lessons).toEqual({ a: mark });
+    expect(rolled?.archive).toBe(p.archive);
+    expect(rolled?.leaguesDone).toBe(p.leaguesDone);
     expect(JSON.stringify(p)).toBe(before);
+  });
+
+  it('К40.3 trimDaySeries: при откате назад сбрасывает series на уроке ≥ target, сохраняя статистику и время; раннюю series не трогает', () => {
+    // Ловит: при откате назад остаётся незавершённая серия на более позднем уроке или теряются сыгранные дни и история времени.
+    const history: DayHistory[] = [{ day: '2026-11-25', ms: [120_000, 0, 0, 0], acc: [950], late: false }];
+    const d = { ...emptyDay(), played: 12, days: 4, today: '2026-11-25', todayN: 2, typedMs: 600_000, history, series: { lessonId: 'c', day: '2026-11-25', n: 2 } };
+    const trimmed = trimDaySeries(d, 'b', ['a', 'b', 'c', 'd']);
+    expect(trimmed).toEqual({ ...d, series: null });
+    expect(trimDaySeries(d, 'd', ['a', 'b', 'c', 'd'])).toBeUndefined();
+    expect(trimDaySeries({ ...d, series: null }, 'a', ['a', 'b', 'c'])).toBeUndefined();
   });
 
   it('К13 пустой order и чужой id — отказ без изменений', () => {
@@ -246,12 +272,17 @@ describe('К12 (063-Р65) repair: что показать про игроков 
 describe('К13 (071-Т65-Р1/Р2/Р6): подсказки блоков страницы родителя', () => {
   const course = (lessons: CourseProgress['lessons']): CourseProgress => ({ current: 'ru.yard.fj', lessons, archive: {}, leaguesDone: {} });
 
-  it('К13 lessonChoices: выбор — с первого непройденного и дальше; пройденные и всё до них не предлагаются; нет курса — пусто', () => {
-    // Ловит: «Поставить урок» предлагает уроки назад (откат прогресса) или называет номер не по порядку курса.
+  it('К40.3 lessonChoices: возвращает все уроки курса (вперёд и назад) с пометкой current, даже если все пройдены; нет курса — пусто', () => {
+    // Ловит: «Поставить урок» прячет пройденные уроки или пустеет после прохождения всех 32 уроков.
     const c = course({ 'ru.yard.ao': { stars: 3, best: 1, tries: 1 } });
-    expect(lessonChoices(c, ORDER, { 'ru.yard.fj': 'Ы и Д' })).toEqual([{ id: 'ru.yard.fj', no: 2, name: 'Ы и Д' }, { id: 'ru.yard.dk', no: 3, name: 'ru.yard.dk' }]);
+    expect(lessonChoices(c, ORDER, { 'ru.yard.ao': 'А и О', 'ru.yard.fj': 'Ы и Д' })).toEqual([
+      { id: 'ru.yard.ao', no: 1, name: 'А и О', current: false },
+      { id: 'ru.yard.fj', no: 2, name: 'Ы и Д', current: true },
+      { id: 'ru.yard.dk', no: 3, name: 'ru.yard.dk', current: false },
+    ]);
     expect(lessonChoices(null, ORDER, {})).toEqual([]);
-    expect(lessonChoices(course({ 'ru.yard.ao': { stars: 1, best: 1, tries: 1 }, 'ru.yard.fj': { stars: 1, best: 1, tries: 1 }, 'ru.yard.dk': { stars: 1, best: 1, tries: 1 } }), ORDER, {})).toEqual([]);
+    const allDone = course({ 'ru.yard.ao': { stars: 1, best: 1, tries: 1 }, 'ru.yard.fj': { stars: 1, best: 1, tries: 1 }, 'ru.yard.dk': { stars: 1, best: 1, tries: 1 } });
+    expect(lessonChoices(allDone, ORDER, {})).toHaveLength(3);
     expect(courseOf({ current: 5 })).toBeNull();
     expect(courseOf(c)).toBe(c);
   });
@@ -259,12 +290,13 @@ describe('К13 (071-Т65-Р1/Р2/Р6): подсказки блоков стра�
   it('К13 stepRule/canStep: ручной шаг — custom, границы 0…3 и 1…6, ловушка порядка goalMax < concedeMin', () => {
     // Ловит: шаг выводит порог за границы 050 §5, ломает порядок «гол — до N, соперника — с M > N» или кнопка нажимается вхолостую.
     const base = { goalMax: 2, concedeMin: 3, custom: false };
-    expect(stepRule(base, 'goalMax', 1)).toEqual({ goalMax: 3, concedeMin: 4, custom: true });
+    expect(stepRule(base, 'goalMax', 1)).toEqual({ goalMax: 3, concedeMin: 4, custom: true, preset: 'custom' });
     expect(canStep(base, 'goalMax', 1)).toBe(true);
     expect(canStep({ goalMax: 3, concedeMin: 4, custom: true }, 'goalMax', 1)).toBe(false);
     expect(canStep(emptyMatch(), 'goalMax', -1)).toBe(false);
     expect(canStep({ goalMax: 1, concedeMin: 2, custom: true }, 'concedeMin', -1)).toBe(false);
-    expect(canStep({ goalMax: 0, concedeMin: 6, custom: true }, 'concedeMin', 1)).toBe(false);
+    expect(canStep({ goalMax: 0, concedeMin: 6, custom: true }, 'concedeMin', 1)).toBe(true);
+    expect(canStep({ goalMax: 0, concedeMin: 7, custom: true }, 'concedeMin', 1)).toBe(false);
     expect(canStep(emptyMatch(), 'concedeMin', 1)).toBe(true);
   });
 
@@ -280,6 +312,13 @@ describe('К13 (071-Т65-Р1/Р2/Р6): подсказки блоков стра�
     // Ловит: пустая история даёт NaN-высоты, а минуты считаются усечением вместо округления.
     expect(minutesOf(29_999)).toBe(0);
     expect(minutesOf(30_000)).toBe(1);
+    expect(isSubMinute(0)).toBe(false);
+    expect(isSubMinute(1)).toBe(true);
+    expect(isSubMinute(59_999)).toBe(true);
+    expect(isSubMinute(60_000)).toBe(false);
+    expect(isTotalSubMinute([10_000, 20_000, 0, 0])).toBe(true);
+    expect(isTotalSubMinute([0, 0, 0, 0])).toBe(false);
+    expect(isTotalSubMinute([30_000, 30_000, 0, 0])).toBe(false);
     const day = { day: '2026-11-10', ms: [600_000, 0, 0, 0] as [number, number, number, number], totalMs: 600_000, late: false, accDrop: false };
     expect(barSegments([day, { ...day, ms: [300_000, 0, 0, 0], totalMs: 300_000 }], 64).map((b) => b.px[0])).toEqual([64, 32]);
     expect(barSegments([{ ...day, ms: [0, 0, 0, 0], totalMs: 0 }]).map((b) => b.px)).toEqual([[0, 0, 0, 0]]);
@@ -297,8 +336,8 @@ describe('К13 (071-Т65-Р1/Р7): запись со страницы родит
     return { ...s, store, transfer: createTransfer({ store, defs: SECTIONS, app: '2.0.0' }) };
   }
 
-  it('К13 setLesson → updateSections: курс идёт вперёд, пропущенные получают проход, кошелёк и прежние звёзды на месте; назад — отказ', async () => {
-    // Ловит: «Поставить урок» затирает звёзды/рекорды/монеты или пишет весь конверт заново вместо названного раздела.
+  it('К13 / К40.3 setLesson → updateSections: курс идёт вперёд и откатывается назад; кошелёк, клуб и время на месте', async () => {
+    // Ловит: «Поставить урок» затирает монеты/клуб или не умеет откатывать назад с очисткой отметок ≥ target.
     const w = world();
     const env = w.transfer.here().players[0]!;
     const next = setLesson(COURSE, 'ru.yard.dk', ORDER, '2026-11-18');
@@ -311,7 +350,12 @@ describe('К13 (071-Т65-Р1/Р7): запись со страницы родит
     expect(got.lessons['ru.yard.fj']).toEqual({ stars: 0, best: 0, tries: 0, done: '2026-11-18', back: true });
     expect(progressFacts(after, ORDER).coins).toBe(55);
     expect(after.rev).toBe(env.rev + 1);
-    expect(setLesson(got, 'ru.yard.ao', ORDER, '2026-11-18')).toBeNull();
+    const back = setLesson(got, 'ru.yard.ao', ORDER, '2026-11-18');
+    expect(back).not.toBeNull();
+    expect(back!.current).toBe('ru.yard.ao');
+    expect(back!.lessons).toEqual({});
+    expect(await w.transfer.updateSections('p-a', { 'course:ru': back })).toEqual({ ok: true });
+    expect(progressFacts(w.transfer.here().players[0]!, ORDER).coins).toBe(55);
   });
 
   it('К13 copies(pid): существующие c1…c3 по порядку, битая — broken, без записи на диск; чужого игрока нет', () => {
@@ -341,5 +385,172 @@ describe('К13 (071-Т65-Р1/Р7): запись со страницы родит
     expect(await w.transfer.rename('p-a', 'Миша Н')).toEqual({ ok: true });
     expect(w.transfer.here().players[0]!.rev).toBe(after.rev);
     expect(after.rev).toBe(rev0 + 1);
+  });
+
+  it('К60.4 (Момент 5) playerSubtitle: подпись клуба и урока различает одноимённых игроков, без клуба — пустая строка', () => {
+    // Ловит: одноимённые «Саша» выглядят одинаково во вкладках и копиях, или пустой клуб падает.
+    const s1 = kid('p-1', 'Саша', {
+      club: { name: 'Фрегат', city: 'Тверь', kit: { body: 0, sleeve: 0, trim: 0, pattern: 0 } },
+      'course:ru': { current: 'ru.yard.fj', lessons: {}, archive: {}, leaguesDone: {} },
+    });
+    const s2 = kid('p-2', 'Саша', {
+      club: { name: 'Вымпел', city: 'Тверь', kit: { body: 0, sleeve: 0, trim: 0, pattern: 0 } },
+      'course:ru': { current: 'ru.yard.dk', lessons: {}, archive: {}, leaguesDone: {} },
+    });
+    const fresh = kid('p-3', 'Саша');
+    expect(playerSubtitle(s1, ORDER)).toEqual({ club: 'Фрегат', lessonNo: 2 });
+    expect(playerSubtitle(s2, ORDER)).toEqual({ club: 'Вымпел', lessonNo: 3 });
+    expect(playerSubtitle(fresh, ORDER)).toEqual({ club: '', lessonNo: 1 });
+    expect(playerSubtitle(s1, [])).toEqual({ club: 'Фрегат', lessonNo: null });
+  });
+
+  it('К60.5 (Момент 5) clearCopies, purgePlayers, clearCopiesAndBin, wipeAll: уборка копий и пульта', async () => {
+    // Ловит: «Очистить копии» трогает живых игроков или корзину; «Удалить игрока/остальных» уносит в корзину вместо прямого удаления; wipeAll стирает чужой префикс.
+    const w = world();
+    const p2 = kid('p-b', 'Миша', { wallet: { coins: 12, rest: 0, paid: [] } });
+    const p3 = kid('p-c', 'Дима', { wallet: { coins: 20, rest: 0, paid: [] } });
+    expect(w.store.savePlayer('p-b', p2, null)).toEqual({ ok: true });
+    expect(w.store.savePlayer('p-c', p3, null)).toEqual({ ok: true });
+    expect(w.store.saveDevice({ ...newDevice(), rev: 2, players: [{ pid: 'p-a', order: 0 }, { pid: 'p-b', order: 1 }, { pid: 'p-c', order: 2 }] }, 1)).toEqual({ ok: true });
+    expect(w.store.putCopy('p-a', kid('p-a', 'Саша', { wallet: { coins: 1, rest: 0, paid: [] } }))).toEqual({ ok: true });
+    expect(w.store.putCopy('p-b', kid('p-b', 'Миша', { wallet: { coins: 2, rest: 0, paid: [] } }))).toEqual({ ok: true });
+    // Релизная кнопка «Очистить копии»: стирает копии, живые игроки на месте
+    expect(w.transfer.clearCopies()).toEqual({ ok: true, count: 2 });
+    expect(w.transfer.copies('p-a')).toEqual({ ok: true, value: [] });
+    expect(w.transfer.copies('p-b')).toEqual({ ok: true, value: [] });
+    expect(w.transfer.here().players.map((e) => e.pid)).toEqual(['p-a', 'p-b', 'p-c']);
+    // Быстрая уборка «Удалить остальных» (остаётся только p-a, мимо корзины)
+    expect(await w.transfer.purgePlayers(['p-b', 'p-c'])).toEqual({ ok: true });
+    expect(w.transfer.here().players.map((e) => e.pid)).toEqual(['p-a']);
+    expect(w.store.trashed()).toEqual({ ok: true, value: [] });
+    // Быстрая уборка «Начать клуб с нуля»: сбрасывает клуб, форму и сюжет до пустого старта
+    expect(await w.transfer.setSections('p-a', {}, [])).toEqual({ ok: true });
+    const resetEnv = w.transfer.here().players[0]!;
+    expect(playerSubtitle(resetEnv, ORDER)).toEqual({ club: '', lessonNo: 1 });
+    expect(resetEnv.sections.story?.data).toEqual({ comics: {}, papers: {}, adviceDay: 0, tiredDay: 0 });
+    // Быстрая уборка «Очистить копии и корзину» (без ввода имён)
+    expect(w.store.putCopy('p-a', kid('p-a', 'Саша', { wallet: { coins: 3, rest: 0, paid: [] } }))).toEqual({ ok: true });
+    w.mem.map.set(key('p-x').replace('player.', 'trash.'), JSON.stringify(kid('p-x', 'Олег')));
+    expect(w.transfer.clearCopiesAndBin()).toEqual({ ok: true });
+    expect(w.transfer.copies('p-a')).toEqual({ ok: true, value: [] });
+    expect(w.store.trashed()).toEqual({ ok: true, value: [] });
+    // Быстрая уборка «Сбросить всё хранилище»: чистит ключи сборки, чужие не трогает
+    w.mem.map.set('other-app:keep', '1');
+    expect(await w.transfer.wipeAll()).toEqual({ ok: true });
+    expect(w.transfer.here().state).toBe('absent');
+    expect(w.mem.map.get('other-app:keep')).toBe('1');
+  });
+
+  it('К13 (073 Т7) transfer.dropSlot и clearCopies(pid): точечное удаление со сдвигом и очистка одного игрока не трогают другого', () => {
+    // Ловит: удаление копии или адресная очистка одного игрока задевает копии соседа или оставляет дыру в нумерации слотов.
+    const w = world();
+    const p2 = kid('p-b', 'Миша', { wallet: { coins: 12, rest: 0, paid: [] } });
+    expect(w.store.savePlayer('p-b', p2, null)).toEqual({ ok: true });
+    expect(w.store.saveDevice({ ...newDevice(), rev: 2, players: [{ pid: 'p-a', order: 0 }, { pid: 'p-b', order: 1 }] }, 1)).toEqual({ ok: true });
+    expect(w.store.putCopy('p-a', kid('p-a', 'Саша', { wallet: { coins: 1, rest: 0, paid: [] } }))).toEqual({ ok: true });
+    expect(w.store.putCopy('p-a', kid('p-a', 'Саша', { wallet: { coins: 2, rest: 0, paid: [] } }))).toEqual({ ok: true });
+    expect(w.store.putCopy('p-a', kid('p-a', 'Саша', { wallet: { coins: 3, rest: 0, paid: [] } }))).toEqual({ ok: true });
+    expect(w.store.putCopy('p-b', kid('p-b', 'Миша', { wallet: { coins: 9, rest: 0, paid: [] } }))).toEqual({ ok: true });
+
+    expect(w.transfer.dropSlot('p-a', 1)).toEqual({ ok: true });
+    const afterDrop = w.transfer.copies('p-a');
+    expect(afterDrop.ok && afterDrop.value.map((c) => c.slot)).toEqual([1, 2]);
+    const otherCopies = w.transfer.copies('p-b');
+    expect(otherCopies.ok && otherCopies.value.map((c) => c.slot)).toEqual([1]);
+
+    expect(w.transfer.clearCopies('p-a')).toEqual({ ok: true, count: 2 });
+    expect(w.transfer.copies('p-a')).toEqual({ ok: true, value: [] });
+    expect(w.transfer.copies('p-b')).toMatchObject({ ok: true, value: [{ slot: 1, pid: 'p-b' }] });
+  });
+
+  it('К13 (073 Т7) saveOnePlayerFile и обратная загрузка: файл одного игрока заменяет только его, не трогая остальных', async () => {
+    // Ловит: выгрузка одного игрока кладёт других игроков или при обратной загрузке затирает соседа.
+    const w = world();
+    const p2 = kid('p-b', 'Миша', { wallet: { coins: 12, rest: 0, paid: [] } });
+    expect(w.store.savePlayer('p-b', p2, null)).toEqual({ ok: true });
+    expect(w.store.saveDevice({ ...newDevice(), rev: 2, players: [{ pid: 'p-a', order: 0 }, { pid: 'p-b', order: 1 }] }, 1)).toEqual({ ok: true });
+
+    // Перехват выгрузки в saveOnePlayerFile через Blob/URL/document
+    let savedText: string;
+    const origDoc = globalThis.document;
+    const blobTexts: Promise<string>[] = [];
+    const spyCreate = vi.spyOn(URL, 'createObjectURL').mockImplementation((b: Blob | MediaSource) => {
+      if (b instanceof Blob) blobTexts.push(b.text());
+      return 'blob:test';
+    });
+    const spyRevoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    (globalThis as unknown as { document: unknown }).document = {
+      createElement: () => ({ href: '', download: '', click() {}, remove() {} }),
+      body: { append() {} },
+    };
+    try {
+      const fakeSession = { transfer: w.transfer } as unknown as Session;
+      expect(saveOnePlayerFile(fakeSession, 'p-a', new Date('2026-12-17T12:00:00Z'), 'https://example.test/')).toBe(true);
+      savedText = (await blobTexts[0]) ?? '';
+    } finally {
+      spyCreate.mockRestore();
+      spyRevoke.mockRestore();
+      (globalThis as unknown as { document: unknown }).document = origDoc;
+    }
+
+    expect(savedText).not.toBe('');
+    // Отметка выгрузки всего клуба не ставится при выгрузке одного игрока
+    expect(w.transfer.here().device?.parent.exported).toBeUndefined();
+
+    // Изменим обоих игроков на диске, затем загрузим файл только p-a
+    expect(await w.transfer.updateSections('p-a', { wallet: { coins: 999, rest: 0, paid: [] } })).toEqual({ ok: true });
+    expect(await w.transfer.updateSections('p-b', { wallet: { coins: 777, rest: 0, paid: [] } })).toEqual({ ok: true });
+
+    const plan = w.transfer.plan(savedText);
+    expect(plan.kind).toBe('ok');
+    if (plan.kind !== 'ok') return;
+    expect(plan.clash.map((c) => c.pid)).toEqual(['p-a']);
+    expect(plan.add).toEqual([]);
+
+    const applied = await w.transfer.apply(plan, { 'p-a': 'file' });
+    expect(applied).toMatchObject({ ok: true, replaced: 1, kept: 0, added: 0, written: ['p-a'] });
+
+    const now = w.transfer.here().players;
+    const aAfter = now.find((e) => e.pid === 'p-a')!;
+    const bAfter = now.find((e) => e.pid === 'p-b')!;
+    expect(progressFacts(aAfter, ORDER).coins).toBe(55);
+    expect(progressFacts(bAfter, ORDER).coins).toBe(777);
+  });
+
+  it('К13 / К5 (075-Р5) экран родителя: разделение по масштабу «Игрок и его клуб» ↔ «Общие: все клубы и браузер»', () => {
+    // Ловит: смешение личных и общих блоков, дубль «Очистить копии» в личной Опасной зоне или отсутствие ParentStuck в шапке.
+    const screen = readFileSync(new URL('../../src/screens/parent/ParentScreen.vue', import.meta.url), 'utf8');
+    const shared = readFileSync(new URL('../../src/screens/parent/ParentShared.vue', import.meta.url), 'utf8');
+    const danger = readFileSync(new URL('../../src/components/parent/ParentDanger.vue', import.meta.url), 'utf8');
+    const copies = readFileSync(new URL('../../src/components/parent/ParentCopies.vue', import.meta.url), 'utf8');
+    const file = readFileSync(new URL('../../src/screens/parent/ParentFile.vue', import.meta.url), 'utf8');
+
+    // Верхний переключатель масштаба, ParentStuck в верхней шапке и одноколоночная вкладка saves с кнопкой файла одного игрока
+    expect(screen).toContain(':data-scope="item.id"');
+    expect(screen).toContain(':rows="headerStuckRows"');
+    expect(screen).toContain('<ParentCopies');
+    expect(screen).toContain(':group="currentCopyGroup"');
+
+    // Личная «Опасная зона» не дублирует очистку копий; общая очистка копий и корзина живут в ParentShared
+    expect(danger).not.toContain('data-copies=');
+    expect(shared).toContain('data-copies="clear-all"');
+    expect(shared).toContain('<ParentBin');
+    expect(shared).toContain('<ParentBreak');
+    expect(shared).toContain('<ParentProtect');
+
+    // В ParentCopies есть выгрузка одного игрока, подпись клуба, подтверждение удаления (без window.confirm) и единственная адресная очистка
+    expect(copies).toContain('data-file="save-one"');
+    expect(copies).toContain('group.name');
+    expect(copies).toContain('group.sub');
+    expect(copies).toContain('data-copy-drop');
+    expect(copies).toContain('role="alertdialog"');
+    expect(copies).not.toContain('window.confirm');
+    expect(copies).toContain('data-copies="clear"');
+    expect(copies).toContain("emit('clear', props.group.pid)");
+
+    // В ParentFile только общий файл всех клубов и загрузка с показом клуба у тёзок
+    expect(file).toContain('p.file.saveAll');
+    expect(file).not.toContain('saveOnePlayerFile');
+    expect(file).toContain('r.club');
   });
 });

@@ -5,7 +5,7 @@
  * (у пака — заголовок экрана); окно звена кладут сверху.
  */
 import { artUrl } from '../../art/assets';
-import ShellHeader from './ShellHeader.vue';
+import ShellHeader from '../shell/ShellHeader.vue';
 </script>
 
 <template>

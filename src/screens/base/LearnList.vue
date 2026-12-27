@@ -6,6 +6,7 @@
 import { fill } from '../../app/home/texts';
 import type { LearnRow } from '../../app/base/run';
 import { gameName, mmss } from '../../app/learn/view';
+import { artUrl, type ArtKey } from '../../art/assets';
 import { ru } from '../../i18n/ru';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import TierMedal from '../../components/learn/TierMedal.vue';
@@ -14,6 +15,17 @@ defineProps<{ rows: LearnRow[] }>();
 defineEmits<{ play: [id: string] }>();
 
 const t = ru.base;
+/** Квадратные 3D-миниатюры 8 учебных игр (`art/learn/icon-*.webp`, Момент 18). */
+const ICONS: Record<string, ArtKey> = {
+  arrows: 'learnIconPassArrows',
+  mouse: 'learnIconPassMouse',
+  tab: 'learnIconTabDefenders',
+  keyboard: 'learnIconKeyboardBuild',
+  squad: 'learnIconSquadPick',
+  board: 'learnIconScoreboard',
+  roster: 'learnIconMatchSheet',
+  pairs: 'learnIconPairs',
+};
 /** Первые четыре игры — подписи навыков перерыва (`ru.learn.brk.skill`, общий текст), остальные — «к «Школе»…». */
 const subs: Record<string, string> = { ...ru.learn.brk.skill, ...t.learnSub };
 const tier = (step: number): 1 | 2 | 3 => (step >= 3 ? 3 : step === 2 ? 2 : 1);
@@ -32,14 +44,16 @@ const line = (r: LearnRow): string => fill(t.learnLine[r.line], { time: mmss(r.b
         :class="{ ghost: !r.open }"
         :data-learn="r.id"
       >
+        <img
+          v-if="ICONS[r.id]"
+          class="ic"
+          :src="artUrl(ICONS[r.id]!)"
+          alt=""
+          aria-hidden="true"
+        >
         <TierMedal
-          v-if="r.open && r.step > 0"
-          :tier="tier(r.step)"
+          :tier="r.open && r.step > 0 ? tier(r.step) : 0"
           :size="22"
-        />
-        <i
-          v-else
-          class="ring"
         />
         <div class="lt2">
           <b>{{ gameName(r.id) }}</b>
@@ -64,16 +78,23 @@ const line = (r: LearnRow): string => fill(t.learnLine[r.line], { time: mmss(r.b
 
 <style scoped>
 .learn { flex: 1; min-width: 0; }
-h2 { margin: 0 0 6px; font-size: 16px; line-height: 1.2; text-shadow: 0 1px 5px rgb(8 8 24 / 0.85); }
-.lcs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
-.lc { display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 52px; padding: 3px 10px; border-radius: 12px; background: rgb(21 20 58 / 0.85); box-shadow: inset 0 0 0 1.5px var(--border); }
+h2 { margin: 0 0 4px; font-size: 16px; line-height: 1.2; text-shadow: 0 1px 5px rgb(8 8 24 / 0.85); }
+.lcs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+.lc { display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-width: 0; min-height: 50px; padding: 3px 8px; border-radius: 12px; background: rgb(21 20 58 / 0.85); box-shadow: inset 0 0 0 1.5px var(--border); }
 .lc.ghost { border: 1.5px dashed var(--border); box-shadow: none; background: rgb(21 20 58 / 0.55); color: var(--text-muted); }
-.ring { box-sizing: border-box; flex: none; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; margin: 0 3px; }
-.ghost .ring { border-color: var(--border); }
-.lt2 { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.ic { width: 38px; height: 38px; flex: none; border-radius: 8px; object-fit: cover; }
+.lc.ghost .ic { filter: grayscale(1); opacity: 0.42; }
+.lt2 { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.14; }
+.lt2 > b, .lt2 > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lt2 b { font-size: 14px; }
 .lt2 span { font-size: 11px; color: var(--text-muted); }
 .lt2 .nx { color: #e8f0ff; }
-/* метка тренажёра «к «Школе»»: 12 px, жирно, зелёным (ТАБУ 11.11: на синем без жёлтого) */
-.lt2 .sch { font-size: 12px; font-weight: 800; color: #8fe3a8; }
+/* метка тренажёра «к «Школе»»: 11,5 px, жирно, зелёным (ТАБУ 11.11: на синем без жёлтого) */
+.lt2 .sch { font-size: 11.5px; font-weight: 800; color: #8fe3a8; }
+@media (max-width: 1100px) {
+  .lcs { gap: 4px 8px; }
+  .lc { gap: 5px; padding: 3px 6px; }
+  .ic { width: 32px; height: 32px; }
+  .lt2 .sch { font-size: 11px; }
+}
 </style>

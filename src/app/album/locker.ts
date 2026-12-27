@@ -35,11 +35,11 @@ export function lookOf(id: string | null, club: ClubKit): Look {
 
 /**
  * Надетая форма с отделкой для любого экрана, где играет наш клуб (072 Т2, 3.4; развилка 1 из 5, 20.11): расцветка надетой, отделка — своя у «Звёздных»,
- * у прочих — кант вехи по звёздам ребёнка (ТЗ-4.3). Раздевалка, матч и итог берут отсюда, а не считают каждый своё.
+ * у прочих — кант вехи по звёздам ребёнка (ТЗ-4.3); знак 10 ★ (chest) — на любой надетой форме (Момент 19). Раздевалка, матч и итог берут отсюда, а не считают каждый своё.
  */
 export function wornLook(album: { worn: string | null }, club: ClubKit, stars: number): Look {
   const look = lookOf(album.worn, club);
-  return Object.keys(look.deco).length > 0 ? look : { ...look, deco: milestoneDeco(stars) };
+  return { ...look, deco: { ...milestoneDeco(stars), ...look.deco } };
 }
 
 /**

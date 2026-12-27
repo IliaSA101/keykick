@@ -34,7 +34,7 @@ export const freeChar = (e: Parameters<typeof pressedChar>[0]): string | null =>
 export const freeResults = (res: readonly boolean[], prev: FreeState, next: FreeState): boolean[] => seriesResults(res, prev, next, next.goals > prev.goals);
 
 /** Подсказка сразу после промаха (067-Р286): нужная буква или истёкшее время. */
-export const freeMissText = (miss: FreeMiss): string => miss.reason === 'letter' ? fill(ru.base.free.miss.letter, { letter: miss.expected.toUpperCase() }) : ru.base.free.miss.time;
+export const freeMissText = (miss: FreeMiss): string => miss.reason === 'letter' ? fill(ru.base.free.miss.letter, { letter: miss.expected }) : ru.base.free.miss.time;
 
 /** Причины по номерам ударов: гол пропускается, поэтому подпись не съезжает к первому красному кружку. */
 export function freeMissReasons(results: readonly boolean[], misses: readonly FreeMiss[]): ('letter' | 'time' | undefined)[] {
@@ -42,10 +42,10 @@ export function freeMissReasons(results: readonly boolean[], misses: readonly Fr
   return results.map((goal) => goal ? undefined : misses[n++]?.reason);
 }
 
-/** Плашки «Твои клавиши» в порядке клавиатуры: сперва ряд ФЫВА ОЛДЖ слева направо, остальные буквы — как пришли; заглавные. */
+/** Плашки «Твои клавиши» в порядке клавиатуры: сперва ряд фыва олдж слева направо, остальные буквы — как пришли; строчные. */
 export const freeKeyList = (pool: readonly string[]): string[] => {
   const rank = (k: string): number => (cfg.homeRow.includes(k) ? cfg.homeRow.indexOf(k) : cfg.homeRow.length);
-  return [...pool].sort((a, b) => rank(a) - rank(b)).map((k) => k.toUpperCase());
+  return [...pool].sort((a, b) => rank(a) - rank(b));
 };
 
 /** Три мишени над воротами: слово текущего удара и два следующих (последние удары серии — меньше). */

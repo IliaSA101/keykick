@@ -9,6 +9,8 @@ import cfg from '../../content/story-yard.json';
 
 export type ComicId = 'intro' | 'group' | 'final' | 'silver';
 export const COMIC_IDS: readonly ComicId[] = cfg.comics.map((c) => c.id as ComicId);
+export type VideoId = '1' | '2' | '3' | '4' | '5';
+export const VIDEO_IDS: readonly VideoId[] = cfg.videos.map((v) => v.id as VideoId);
 /** Сколько выпусков у Двора (ТЗ-9.3). */
 export const PAPER_COUNT: number = cfg.papers.length;
 
@@ -49,6 +51,8 @@ export interface Story {
   comics: Partial<Record<ComicId, number>>;
   /** Номер выпуска (строкой, ключ JSON) → выход и показ. */
   papers: Record<string, Paper>;
+  /** Серия видеохроники (`1`..`5`) → игровой день (или метка времени), когда серия показана или схлопнута (074-Р6, без смены `v`). */
+  videos?: Partial<Record<VideoId, number>>;
   /** Игровой день последнего совета ритма; 0 — не было. */
   adviceDay: number;
   /** Игровой день последнего «пальцы устали»; 0 — не было. */
@@ -67,6 +71,7 @@ export const storyDef: SectionDef<Story> = {
     const why = badCounters(d, ['adviceDay', 'tiredDay']);
     if (!isRecord(d.comics) || !Object.entries(d.comics).every(([k, v]) => (COMIC_IDS as readonly string[]).includes(k) && isInt(v) && v >= 0)) why.push('comics');
     if (!isRecord(d.papers) || !Object.entries(d.papers).every(([k, v]) => isInt(Number(k)) && Number(k) >= 1 && Number(k) <= PAPER_COUNT && isRecord(v) && isInt(v.day) && v.day >= 0 && typeof v.shown === 'boolean' && (v.facts === undefined || fixedOk(v.facts)))) why.push('papers');
+    if (d.videos !== undefined && (!isRecord(d.videos) || !Object.entries(d.videos).every(([k, v]) => (VIDEO_IDS as readonly string[]).includes(k) && isInt(v) && v >= 0))) why.push('videos');
     return why;
   },
 };

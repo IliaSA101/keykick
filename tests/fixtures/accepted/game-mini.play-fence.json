@@ -20,28 +20,28 @@
    "current": "ru.yard.pr-words",
    "lessons": {
     "ru.yard.ao": {
-     "stars": 3,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-10",
      "fails": 0
     },
     "ru.yard.ao-pairs": {
-     "stars": 3,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-11",
      "fails": 0
     },
     "ru.yard.vl": {
-     "stars": 1,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-11",
      "fails": 0
     },
     "ru.yard.vl-combos": {
-     "stars": 1,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-12",
@@ -137,7 +137,7 @@
    "played": 29,
    "days": 9,
    "today": "2026-11-18",
-   "todayN": 1,
+   "todayN": 0,
    "last": 1794992400000,
    "typedMs": 0,
    "todayMs": 0,

@@ -97,9 +97,16 @@ export interface HouseView {
   mark: '' | 'new' | 'freshPaper';
 }
 
-/** Мечта в шапке (ТЗ-10.1). `item` — id вещи, `left` — сколько монет не хватает. */
+/** Мечта в шапке (ТЗ-10.1, Момент 17). `item` — id вещи, `left` — сколько монет не хватает, `pct` — всегда честная доля 0…100. */
 export type Dream =
   | { kind: 'done'; pct: 100 }
-  | { kind: 'locked'; item: string; from: number; pct: 0 }
+  | { kind: 'locked'; item: string; from: number; pct: number }
   | { kind: 'buy'; item: string; pct: 100 }
   | { kind: 'save'; item: string; left: number; pct: number };
+
+/** Доступная на текущем уроке некупленная вещь Лавки, о которой стоит подсказать рядом с Мечтой (Момент 17). */
+export interface ShopOffer {
+  item: string;
+  canBuy: boolean;
+  left: number;
+}

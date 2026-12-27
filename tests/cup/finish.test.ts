@@ -206,10 +206,10 @@ describe('068-Т6: app/cup — матч Кубка', () => {
   const ctxAt = (cup: Cup, cur: number, dayN = 5) => cupView(cup, { cur, day: '2026-11-20', dayN, pause5: false, seed: 1 });
 
   it('068-Т6-К1 играть можно открытый раунд и переигровку; ждущий, закрытый и взятый Кубок — нет', () => {
-    // Ловит: кнопка «На матч» ведёт в матч раунда, который ещё закрыт (до якоря, день < 3, прошлый раунд не выигран).
+    // Ловит: кнопка «На матч» ведёт в матч раунда, который ещё закрыт (до якоря, прошлый раунд не выигран).
     expect(playableRound(ctxAt(emptyCup(), 10).next)).toBe('g1');
     expect(playableRound(ctxAt(emptyCup(), 5).next)).toBeNull();
-    expect(playableRound(ctxAt(emptyCup(), 10, 2).next)).toBeNull();
+    expect([1, 2].map((d) => playableRound(ctxAt(emptyCup(), 10, d).next))).toEqual(['g1', 'g1']);
     expect(playableRound(ctxAt(recordTour(emptyCup(), 1, 0, 1), 10).next)).toBe('g1');
     expect(playableRound(ctxAt(playKo(playGroup(['W', 'W', 'W']), 4), 33).next)).toBeNull();
     expect(roundOf('r16')).toBe('r16');
@@ -238,23 +238,19 @@ describe('068-Т6: app/cup — матч Кубка', () => {
     expect(normalized.start.rules).toEqual({ goalMax: 3, concedeMin: 4, breakMs: 5000 });
   });
 
-  it('К13 (071-Т65-Р2) cup.prepare передаёт в Run раздел match текущего игрока 1/4', () => {
-    // Ловит: удаление sec(matchDef) из cup.prepare — настоящий вход в Кубок молча играет 0/3.
-    const player = computed(() => ({
-      pid: 'p1',
-      env: { sections: {
-        match: { data: { goalMax: 1, concedeMin: 4, custom: true } }, cup: { data: emptyCup() }, form: { data: formDef.empty() },
-      } },
-    }));
-    const cup = useCupMatch({
-      session: {} as ReturnType<typeof useSession>,
-      router: {} as Router,
-      player,
-      frame: undefined,
-      today: () => '2026-11-20',
-    });
-    const prepared = cup.prepare('g1', lessons, 1000);
-    expect(prepared?.run.state).toMatchObject({ rules: { goalMax: 1, concedeMin: 4, breakMs: 5000 } });
+  it('К13 (071-Т65-Р2, 073) cup.prepare: custom 1/4 идёт в Run, без custom — методические пороги якоря', () => {
+    // Ловит: удаление sec(matchDef) из cup.prepare; Кубок без custom играет 0/3 вместо g/c урока-якоря.
+    const prep = (match: { goalMax: number; concedeMin: number; custom: boolean }) =>
+      useCupMatch({
+        session: {} as ReturnType<typeof useSession>,
+        router: {} as Router,
+        player: computed(() => ({ pid: 'p1', env: { sections: { match: { data: match }, cup: { data: emptyCup() }, form: { data: formDef.empty() } } } })),
+        frame: undefined,
+        today: () => '2026-11-20',
+      }).prepare('g1', lessons, 1000);
+    expect(prep({ goalMax: 1, concedeMin: 4, custom: true })?.run.state).toMatchObject({ rules: { goalMax: 1, concedeMin: 4, breakMs: 5000 } });
+    // Якорь 9 в Кубке v2.5 имеет 5 строк → 2/6
+    expect(prep({ goalMax: 0, concedeMin: 3, custom: false })?.run.state).toMatchObject({ rules: { goalMax: 2, concedeMin: 6 } });
   });
 
   it('068-Т6-К3 свисток пишет раздел cup и кошелёк один раз; повтор того же matchId — repeat; не свисток — none', () => {
@@ -303,7 +299,7 @@ describe('068-Т6: app/cup — матч Кубка', () => {
     const k = cupMatchInfo(ctxAt(lostR16, 22), 'r16', 'дл')!;
     expect(k.title).toBe('Кубок двора · 1/8 финала · ответный матч');
     expect(k.board).toBe('Ответный матч');
-    expect(k.rules[0]).toBe('всё пройденное, трудные клавиши чаще: Д Л'); // 068-Р46: прописными, как на макете Э5.23 и на клавишах
+    expect(k.rules[0]).toBe('всё пройденное, трудные клавиши чаще: д л'); // 072 Т37: строчные клавиши нижнего слоя
     expect(k.rules).toContain('Ничья — играем дальше, пока кто-то не забьёт'); // 068-Р102: простое правило на всех стартовых карточках Кубка
     expect(k.team.id).toBe('strizh');
     expect(cupMatchInfo(ctxAt(lostR16, 22), 'r16', '', true)!.board).toBe('1/8 финала'); // 068-Т6-К15: табло итога (Э5.41) называет сыгранный раунд

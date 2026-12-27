@@ -1,86 +1,72 @@
 <script setup lang="ts">
 /**
- * Управление игроками (Э6.47, 071-Т65-Р7): новое имя, добавление (до четырёх) и «Начать заново» здорового игрока с подтверждением именем.
- * Блок живёт внутри «Игроки» (слот `ParentBin`), рядом с корзиной. Запись — на странице; здесь только намерение и подтверждение.
+ * Форма добавления нового игрока с выбором класса `1–8` в масштабе «Общие» (`#/parent`, 074-Р7, 075-Р5):
+ * работает и при `0` игроков на устройстве; переименование выбранного ребёнка живёт на личной вкладке `ParentLevelTab.vue`.
  */
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { MAX_PLAYERS } from '../../engine/players/entry';
 import { normalizePlayerName } from '../../engine/players/name';
+import { GRADES } from '../../engine/school/level';
 import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 
-const props = defineProps<{ name: string; count: number; busy?: boolean; note?: string }>();
-const emit = defineEmits<{ rename: [name: string]; add: [name: string]; restart: [] }>();
+const props = withDefaults(
+  defineProps<{ count: number; busy?: boolean; note?: string }>(),
+  { note: '' },
+);
+const emit = defineEmits<{ add: [name: string, grade: number | null] }>();
 
 const t = ru.parent.manage;
-const renameText = ref(props.name);
 const addText = ref('');
-const asking = ref(false);
-const typed = ref('');
-const root = ref<HTMLElement | null>(null);
-watch(() => props.name, (n) => { renameText.value = n; asking.value = false; typed.value = ''; });
+const addGrade = ref<number | null>(null);
+const addInput = ref<HTMLInputElement | null>(null);
 
-const same = (a: string, b: string): boolean => (normalizePlayerName(a) ?? '').toLowerCase() === (normalizePlayerName(b) ?? '').toLowerCase();
-const canRename = computed(() => normalizePlayerName(renameText.value) !== null && normalizePlayerName(renameText.value) !== props.name);
 const canAdd = computed(() => props.count < MAX_PLAYERS && normalizePlayerName(addText.value) !== null);
-const confirmed = computed(() => props.name !== '' && same(typed.value, props.name));
 
 function add(): void {
   if (!canAdd.value || props.busy === true) return;
-  emit('add', addText.value);
+  emit('add', addText.value, addGrade.value);
   addText.value = '';
+  addGrade.value = null;
 }
-async function ask(): Promise<void> {
-  asking.value = true;
-  await nextTick();
-  root.value?.querySelector<HTMLElement>('[data-cancel]')?.focus();
-}
-function close(): void {
-  asking.value = false;
-  typed.value = '';
-}
-function restart(): void {
-  if (!confirmed.value || props.busy === true) return;
-  close();
-  emit('restart');
-}
+
+defineExpose({ focusAdd: (): void => addInput.value?.focus() });
 </script>
 
 <template>
-  <div
-    ref="root"
-    class="pa-manage"
-    @keydown.esc="close"
-  >
-    <div class="pa-rowf">
-      <label class="pa-fld">
-        <span class="pa-hint">{{ t.renameLabel }}</span>
-        <input
-          v-model="renameText"
-          type="text"
-          autocomplete="off"
-          @keydown.enter="canRename && !busy && emit('rename', renameText)"
-        >
-      </label>
-      <KeyButton
-        md
-        quiet
-        :state="canRename && !busy ? undefined : 'off'"
-        @click="emit('rename', renameText)"
-      >
-        {{ t.rename }}
-      </KeyButton>
-    </div>
+  <div class="pa-manage">
     <div class="pa-rowf">
       <label class="pa-fld">
         <span class="pa-hint">{{ t.addLabel }}</span>
         <input
+          ref="addInput"
           v-model="addText"
           type="text"
           autocomplete="off"
+          data-add-input
           :disabled="count >= MAX_PLAYERS"
           @keydown.enter="add"
         >
+      </label>
+      <label class="pa-fld">
+        <span class="pa-hint">{{ ru.school.grade.label }}</span>
+        <select
+          v-model="addGrade"
+          class="pa-select pa-grade-sel"
+          :disabled="count >= MAX_PLAYERS"
+          data-add-grade
+        >
+          <option :value="null">
+            {{ ru.school.grade.unset }}
+          </option>
+          <option
+            v-for="g in GRADES"
+            :key="g"
+            :value="g"
+          >
+            {{ g }}
+          </option>
+        </select>
       </label>
       <KeyButton
         md
@@ -97,58 +83,6 @@ function restart(): void {
     >
       {{ t.addLimit }}
     </p>
-    <div
-      v-if="name !== ''"
-      class="pa-row"
-    >
-      <KeyButton
-        md
-        quiet
-        data-opens="restart"
-        @click="ask"
-      >
-        {{ ru.parent.players.stuck.restartAsk }} {{ name }}
-      </KeyButton>
-    </div>
-    <p
-      v-if="name !== ''"
-      class="pa-hint"
-    >
-      {{ t.restartHead }} <b>{{ name }}</b> {{ t.restartTail }}
-    </p>
-    <div
-      v-if="asking"
-      class="pa-flow"
-      role="alertdialog"
-    >
-      <h3>{{ ru.parent.players.stuck.restartAsk }} {{ name }}?</h3>
-      <p>{{ ru.parent.players.stuck.keep }}</p>
-      <label class="pa-fld"><span class="pa-hint">{{ t.restartLabel }}</span>
-        <input
-          v-model="typed"
-          type="text"
-          autocomplete="off"
-          @keydown.enter="restart"
-        ></label>
-      <div class="pa-row">
-        <KeyButton
-          md
-          class="pa-red"
-          :state="confirmed && !busy ? undefined : 'off'"
-          @click="restart"
-        >
-          {{ ru.parent.players.stuck.restart }}
-        </KeyButton>
-        <KeyButton
-          md
-          quiet
-          data-cancel
-          @click="close"
-        >
-          {{ ru.start.club.cancel }}
-        </KeyButton>
-      </div>
-    </div>
     <p
       v-if="note"
       class="pa-note"

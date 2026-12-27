@@ -2,6 +2,7 @@
  * Награды задним числом (071 Т14, §1.13, К4): `prizesDue` / `grantDue` — недостающие призы по порогам звёзд и титулу Кубка.
  */
 import { describe, expect, it } from 'vitest';
+import { prizeOf } from '../../src/engine/album/kit';
 import { grantDue, prizesDue, starsTotal } from '../../src/engine/album/prizes';
 import { albumDef } from '../../src/engine/album/section';
 import { PRIZE_IDS } from '../../src/engine/album/order';
@@ -40,5 +41,11 @@ describe('071 Т14: награды задним числом', () => {
   it('Ловит: сумма звёзд курса считается не по лучшим отметкам уроков', () => {
     expect(starsTotal({ lessons: { a: { stars: 3 }, b: { stars: 2 }, c: { stars: 0 } } })).toBe(5);
     expect(starsTotal({ lessons: {} })).toBe(0);
+  });
+
+  it('К4 (076 Т4b): «Звёздная I» и «Звёздная II» обе имеют sheen: true, кант и своё число звёзд вехи', () => {
+    // Ловит: потеря sheen: true у p-star2 (80 ★) или сброс kant/stars у p-star1/p-star2.
+    expect(prizeOf('p-star1')?.deco).toEqual({ kant: true, sheen: true, stars: 1 });
+    expect(prizeOf('p-star2')?.deco).toEqual({ kant: true, sheen: true, stars: 2 });
   });
 });

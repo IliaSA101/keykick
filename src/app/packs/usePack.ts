@@ -62,13 +62,13 @@ export async function lessonOrder(): Promise<string[]> {
   return (await yardLessons()).order;
 }
 
-/** Порядок, названия и пороги атаки (g/c, «По методике») уроков двора («Урок 17 из 32: Слова длиннее», Э6.47); не открылось — пусто. */
-export async function yardLessons(): Promise<{ order: string[]; names: Record<string, string>; rules: Record<string, { g: number; c: number }> }> {
+/** Порядок, названия и пороги атаки (g/c/rows, пресеты строгости) уроков двора («Урок 17 из 32: Слова длиннее», Э6.47); не открылось — пусто. */
+export async function yardLessons(): Promise<{ order: string[]; names: Record<string, string>; rules: Record<string, { g: number; c: number; rows: number }> }> {
   const got = await fetchPack('ru.yard').catch(() => ({ err: 'bad' as const }));
   if (!('ok' in got)) return { order: [], names: {}, rules: {} };
   const lessons = got.pack.text['ru']?.lessons ?? {};
   return { order: got.pack.lessons.order, names: Object.fromEntries(Object.entries(lessons).map(([id, l]) => [id, l.name])),
-    rules: Object.fromEntries(Object.entries(got.pack.lessons.lessons).map(([id, l]) => [id, { g: l.g, c: l.c }])),
+    rules: Object.fromEntries(Object.entries(got.pack.lessons.lessons).map(([id, l]) => [id, { g: l.g, c: l.c, rows: l.rows }])),
   };
 }
 

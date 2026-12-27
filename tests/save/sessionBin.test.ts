@@ -3,7 +3,9 @@
  * подготовка — `tests/fixtures/sessionKit.ts`. У каждого теста строка «Ловит:».
  */
 import { describe, expect, it } from 'vitest';
-import { enter } from '../../src/engine/players/entry';
+import { COPIES_LIMIT } from '../../src/app/save/copies';
+import { MAX_PLAYERS, enter } from '../../src/engine/players/entry';
+import { resolveLastPlayer } from '../../src/engine/save/device';
 import { P } from '../fixtures/storageKit';
 import { browser, disk, withClub } from '../fixtures/sessionKit';
 
@@ -24,14 +26,14 @@ describe('session.add: родитель добавляет без выбора �
     if (free.kind === 'held') free.release();
   });
 
-  it('К13 (071-Т65-Р7) add держит общий лимит четырёх и не выбирает игрока между вызовами', async () => {
+  it('К13 (071-Т65-Р7, 072-Р5) add держит общий лимит MAX_PLAYERS (16) и не выбирает игрока между вызовами', async () => {
     // Ловит: обход лимита у parent-safe пути или случайный choose после первого добавления.
     const { tab, mem } = browser();
     const { session } = tab();
     await session.init({ look: true });
-    for (const pid of ['p1', 'p2', 'p3', 'p4']) expect(await session.add({ name: pid })).toEqual({ ok: true, pid });
+    for (let i = 1; i <= MAX_PLAYERS; i++) expect(await session.add({ name: `p${i}` })).toEqual({ ok: true, pid: `p${i}` });
     expect(await session.add({ name: 'Лишний' })).toEqual({ ok: false, why: 'limit' });
-    expect(mem.map.has(`${P}player.p5`)).toBe(false);
+    expect(mem.map.has(`${P}player.p${MAX_PLAYERS + 1}`)).toBe(false);
     expect(session.player.value).toEqual({ kind: 'none' });
   });
 });
@@ -171,5 +173,75 @@ describe('session.bin: «Начать заново» и «Новый клуб» 
     expect(w.session.entryState()).toMatchObject({ device: 'ok', players: [], player: 'none' });
     expect(enter({ ...w.session.entryState(), pack: 'ok', route: '#/home', crash: false })).toMatchObject({ kind: 'go' });
     expect(w.session.bin.list('2026-11-19').map((e) => e.pid)).toEqual([w.pid]);
+  });
+
+  it('К13 072 Т36: choose обновляет lastPid на устройстве через withLastPlayer; повторный вход тем же игроком rev не растит', async () => {
+    // Ловит: при открытии игрока lastPid не записывается на диск (заставка Э9.01 забывает последнего) или лишний раз инкрементит rev.
+    const w = await withClub();
+    expect(w.session.device.value.kind === 'ok' && w.session.device.value.value.lastPid).toBe(w.pid);
+    const rev1 = w.session.device.value.kind === 'ok' ? w.session.device.value.value.rev : -1;
+    await w.session.choose(w.pid);
+    expect(w.session.device.value.kind === 'ok' ? w.session.device.value.value.rev : -1).toBe(rev1);
+
+    const added = await w.session.add({ name: 'Миша' });
+    expect(added.ok).toBe(true);
+    if (!added.ok) return;
+    await w.session.choose(added.pid);
+    expect(w.session.device.value.kind === 'ok' && w.session.device.value.value.lastPid).toBe(added.pid);
+    const onDisk = w.store.loadDevice();
+    expect(onDisk.kind === 'ok' && onDisk.device.lastPid).toBe(added.pid);
+  });
+
+  it('К13 (072-Р5) бюджет localStorage на 16 профилей: лимит 17-го, копии ≤ 1 МБ, изоляция состояния и lastPid', async () => {
+    // Ловит: 16 профилей выходят за лимит хранилища или не создаются; переключение смешивает данные игроков; lastPid теряется.
+    const { tab, mem } = browser();
+    const { session, store } = tab();
+    await session.init({ look: true });
+    const pids: string[] = [];
+    for (let i = 1; i <= MAX_PLAYERS; i++) {
+      const res = await session.add({ name: `Игрок ${i}` });
+      expect(res.ok).toBe(true);
+      if (res.ok) pids.push(res.pid);
+    }
+    expect(pids).toHaveLength(16);
+    expect(await session.add({ name: 'Лишний 17' })).toEqual({ ok: false, why: 'limit' });
+
+    // У каждого профиля — свои данные и копия c1; переключение изолирует состояние.
+    for (let i = 0; i < pids.length; i++) {
+      const pid = pids[i]!;
+      await session.choose(pid);
+      expect(session.player.value.kind).toBe('ok');
+      if (session.player.value.kind !== 'ok') return;
+      const curWallet = session.player.value.env.sections.wallet!.data as Record<string, unknown>;
+      const curClub = session.player.value.env.sections.club!.data as Record<string, unknown>;
+      expect(session.save({ wallet: { ...curWallet, coins: (i + 1) * 10 }, club: { ...curClub, name: `Клуб ${i + 1}` } })).toEqual({ ok: true });
+      const raw = mem.map.get(`${P}player.${pid}`)!;
+      expect(raw.length).toBeLessThan(40 * 1024);
+      expect(store.putCopy(pid, session.player.value.env)).toEqual({ ok: true });
+    }
+
+    // Проверка изоляции и lastPid / resolveLastPlayer при переключении.
+    await session.choose(pids[0]!);
+    expect(session.player.value.kind === 'ok' && (session.player.value.env.sections.wallet?.data as { coins: number }).coins).toBe(10);
+    await session.choose(pids[15]!);
+    expect(session.player.value.kind === 'ok' && (session.player.value.env.sections.wallet?.data as { coins: number }).coins).toBe(160);
+    const dev = store.loadDevice();
+    expect(dev.kind).toBe('ok');
+    if (dev.kind !== 'ok') return;
+    expect(dev.device.lastPid).toBe(pids[15]);
+    expect(resolveLastPlayer(dev.device, pids)).toBe(pids[15]);
+    // Если lastPid удалён/нездоров — resolveLastPlayer отдаёт первого здорового.
+    expect(resolveLastPlayer(dev.device, pids.slice(0, 15))).toBe(pids[0]);
+
+    // Суммарный бюджет всех конвертов + копий + устройства укладывается в запас localStorage, копии ≤ COPIES_LIMIT (1 МБ).
+    let totalChars = 0;
+    let copiesChars = 0;
+    for (const [k, v] of mem.map.entries()) {
+      totalChars += k.length + v.length;
+      if (/\.c[1-3]$/.test(k)) copiesChars += v.length;
+    }
+    expect(COPIES_LIMIT).toBe(1024 * 1024);
+    expect(copiesChars).toBeLessThanOrEqual(COPIES_LIMIT);
+    expect(totalChars).toBeLessThan(2 * 1024 * 1024);
   });
 });

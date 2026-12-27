@@ -52,9 +52,25 @@ export interface MinuteResult {
   list: readonly Press[];
 }
 
-/** Копия урока для минуты: пары из двух клавиш, одна строка в `rowWidth` (контракт 016-Р10). */
-export function coachLesson(l: CourseLesson, keys: string): CourseLesson {
-  return { ...l, focus: keys, focusWeak: 0, material: 'pairs', ladder: ['pairs'], noWords: true, attacks: [l.rowWidth], rows: 1 };
+/**
+ * Копия урока для минуты: 3-шаговая лесенка по номеру строки `step` (Момент 26):
+ * `0 → pairs` (пары) → `1 → combos` (буквосочетания) → `2 → words` (настоящие слова с 2 трудными клавишами).
+ * Если слов из букв урока с трудными клавишами мало (< 4) — мягкий запас на пары.
+ */
+export function coachLesson(l: CourseLesson, keys: string, step = 0, dict?: Dictionary): CourseLesson {
+  const phase = step % 3;
+  const { recipe: _recipe, ...rest } = l;
+  void _recipe;
+  const base: CourseLesson = { ...rest, focus: keys, focusWeak: 0, attacks: [l.rowWidth], rows: 1 };
+  if (phase === 1) return { ...base, material: 'combos', ladder: ['combos'], noWords: true };
+  if (phase === 2 && !l.noWords && dict) {
+    const hard = [...keys];
+    const fit = dict.words.filter((w) => w.length <= l.rowWidth && [...w].every((c) => l.keys.includes(c)) && hard.some((h) => w.includes(h)));
+    if (fit.length >= 4) {
+      return { ...base, material: 'words', ladder: ['words'], noWords: false };
+    }
+  }
+  return { ...base, material: 'pairs', ladder: ['pairs'], noWords: true };
 }
 
 /** Трудные клавиши, что есть на раскладке урока: строчные, не больше `coach.keys`; остальных до числа минуте не хватает (`fresh`). */
@@ -75,7 +91,7 @@ export function coachKeys(hard: readonly string[], keymap: Keymap, lesson: Cours
 }
 
 const lineOf = (s: Pick<RunningMinute, 'lesson' | 'keys' | 'dict' | 'keymap' | 'seed'>, n: number): string => {
-  const line = makeCourseHalf(coachLesson(s.lesson, s.keys), s.dict, s.keymap, s.seed + n, undefined, false)[0];
+  const line = makeCourseHalf(coachLesson(s.lesson, s.keys, n, s.dict), s.dict, s.keymap, s.seed + n, undefined, false)[0];
   if (line === undefined || line === '') throw new Error('empty coach line');
   return line;
 };

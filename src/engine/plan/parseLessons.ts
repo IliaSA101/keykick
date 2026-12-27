@@ -92,7 +92,7 @@ function parseLadders(raw: unknown): Record<Material, Material[]> {
   return out;
 }
 
-const LESSON_FIELDS = ['stage', 'friendly', 'control', 'focus', 'focusWeak', 'material', 'wordLen', 'trap', 'noWords', 'chants', 'attacks', 'rows', 'g', 'c', 'warmup'];
+const LESSON_FIELDS = ['stage', 'friendly', 'control', 'focus', 'focusWeak', 'material', 'ladder', 'wordLen', 'trap', 'noWords', 'chants', 'attacks', 'rows', 'g', 'c', 'warmup'];
 
 /** Советы урока: строка или непустой список непустых строк. */
 function parseTips(text: Rec, where: string): string[] {
@@ -153,13 +153,19 @@ export function parseLessons(pack: Pack, ctx: LessonsContext): CourseLesson[] {
     if (!(materials as readonly string[]).includes(material)) fail(where, `bad material ${material}`);
     const tips = parseTips(words, where);
     const attacks = r.attacks;
-    const ladder = ladders[material as Material];
+    let ladder = ladders[material as Material];
+    if (r.ladder !== undefined) {
+      if (!Array.isArray(r.ladder) || r.ladder.length === 0 || r.ladder.some((s) => !(materials as readonly string[]).includes(s as string))) {
+        fail(where, 'expected a non-empty list of materials in ladder');
+      }
+      ladder = r.ladder as Material[];
+    }
     if (!Array.isArray(attacks) || attacks.length < 3 || attacks.length > 6 || attacks.some((a) => !Number.isInteger(a) || (a as number) < 1)) {
       fail(where, 'expected 3..6 attacks');
     }
     if (attacks.length !== ladder.length) fail(where, `expected ${ladder.length} attacks for ladder of ${material}`);
-    const rows = int(r, 'rows', where, 1, 3);
-    if (Math.max(...(attacks as number[])) > rows * rowWidth) fail(where, `attack does not fit ${rows} rows`);
+    const rows = int(r, 'rows', where, 1, 4);
+    if (Math.max(...(attacks as number[])) > rows * rowWidth + rows - 1) fail(where, `attack does not fit ${rows} rows`);
     const g = int(r, 'g', where, 0);
     const c = int(r, 'c', where, 1);
     if (g >= c) fail(where, 'expected g < c');
@@ -204,6 +210,9 @@ export function parseLessons(pack: Pack, ctx: LessonsContext): CourseLesson[] {
       }
       lesson.wordLen = [w[0] as number, w[1] as number];
     }
+    if (pack.recipes?.[id] !== undefined) lesson.recipe = pack.recipes[id];
+    const cupKey = `${pack.manifest.id}.cup-${n}`;
+    if (pack.recipes?.[cupKey] !== undefined) lesson.cupRecipe = pack.recipes[cupKey];
     return lesson;
   });
 }

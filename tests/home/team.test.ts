@@ -34,17 +34,17 @@ describe('команда: один источник (071 Т9)', () => {
 
   it('К Т9 Ловит: контур следующей группы — не тем игрокам, остался после прихода всех', () => {
     const soon = (cur: number) => placedOf(cur).filter((p) => p.soon).map((p) => p.mate.key);
-    expect(soon(1)).toEqual(['В', 'Л']);
-    expect(soon(3)).toEqual(['Ы', 'Д']);
+    expect(soon(1)).toEqual(['в', 'л']);
+    expect(soon(3)).toEqual(['ы', 'д']);
     expect(soon(10)).toEqual([]);
-    expect(nextArrivals(1).map((m) => m.key)).toEqual(['В', 'Л']);
+    expect(nextArrivals(1).map((m) => m.key)).toEqual(['в', 'л']);
   });
 
   it('К Т9 Ловит: подпись игрока не из players.json — чужая клавиша, чужая группа или не тот урок', () => {
-    const a = placedOf(1).find((p) => !p.soon && p.mate.key === 'А')!;
-    expect(mateTag(a)).toEqual({ name: fingerName('li'), rows: [ru.home.team.key.replace('{key}', 'А'), ru.home.team.open] });
+    const a = placedOf(1).find((p) => !p.soon && p.mate.key === 'а')!;
+    expect(mateTag(a)).toEqual({ name: fingerName('li'), rows: [ru.home.team.key.replace('{key}', '«а»'), ru.home.team.open] });
     const vl = placedOf(1).find((p) => p.soon)!;
-    expect(mateTag(vl).name).toBe(ru.home.team.soon.replace('{keys}', `В${ru.club.hardAnd}Л`));
+    expect(mateTag(vl).name).toBe(ru.home.team.soon.replace('{keys}', `«в»${ru.club.hardAnd}«л»`));
     expect(mateTag(vl).rows[0]).toBe(ru.home.team.soonFrom.replace('{lesson}', '3'));
   });
 });

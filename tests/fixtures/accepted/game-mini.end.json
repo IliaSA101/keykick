@@ -20,14 +20,14 @@
    "current": "ru.yard.fzh",
    "lessons": {
     "ru.yard.ao": {
-     "stars": 3,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-13",
      "fails": 0
     },
     "ru.yard.ao-pairs": {
-     "stars": 3,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-14",
@@ -48,14 +48,14 @@
      "fails": 0
     },
     "ru.yard.first-words": {
-     "stars": 1,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-15",
      "fails": 0
     },
     "ru.yard.yd": {
-     "stars": 1,
+     "stars": 2,
      "best": 0,
      "tries": 1,
      "done": "2026-11-16",
@@ -95,7 +95,7 @@
    "played": 16,
    "days": 6,
    "today": "2026-11-18",
-   "todayN": 1,
+   "todayN": 0,
    "last": 1794992400000,
    "typedMs": 0,
    "todayMs": 0,

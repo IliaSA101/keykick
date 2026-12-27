@@ -10,14 +10,14 @@
     { "id": "fwd", "name": "нападающий", "acc": "нападающих" }
   ],
   "players": [
-    { "name": "Игрок Ф", "num": 2, "pos": "gk" },
-    { "name": "Игрок Ы", "num": 3, "pos": "def" },
-    { "name": "Игрок В", "num": 4, "pos": "def" },
-    { "name": "Игрок А", "num": 5, "pos": "mid" },
-    { "name": "Игрок О", "num": 6, "pos": "mid" },
-    { "name": "Игрок Л", "num": 8, "pos": "fwd" },
-    { "name": "Игрок Д", "num": 9, "pos": "fwd" },
-    { "name": "Игрок Ж", "num": 10, "pos": "fwd" }
+    { "name": "Игрок «ф»", "num": 2, "pos": "gk" },
+    { "name": "Игрок «ы»", "num": 3, "pos": "def" },
+    { "name": "Игрок «в»", "num": 4, "pos": "def" },
+    { "name": "Игрок «а»", "num": 5, "pos": "mid" },
+    { "name": "Игрок «о»", "num": 6, "pos": "mid" },
+    { "name": "Игрок «л»", "num": 8, "pos": "fwd" },
+    { "name": "Игрок «д»", "num": 9, "pos": "fwd" },
+    { "name": "Игрок «ж»", "num": 10, "pos": "fwd" }
   ],
   "kits": [
     { "id": "emerald", "look": "зелёная с белым" },

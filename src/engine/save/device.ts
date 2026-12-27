@@ -68,6 +68,12 @@ export function withBinCleared(device: Device): Device {
   return device.bin === undefined ? device : next(device, device.players, {});
 }
 
+/** Удалена одна запись корзины: её день стёрт (`rev + 1`). Дня не было — тот же `device`. */
+export function withoutBinDay(device: Device, pid: string): Device {
+  if (device.bin?.[pid] === undefined) return device;
+  return next(device, device.players, Object.fromEntries(Object.entries(device.bin).filter(([k]) => k !== pid)));
+}
+
 /** День корзины для игрока, которого в списке не было (сирота, подобранный в корзину, 063-Р65): `rev + 1`. Тот же день уже записан — тот же `device`. */
 export function withBinDay(device: Device, pid: string, day: string): Device {
   if (device.bin?.[pid] === day) return device;
