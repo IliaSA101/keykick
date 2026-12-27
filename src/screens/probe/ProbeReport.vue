@@ -27,6 +27,7 @@ async function save(): Promise<void> {
   <div class="pa-row">
     <KeyButton
       md
+      quiet
       :state="busy ? 'off' : undefined"
       data-probe="report"
       @click="save"

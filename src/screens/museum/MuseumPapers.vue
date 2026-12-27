@@ -30,6 +30,12 @@ function shortOf(n: number): string {
   if (n === 8 && props.views[8]?.deco === 'silver') return ru.story.comic.title.silver;
   return ru.story.paper.shorts[n] ?? '';
 }
+/** Короткая именная веха для закрытого силуэта выпуска (077-Р3, Момент 10). */
+function hintOf(n: number): string {
+  if (n === 5) return ru.story.comic.title.group;
+  if (n === 8) return ru.story.comic.title.final;
+  return t.paperHints[n] ?? '';
+}
 </script>
 
 <template>
@@ -77,7 +83,7 @@ function shortOf(n: number): string {
       <span
         v-else
         class="pm none"
-      ><i class="mh" /><i class="hl" /><i class="hl s" /><i class="ph" /><em>{{ fill(ru.story.paper.no, { n: c.n }) }}</em></span>
+      ><i class="mh" /><i class="hl" /><i class="hl s" /><i class="ph"><span class="hint">{{ hintOf(c.n) }}</span></i><em>{{ fill(ru.story.paper.no, { n: c.n }) }}</em></span>
     </template>
   </div>
 </template>
@@ -173,31 +179,47 @@ button.pm > b {
 .pm.none {
   align-self: start;
   height: 72px;
+  gap: 2px;
   padding: 4px 2px 3px;
   background: #ebe5d2;
   border: 1.5px dashed #b4ab92;
-  opacity: 0.85;
+  opacity: 0.9;
   cursor: default;
 }
 .pm.none > i {
   display: block;
-  height: 5px;
+  height: 4px;
   background: #d5cdb7;
 }
 .pm.none > .hl {
   flex: none;
-  height: 6px;
+  height: 4px;
 }
 .pm.none > .hl.s {
   margin-right: 40%;
 }
 .pm.none > .ph {
   flex: 1;
-  min-height: 14px;
+  min-height: 24px;
   height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 3px 12px;
+  box-sizing: border-box;
   background: #ddd6c1;
 }
+.pm.none .hint {
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.12;
+  text-align: center;
+  color: #5b5442;
+  overflow-wrap: break-word;
+}
 .pm.none > em {
+  font-size: 11px;
   color: #8d8570;
 }
 </style>

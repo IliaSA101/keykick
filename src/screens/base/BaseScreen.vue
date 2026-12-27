@@ -7,8 +7,11 @@
  */
 import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import {
+  baseNavDirOf, baseTargetKey, defaultBaseTarget, initialBaseTarget, isBaseNavBlocked, isBaseTargetOpen, moveBaseTarget, parseBaseTargetKey, rememberBaseTarget, type BaseTarget,
+} from '../../app/base/nav';
 import { wornOf } from '../../app/base/play';
-import { baseCtxOf, baseScreen, coachDue, failWhy, firstOpen, seeCoach } from '../../app/base/run';
+import { baseCtxOf, baseScreen, coachDue, failWhy, seeCoach } from '../../app/base/run';
 import { useBase } from '../../app/base/useBase';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { breakCtx } from '../../app/learn/entry';
@@ -56,7 +59,9 @@ const lesson = computed<{ n: number; keys: string } | null>(() => (input.value &
 /** Цвет фишек соперника в учебной игре — форма команды двора урока при надетой форме (067-Р216, как у BreakLearn). */
 const rivalBody = computed(() => (lesson.value ? rivalBodyOf(rivalOf(lesson.value.n), worn.value.kit) : undefined));
 // кадр стенда (только в разработке): доска рекордов открыта сразу, Кубок сыгран (Штрафной открыт); в игре факт — из сохранения
-const stand = inject<() => { board?: boolean; cup?: boolean }>('kk-base-stand', () => ({}));
+const standProvider = inject<(() => { board?: boolean; cup?: boolean }) | null>('kk-base-stand', null);
+const isStand = standProvider !== null;
+const stand = (): { board?: boolean; cup?: boolean } => standProvider?.() ?? {};
 const ctx = computed(() => (input.value ? baseCtxOf(input.value, today(), stand().cup) : null));
 const view = computed(() => {
   const l = lesson.value;
@@ -64,15 +69,24 @@ const view = computed(() => {
   if (!l || !c) return null;
   return baseScreen(sections.value, c, breakCtx(sections.value, { lesson: input.value?.cur ?? l.n, keys: l.keys, entries: [], now: now(), day: today() }));
 });
-const primary = computed(() => (view.value ? firstOpen(view.value) : null));
 // панель «Минута тренера» (067 Т25, Р173): две трудные клавиши раздела `coach`, не хватает — свежие клавиши урока (Р280)
 const coachData = computed(() => data<CoachKeys>(coachDef.name, coachDef.empty()));
 const formData = computed(() => data<FormState>(formDef.name, formDef.empty()));
 const minute = computed(() => minuteOf(coachData.value, formData.value, keymap, courseLesson.value));
 const minuteTiles = computed(() => minute.value.tiles.map((k) => ({ ch: k.ch, pct: pct(k.permille) })));
 const canMinute = computed(() => session.status.value === 'ok');
+
+const bodyEl = ref<HTMLElement | null>(null);
+const selected = ref<BaseTarget | null>(null);
+const primaryFun = computed(() => (selected.value?.kind === 'fun' ? selected.value.id : null));
+const primaryLearn = computed(() => (selected.value?.kind === 'learn' ? selected.value.id : null));
+const primaryMinute = computed(() => selected.value?.kind === 'minute');
+
 function startMinute(): void {
   if (!canMinute.value) return;
+  const target: BaseTarget = { kind: 'minute' };
+  selected.value = target;
+  if (!isStand) rememberBaseTarget(target);
   void router.push('/coach');
 }
 
@@ -86,8 +100,11 @@ watch(ctx, (c) => c && !c.open && void router.replace('/home'), { immediate: tru
 
 let started = false;
 /** Один раз, когда вид собран: реплика тренера на первом входе; адрес `/base/<учебная>` открывает её окно (перезагрузка посреди игры — окно со старта). */
-watch(view, (v) => {
-  if (!v || started) return;
+watch([view, canMinute], ([v, cm]) => {
+  if (!v) return;
+  if (selected.value === null) selected.value = initialBaseTarget(v, cm, isStand);
+  else if (!isBaseTargetOpen(v, selected.value, cm)) selected.value = defaultBaseTarget(v, cm);
+  if (started) return;
   started = true;
   coach.value = coachDue(sections.value);
   const play = route.query.play;
@@ -103,7 +120,31 @@ function closeCoach(): void {
   if (patch !== null && session.status.value === 'ok') session.save(patch);
 }
 function playFun(id: FunId): void {
+  const target: BaseTarget = { kind: 'fun', id };
+  selected.value = target;
+  if (!isStand) rememberBaseTarget(target);
   void router.push(`/base/${id}`);
+}
+function playLearn(id: string): void {
+  const target: BaseTarget = { kind: 'learn', id };
+  selected.value = target;
+  if (!isStand) rememberBaseTarget(target);
+  void base.open(id);
+}
+function activateTarget(target: BaseTarget | null): void {
+  if (target === null) return;
+  if (target.kind === 'fun') playFun(target.id);
+  else if (target.kind === 'learn') playLearn(target.id);
+  else startMinute();
+}
+function focusTarget(target: BaseTarget): void {
+  bodyEl.value?.querySelector<HTMLButtonElement>(`[data-base-nav="${baseTargetKey(target)}"]`)?.focus();
+}
+function onFocusIn(e: FocusEvent): void {
+  if (board.value || base.entry.value !== null || view.value === null) return;
+  const el = e.target instanceof Element ? e.target.closest('[data-base-nav]') : null;
+  const target = parseBaseTargetKey(el?.getAttribute('data-base-nav'));
+  if (target !== null && isBaseTargetOpen(view.value, target, canMinute.value)) selected.value = target;
 }
 function onKey(e: KeyboardEvent): void {
   if (e.defaultPrevented || base.entry.value !== null || view.value === null) return; // окно учебной игры ловит свои клавиши
@@ -111,7 +152,23 @@ function onKey(e: KeyboardEvent): void {
     if (coach.value) closeCoach();
     else if (board.value) board.value = false;
     else void router.push('/home');
-  } else if (e.key === 'Enter' && !e.repeat && !(e.target instanceof HTMLButtonElement) && !board.value) { if (primary.value !== null) playFun(primary.value); else startMinute(); }
+    return;
+  }
+  if (board.value) return; // доска рекордов открыта: стрелки и Enter Базы молчат
+  if (isBaseNavBlocked(e.target)) return; // поля ввода, поповеры и модалки забирают стрелки и Enter
+  const dir = baseNavDirOf(e.key);
+  if (dir !== null && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    e.preventDefault();
+    const next = moveBaseTarget(view.value, selected.value, dir, canMinute.value);
+    if (next !== null) {
+      selected.value = next;
+      focusTarget(next);
+    }
+    return;
+  }
+  if (e.key === 'Enter' && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
+    activateTarget(selected.value ?? defaultBaseTarget(view.value, canMinute.value));
+  }
 }
 onMounted(() => globalThis.addEventListener('keydown', onKey));
 onUnmounted(() => {
@@ -150,20 +207,25 @@ const field = computed(() => input.value?.cur ?? 1);
       />
       <div
         v-else
+        ref="bodyEl"
         class="body"
+        @focusin="onFocusIn"
       >
         <div class="hd">
           <h2>{{ t.funHead }}</h2>
-          <span class="end"><button
-            type="button"
-            class="kb-chip"
-            @click="board = true"
-          >{{ t.board }}</button></span>
+          <span class="end">
+            <span class="nav-hint">{{ t.navHint }}</span>
+            <button
+              type="button"
+              class="kb-chip"
+              @click="board = true"
+            >{{ t.board }}</button>
+          </span>
         </div>
         <FunCards
           :view="view"
           :today="today()"
-          :primary="primary"
+          :primary="primaryFun"
           :cur="field"
           :kit="worn.kit"
           @play="playFun"
@@ -171,12 +233,13 @@ const field = computed(() => input.value?.cur ?? 1);
         <div class="bot">
           <LearnList
             :rows="view.learn"
-            @play="(id) => void base.open(id)"
+            :primary="primaryLearn"
+            @play="playLearn"
           />
           <MinutePanel
             :keys="minuteTiles"
             :fresh="minute.fresh"
-            :primary="primary === null"
+            :primary="primaryMinute"
             :off="!canMinute"
             @start="startMinute"
           />
@@ -230,7 +293,8 @@ const field = computed(() => input.value?.cur ?? 1);
 /* зазор 17 px над .funs (gap 5 + margin 12): метка .fun .mark (top -14 px) не задевает заголовок и «Доску рекордов ›» */
 .hd { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .hd h2 { margin: 0; font-size: 20px; line-height: 1.2; text-shadow: 0 1px 5px rgb(8 8 24 / 0.85); }
-.end { margin-left: auto; }
+.end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.nav-hint { font-size: 12px; color: var(--text-muted); white-space: nowrap; text-shadow: 0 1px 4px rgb(8 8 24 / 0.85); }
 .bot { display: flex; align-items: flex-start; gap: 12px; min-height: 0; }
 .fail { position: absolute; bottom: 8px; left: 50%; z-index: 12; box-sizing: border-box; transform: translateX(-50%); margin: 0; max-width: 900px; padding: 5px 16px; border-radius: 10px; background: rgb(21 20 58 / 0.96); box-shadow: inset 0 0 0 1.5px var(--border), 0 6px 16px rgb(0 0 0 / 0.45); text-align: center; font-size: 16px; font-weight: 800; color: var(--text); }
 </style>

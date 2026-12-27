@@ -11,7 +11,7 @@ import { ru } from '../../i18n/ru';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import TierMedal from '../../components/learn/TierMedal.vue';
 
-defineProps<{ rows: LearnRow[] }>();
+defineProps<{ rows: LearnRow[]; primary?: string | null }>();
 defineEmits<{ play: [id: string] }>();
 
 const t = ru.base;
@@ -41,7 +41,7 @@ const line = (r: LearnRow): string => fill(t.learnLine[r.line], { time: mmss(r.b
         v-for="r in rows"
         :key="r.id"
         class="lc"
-        :class="{ ghost: !r.open }"
+        :class="{ ghost: !r.open, selected: primary === r.id }"
         :data-learn="r.id"
       >
         <img
@@ -65,8 +65,11 @@ const line = (r: LearnRow): string => fill(t.learnLine[r.line], { time: mmss(r.b
         </div>
         <KeyButton
           v-if="r.open"
-          quiet
+          :primary="primary === r.id"
+          :quiet="primary !== r.id"
           md
+          :sub="primary === r.id ? ru.kit.enter : ''"
+          :data-base-nav="`learn:${r.id}`"
           @click="$emit('play', r.id)"
         >
           {{ ru.learn.start.play }}
@@ -81,6 +84,8 @@ const line = (r: LearnRow): string => fill(t.learnLine[r.line], { time: mmss(r.b
 h2 { margin: 0 0 4px; font-size: 16px; line-height: 1.2; text-shadow: 0 1px 5px rgb(8 8 24 / 0.85); }
 .lcs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
 .lc { display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-width: 0; min-height: 50px; padding: 3px 8px; border-radius: 12px; background: rgb(21 20 58 / 0.85); box-shadow: inset 0 0 0 1.5px var(--border); }
+.lc.selected { box-shadow: inset 0 0 0 2px #6ce39a, 0 0 0 2px rgb(255 255 255 / 0.85), 0 6px 16px rgb(0 0 0 / 0.35); }
+.lc :deep(.key-btn.primary.md) { min-width: 0; padding: 4px 12px; font-size: 14px; line-height: 1.05; }
 .lc.ghost { border: 1.5px dashed var(--border); box-shadow: none; background: rgb(21 20 58 / 0.55); color: var(--text-muted); }
 .ic { width: 38px; height: 38px; flex: none; border-radius: 8px; object-fit: cover; }
 .lc.ghost .ic { filter: grayscale(1); opacity: 0.42; }

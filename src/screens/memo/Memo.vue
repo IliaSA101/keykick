@@ -35,6 +35,7 @@ const run = useFunRun({
   id: 'memo',
   stand,
   charOf: memoChar,
+  canStart: () => (game.value ? memoPairs(game.value).total >= 2 : false),
   deal: (seed) => {
     game.value = deal(seed);
     return null;
@@ -59,7 +60,7 @@ function advance(input: { kind: 'tick' } | { kind: 'key'; key: string }, at: num
   if (phase.value !== 'play') return;
   const next = stepMemo(view.value, input, at);
   game.value = next;
-  if (next.done) run.finish(scoreMemo(next));
+  if (next.done && next.cards.length >= 4 && next.moves > 0) run.finish(scoreMemo(next));
 }
 
 const bg = `url('${artUrl('baseBgBase')}')`;
@@ -118,7 +119,7 @@ const recordText = computed(() => fill(t.record, { v: best.value === null ? k.no
       >
         <div
           class="grid"
-          :style="{ gridTemplateColumns: `repeat(${Math.ceil(view.cards.length / 2)}, 1fr)` }"
+          :style="{ gridTemplateColumns: `repeat(${Math.max(1, Math.ceil(view.cards.length / 2))}, 1fr)` }"
         >
           <div
             v-for="c in view.cards"
@@ -156,6 +157,7 @@ const recordText = computed(() => fill(t.record, { v: best.value === null ? k.no
           :goal="t.goal"
           v-bind="startProps"
           :hint="t.hint"
+          :blocked="pairs.total < 2 ? t.needMore : null"
           @begin="run.begin"
         >
           <p class="lead">
@@ -215,12 +217,11 @@ const recordText = computed(() => fill(t.record, { v: best.value === null ? k.no
         <b class="new">{{ ru.result.record.badge }}</b>
       </div>
       <small>{{ endText }}</small>
-      <div class="btns">
-        <FunEndButtons
-          @again="run.begin"
-          @out="toBase"
-        />
-      </div>
+      <FunEndButtons
+        wide
+        @again="run.begin"
+        @out="toBase"
+      />
     </KitPanel>
   </main>
 </template>
@@ -235,13 +236,13 @@ const recordText = computed(() => fill(t.record, { v: best.value === null ? k.no
 .back { display: block; width: 113px; margin-top: 2px; }
 .mini .ms { width: 39px; }
 .k { font-size: 13px; color: var(--text-muted); font-weight: 700; }
-.mini { display: flex; flex-wrap: wrap; justify-content: flex-start; align-self: flex-start; margin-left: 12px; gap: 4px; }
-.m { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mini { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-left: 0; gap: 4px; }
+.m { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .ms { display: block; width: 48px; }
 small { font-size: 11px; color: var(--text-muted); }
 .board { left: calc(var(--stage-inset, 0px) + 180px); right: calc(var(--stage-inset, 0px) + 244px); padding: 14px; container: memo-board / inline-size; }
 .grid { display: grid; grid-template-rows: 1fr 1fr; gap: 12px; height: 100%; }
-.mc { position: relative; min-height: 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.mc { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .mc.down { justify-content: flex-end; padding-bottom: 26px; background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.07) 0 9px, transparent 9px 18px), linear-gradient(160deg, #2c7a45, #1b5a31); box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 8px rgb(255 255 255 / 0.18), 0 4px 0 #0f3a1e; }
 .em { position: absolute; top: 14px; left: 50%; height: 56px; transform: translateX(-50%); filter: drop-shadow(0 2px 3px #0006); }
 .key { font-size: 58px; line-height: 1.2; font-weight: 800; color: #fff; text-shadow: 0 3px 0 #0f3a1e; }
@@ -249,9 +250,9 @@ small { font-size: 11px; color: var(--text-muted); }
 .mc.up { box-shadow: inset 0 0 0 3px #fff, 0 0 0 3px #6fd89c, 0 4px 0 #1b5a31; }
 .ck { position: absolute; left: 7px; top: 6px; font-style: normal; font-size: 13px; font-weight: 800; padding: 0 7px; border-radius: 5px; background: #1b5a31; color: #fff; }
 .ok { position: absolute; right: 7px; top: 6px; font-style: normal; font-size: 11px; font-weight: 800; padding: 0 6px; border-radius: 5px; background: #6fd89c; color: #0f3a1e; }
-.sh { display: block; width: 76px; }
+.sh { display: block; width: 76px; max-width: calc(100% - 8px); }
 @container memo-board (min-width: 660px) { .sh { width: 109px; } }
-.nm { font-size: 13px; font-weight: 700; }
+.nm { box-sizing: border-box; max-width: 100%; padding: 0 4px; text-align: center; font-size: 13px; font-weight: 700; }
 .side { right: calc(var(--stage-inset, 0px) + 16px); width: 214px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 h2 { margin: 0; font-size: 20px; font-weight: 800; }
 p { margin: 0; }
@@ -261,8 +262,6 @@ p { margin: 0; }
 .over { left: 50%; right: auto; top: 100px; bottom: auto; width: 640px; transform: translateX(-50%); padding: 22px 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .over h2 { font-size: 26px; line-height: 1.2; }
 .res { font-size: 36px; font-weight: 800; color: #fff; }
-.btns { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 6px; }
-.btns > :first-child { align-self: stretch; }
 .row { display: flex; gap: 10px; justify-content: center; }
 .row .ms { width: 43px; }
 .rr { display: flex; align-items: center; gap: 16px; }

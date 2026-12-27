@@ -236,7 +236,7 @@
    "recent": []
   },
   "seen": {
-   "news": "2.0.0",
+   "news": "2.0.1",
    "firsts": {
     "base": "2026-11-17"
    }
@@ -254,63 +254,43 @@
    "state": {
     "cards": [
      {
-      "key": "1",
-      "kit": "cherry",
-      "face": "done"
-     },
-     {
-      "key": "2",
-      "kit": "scarlet",
-      "face": "done"
-     },
-     {
-      "key": "3",
-      "kit": "strawberry",
-      "face": "done"
-     },
-     {
-      "key": "4",
-      "kit": "tangerine",
-      "face": "done"
-     },
-     {
       "key": "ф",
-      "kit": "sand",
+      "kit": "club",
       "face": "done"
      },
      {
       "key": "ы",
-      "kit": "strawberry",
-      "face": "done"
-     },
-     {
-      "key": "в",
       "kit": "scarlet",
       "face": "done"
      },
      {
-      "key": "а",
-      "kit": "sand",
-      "face": "done"
-     },
-     {
-      "key": "о",
-      "kit": "cherry",
-      "face": "done"
-     },
-     {
-      "key": "л",
+      "key": "в",
       "kit": "tangerine",
       "face": "done"
      },
      {
-      "key": "д",
+      "key": "а",
+      "kit": "cherry",
+      "face": "done"
+     },
+     {
+      "key": "о",
+      "kit": "scarlet",
+      "face": "done"
+     },
+     {
+      "key": "л",
       "kit": "club",
       "face": "done"
      },
      {
+      "key": "д",
+      "kit": "cherry",
+      "face": "done"
+     },
+     {
       "key": "ж",
-      "kit": "club",
+      "kit": "tangerine",
       "face": "done"
      }
     ],

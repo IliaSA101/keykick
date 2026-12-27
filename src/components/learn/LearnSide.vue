@@ -7,19 +7,21 @@ import { ru } from '../../i18n/ru';
 import CoinIcon from '../kit/CoinIcon.vue';
 import TierMedal from './TierMedal.vue';
 
-const props = defineProps<{ mode: 'start' | 'play' | 'end'; game: string; ladder: Ladder; goldTime: string; time: string; misses: number; progress?: { at: number; total: number } | undefined; stake: number; best?: string }>();
+const props = defineProps<{ mode: 'start' | 'play' | 'end'; game: string; ladder: Ladder; goldTime: string; time: string; misses: number; progress?: { at: number; total: number } | undefined; stake: number; best?: string; rowsCount?: number | undefined }>();
 const t = ru.learn;
 const texts = t.games as unknown as Record<string, { unit?: string; does: readonly string[] }>;
 const does = computed(() => texts[props.game]?.does ?? []);
 const KEYS: Record<string, string[][]> = {
   arrows: [['←', '↑', '→', '↓']],
   tab: [['Tab'], ['Shift+Tab'], [t.side.enterOrSpace]],
-  squad: [[t.side.mouseOrNum], [t.side.tabSpace], ['Enter']],
   board: [['Tab'], ['Backspace']],
   roster: [['Tab'], ['↑', '↓']],
-  pairs: [[t.side.mouse], ['Tab'], ['1–4']],
 };
-const keys = computed<string[][]>(() => KEYS[props.game] ?? [[t.side.mouse]]);
+const keys = computed<string[][]>(() => {
+  if (props.game === 'squad') return [[t.side.mouseOrNum.replace('{n}', String(props.rowsCount ?? 5))], [t.side.tabSpace], ['Enter']];
+  if (props.game === 'pairs') return [[t.side.mouse], ['Tab'], [`1–${props.rowsCount ?? 4}`]];
+  return KEYS[props.game] ?? [[t.side.mouse]];
+});
 /** Ставка: текст до и после монеты (`{coin}` в `ru.learn.side.stake`). */
 const stakeParts = computed(() => t.side.stake.replace('{n}', String(props.stake)).split('{coin}'));
 const rule = (i: number): string => (t.tiers.rules[i] ?? '').replace('{time}', props.goldTime);

@@ -2,8 +2,8 @@
 /**
  * Дом Двора (065 Т7, спека 048): состояние и входы; картинка двора — `HomeScene`, ярлыки и окна — `HomeHouses`, нижний ряд —
  * `HomeCards`, тренер — здесь. Экран ничего не считает: `homeView` отдаёт ключи и числа, `app/home/texts.ts` — строки.
- * Enter — главная кнопка, Esc — закрыть окно стенда, реплику или окно. Газета (068 Т7): вход открывает непоказанный выпуск окном поверх Дома
- * (`useStoryEntry`), стенд — окно «Стенгазета» с «Читать» (`StandCard`); комикс (Завязка, вехи Кубка) — окно `ComicWindow` по тому же входу; пока окно открыто, клавиши Дома молчат. Вторая вкладка (`busy`, `readonly`): просмотр, «На матч» неактивна (063 З1).
+ * Enter — главная кнопка, Esc — закрыть реплику или окно. Газета (068 Т7, 077-Р3): вход открывает непоказанный выпуск окном поверх Дома
+ * (`useStoryEntry`), стенд «Стенгазета ›» сразу открывает свежий выпуск в `NewsWindow` с листанием всех вышедших; комикс (Завязка, вехи Кубка) — окно `ComicWindow` по тому же входу; пока окно открыто, клавиши Дома молчат. Вторая вкладка (`busy`, `readonly`): просмотр, «На матч» неактивна (063 З1).
  */
 import { computed, inject, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -38,7 +38,6 @@ import HomeScene from '../../components/home/HomeScene.vue';
 import HomeTeam from '../../components/home/HomeTeam.vue';
 import ComicWindow from '../../components/story/ComicWindow.vue';
 import NewsWindow from '../../components/story/NewsWindow.vue';
-import StandCard from '../../components/story/StandCard.vue';
 import TitleVideo from '../../components/story/TitleVideo.vue';
 import { homeNewsContext } from '../../components/story/news';
 import { albumDef, type Album } from '../../engine/album/section';
@@ -98,33 +97,43 @@ watch(view, (v) => {
 }, { immediate: true });
 const newStep = computed(() => (input.value && stand?.noBanner !== true ? newStepId(input.value.cur, cfg.steps, input.value.pause5) : null));
 
-// --- газета (068 Т7): окно выпуска (вход на Дом или «Читать» со стенда) и окно стенда; на стенде кадров окна — из фикстуры (`kk-story-stand`)
+// --- газета (068 Т7, 077-Р3): окно выпуска (вход на Дом или клик по Стенгазете в 1 клик); на стенде кадров окна — из фикстуры (`kk-story-stand`)
 const storyStand = inject<(() => { window?: { stand?: boolean } }) | null>('kk-story-stand', null)?.() ?? null;
 const entered = useStoryEntry(homeIn, storyStand !== null);
+const released = computed(() => releasedPapers(data<Story>(storyDef.name, storyDef.empty())));
+const latestPaper = computed(() => released.value.at(-1) ?? null);
+const paperFromStand = ref(storyStand?.window?.stand === true);
 const paperN = ref<number | null>(null);
 const comicId = ref<ComicId | null>(null);
 const videoId = ref<VideoId | null>(null);
-/** Окно входа: комикс → автопремьера видео → выпуск (одно за вход, 074-Р6); закрытое открывается снова только «Читать» со стенда или в Музее. */
+/** Окно входа: комикс → автопремьера видео → выпуск (одно за вход, 074-Р6); закрытое открывается снова кликом по Стенгазете или в Музее. */
 watch(entered, (w) => {
-  paperN.value = w?.kind === 'paper' ? w.n : null;
+  paperN.value = w?.kind === 'paper' ? w.n : (storyStand?.window?.stand === true ? latestPaper.value : null);
+  paperFromStand.value = w?.kind !== 'paper' && storyStand?.window?.stand === true;
   comicId.value = w?.kind === 'comic' ? w.id : null;
   videoId.value = w?.kind === 'video' ? w.id : null;
 }, { immediate: true });
-const standOpen = ref(storyStand?.window?.stand === true);
-const latestPaper = computed(() => releasedPapers(data<Story>(storyDef.name, storyDef.empty())).at(-1) ?? null);
+if (storyStand?.window?.stand === true) {
+  watch(latestPaper, (n) => {
+    if (n !== null && paperN.value === null && paperFromStand.value) paperN.value = n;
+  }, { immediate: true });
+}
 const comic = useComicView(() => comicId.value);
 /** Выпуск 8 после серебра и затем золота — архивный (068-Р55); прочие — как вышли. */
 const archiveOf = (n: number): boolean => homePaperIsArchive(n, data<Story>(storyDef.name, storyDef.empty()), data<Cup>(cupDef.name, cupDef.empty()));
-const news = useNewsView(() => (paperN.value === null ? null : { n: paperN.value, archive: archiveOf(paperN.value) }));
-const standHead = useNewsView(() => (standOpen.value && latestPaper.value !== null ? { n: latestPaper.value, archive: archiveOf(latestPaper.value) } : null));
-/** Стенд: есть выпуск — окно «Стенгазета», нет — заглушка здания (как было до газеты). */
+const news = useNewsView(() => (paperN.value === null ? null : { n: paperN.value, archive: archiveOf(paperN.value) || (paperFromStand.value && paperN.value !== latestPaper.value) }));
+/** Стенд: есть выпуск — сразу `NewsWindow` с листанием всех вышедших, нет — заглушка здания (как было до газеты). */
 function onStand(): void {
-  if (latestPaper.value === null) building.value = true;
-  else standOpen.value = true;
-}
-function read(): void {
+  if (latestPaper.value === null) {
+    building.value = true;
+    return;
+  }
+  paperFromStand.value = true;
   paperN.value = latestPaper.value;
-  standOpen.value = false;
+}
+function closePaper(): void {
+  paperN.value = null;
+  paperFromStand.value = false;
 }
 
 // --- М13 «Стадион засиял!» (074 Т3): новые золотые ступени — волна раз за вход, немодально после окна сюжета;
@@ -189,7 +198,6 @@ function key(e: KeyboardEvent): void {
     if (e.repeat) return; // удержанная клавиша закрывает по одному слою, а не все сразу
     if (building.value) building.value = false;
     else if (peek.value) peek.value = false;
-    else if (standOpen.value) standOpen.value = false;
     else closeCoach();
   } else if (e.key === 'Enter' && !building.value && !(e.target instanceof HTMLButtonElement)) go();
 }
@@ -237,7 +245,6 @@ onUnmounted(() => {
       :peek="peek"
       :building="building"
       :new-step="newStep"
-      :stand-open="standOpen"
       :shine="shine"
       @update:peek="(v) => (peek = v)"
       @stand="onStand"
@@ -248,14 +255,6 @@ onUnmounted(() => {
     <HomeTeam
       :cur="input.cur"
       :width="W"
-    />
-
-    <StandCard
-      v-if="standOpen && standHead"
-      :head="standHead.view.head"
-      :width="W"
-      @read="read"
-      @close="standOpen = false"
     />
 
     <CoachBubble
@@ -298,8 +297,10 @@ onUnmounted(() => {
       :color="news.color"
       back="home"
       :context="homeNewsContext(input.cur)"
+      :issues="paperFromStand ? released : undefined"
+      :on-select="(n) => (paperN = n)"
       :static-motion="stand !== null"
-      @close="paperN = null"
+      @close="closePaper"
     />
   </main>
   <main

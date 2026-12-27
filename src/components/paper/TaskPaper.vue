@@ -35,8 +35,10 @@ const kindText = computed(() => {
 const locked = computed(() => props.verdict != null);
 const floatingSelect = computed(() => props.task.answer.kind === 'select');
 const textAutoFocus = computed(() => props.autofocus === true && !locked.value && (props.task.answer.kind === 'integer' || props.task.answer.kind === 'text' || props.task.answer.kind === 'fraction' || props.task.answer.kind === 'fields' || props.task.answer.kind === 'expr'));
-/** Строка клавиш под листом: по виду ответа — общая `keysOf`. */
-const keysText = computed(() => keysOf(props.task.answer.kind, props.digits === true));
+/** Строка клавиш под листом: по виду ответа — общая `keysOf` (для соединялки передаём число строк справа `right.length`). */
+const keysText = computed(() =>
+  keysOf(props.task.answer.kind, props.digits === true, props.task.answer.kind === 'match' ? props.task.answer.right.length : undefined),
+);
 
 // прокрутка: «листай вниз» и затухание — пока под листом есть что читать
 const scroller = ref<HTMLElement | null>(null);

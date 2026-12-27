@@ -19,7 +19,7 @@ import { ru } from '../../i18n/ru';
 import { STAGE_WIDE_MAX, isNarrowStage, stageInsetOf } from '../shell/stageScale';
 import { stepCropOf, sxOf, syOf } from './geometry';
 
-const props = defineProps<{ view: HomeView; input: HomeInput; scene: Scene; width: number; peek: boolean; building: boolean; newStep: string | null; standOpen?: boolean; shine?: boolean }>();
+const props = defineProps<{ view: HomeView; input: HomeInput; scene: Scene; width: number; peek: boolean; building: boolean; newStep: string | null; shine?: boolean }>();
 const emit = defineEmits<{ stand: []; closeBuilding: []; open: [house: HouseId]; 'update:peek': [v: boolean] }>();
 const t = ru.home;
 const base = import.meta.env.BASE_URL;
@@ -34,8 +34,8 @@ const fit = (x: number, name: string, go: boolean, rows: readonly string[] = [])
 const note = computed(() => stadiumText(props.view, props.input));
 const place = computed(() => yard.places.find((p) => p.stage === stageOf(Math.min(props.input.cur, 32))));
 const showArch = computed(() => regionSignShown(props.input, props.view.main));
-/** Ярлык стенда; пока открыто его окно «Стенгазета», ярлык не дублируется (макет, Р38 п.2). */
-const showStand = computed(() => (props.input.cur >= 31 || props.input.end) && !props.standOpen);
+/** Ярлык стенда Стенгазеты с урока 31 (или после Двора). */
+const showStand = computed(() => props.input.cur >= 31 || props.input.end);
 /** Ярлык стенда: x по макету (0.69 кадра) в поле окна, верх — над главной карточкой при 96/96 (068-Р98). */
 const standPos = computed(() => {
   const narrow = isNarrowStage(props.width);

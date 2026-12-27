@@ -49,6 +49,7 @@ const seed = computed(() => seedOf(player.value?.pid));
 const story = computed(() => data<Story>('story', emptyStory()));
 const cup = computed(() => data<Cup>('cup', emptyCup()));
 const cupWon = computed(() => cupWonOf(cup.value));
+const perfect = computed(() => (view.value ? view.value.stars.of > 0 && view.value.stars.n >= view.value.stars.of : false));
 const openVideoIds = computed(() => openVideos(input.value?.cur ?? 0, cupWon.value));
 const museumInput = computed(() => (input.value ? (stand?.bought ? { ...input.value, bought: stand.bought } : input.value) : null));
 const shelves = computed(() => museumView(museumInput.value?.bought ?? [], museumDataOf(cup.value, input.value?.cur ?? 0)));
@@ -166,6 +167,8 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
         :won="cupWon"
         :stage="cupStage"
         :width="width"
+        :perfect="perfect"
+        :stars="view?.stars"
       />
 
       <i
@@ -290,6 +293,8 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
       back="museum"
       context="museum"
       archive
+      :issues="released"
+      :on-select="(n) => (openN = n)"
       :static-motion="stand !== null"
       @close="openN = null"
     />

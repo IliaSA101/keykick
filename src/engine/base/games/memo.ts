@@ -1,15 +1,14 @@
 /**
- * Мемори формы (036-Р6, Р14): 2 × min(8, форм с футболкой + форма клуба) карт рубашкой вверх, на каждой — клавиша
- * (выученные буквы, при нехватке — цифры, ТЗ-7.8). Нажал клавишу — карта открылась; вторая — ход; одинаковые формы
- * остаются, разные закрываются через `hideMs` или со следующим нажатием. Счёт — ходов (меньше — лучше).
- * Формы с футболкой приходят снаружи: из альбома (К-Е, Т8) — первой форма клуба, дальше формы альбома с выданной футболкой.
+ * Мемори формы (036-Р6, 077-Р1): 2 × min(8, форм, ⌊выученных букв / 2⌋) карт рубашкой вверх, на каждой — выученная буква (без цифр).
+ * Нажал клавишу — карта открылась; вторая — ход; одинаковые формы остаются, разные закрываются через `hideMs` или со следующим нажатием.
+ * Счёт — ходов (меньше — лучше). Форма клуба (`MEMO_CLUB`, если есть) закреплена первой; остальные формы коллекции перемешиваются,
+ * чтобы участвовали и формы сверх 8. При < 2 пар расклад пуст и `done: false` — игра не завершается с рекордом 0.
  */
 import cfg from '../../../content/base.json';
 import { createRandom, shuffle } from '../../random';
 import type { FunInput } from './input';
 
 const K = cfg.memo;
-const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 
 /** Id формы клуба среди карт: остальные — id форм альбома (`kits.json`). */
 export const MEMO_CLUB = 'club';
@@ -31,13 +30,18 @@ export interface MemoState {
 }
 
 export function startMemo(ctx: { keys: string[]; kits: string[] }, seed: number): MemoState {
-  const kits = [...new Set(ctx.kits)].slice(0, K.maxPairs);
-  // Сначала выученные буквы, цифры 1…N — по порядку (036-Р14, Э4.32), только когда букв не хватило.
+  const uniqueKits = [...new Set(ctx.kits)];
   const letters = shuffle(createRandom(seed), [...new Set(ctx.keys)]);
-  const pool = [...letters, ...DIGITS.filter((d) => !letters.includes(d))].slice(0, kits.length * 2);
+  const maxPairs = Math.min(K.maxPairs, uniqueKits.length, Math.floor(letters.length / 2));
+  if (maxPairs < 2) return { cards: [], up: [], shownAt: 0, moves: 0, done: false };
+  const hasClub = uniqueKits.includes(MEMO_CLUB);
+  const rest = hasClub ? uniqueKits.filter((k) => k !== MEMO_CLUB) : uniqueKits;
+  const shuffledRest = shuffle(createRandom(seed + 2), rest);
+  const kits = (hasClub ? [MEMO_CLUB, ...shuffledRest] : shuffledRest).slice(0, maxPairs);
+  const pool = letters.slice(0, kits.length * 2);
   const kitsOrder = shuffle(createRandom(seed + 1), [...kits, ...kits]);
   const cards = kitsOrder.map((kit, i): MemoCard => ({ key: pool[i] ?? '', kit, face: 'down' }));
-  return { cards, up: [], shownAt: 0, moves: 0, done: cards.length === 0 };
+  return { cards, up: [], shownAt: 0, moves: 0, done: false };
 }
 
 function close(s: MemoState): MemoState {

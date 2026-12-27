@@ -45,12 +45,21 @@ const tagInk = computed(() => shirtInk(props.ours).fill);
 const tagRim = computed(() => pieceRim(props.ours));
 const sw = (GATE_PX.x1 - GATE_PX.x0) / 8;
 const gh = GATE_PX.y1 - GATE_PX.y0;
-const keeperH = computed(() => (props.pose === 'joy' ? Math.round(KEEPER_H * 0.95) : props.pose === 'dive' ? Math.round(KEEPER_H * 0.9) : KEEPER_H));
+const KEEPER_POSES: readonly Pose[] = ['ready', 'dive', 'joy'];
+const heightOf = (p: Pose): number => (p === 'joy' ? Math.round(KEEPER_H * 0.95) : p === 'dive' ? Math.round(KEEPER_H * 0.9) : KEEPER_H);
+const keeperH = computed(() => heightOf(props.pose));
 const diving = computed(() => props.pose === 'dive' && props.diveTo !== null);
-/** Центр и низ вратаря: стоит по центру ворот, в прыжке — у сектора удара (чуть левее центра сектора, как в макете). */
-const spot = computed(() => (diving.value ? { x: sectorX(props.diveTo ?? 0) - 28, bottom: GATE_MID_Y + keeperH.value * 0.42 } : { x: GATE_CX, bottom: FEET }));
+/** Прыжок влево (клавиши `ф ы в а`, сектора 0…3): спрайт и оба смещения (`spot` ±28 и тень ±10) зеркалятся симметрично (077-Р1). */
+const diveLeft = computed(() => diving.value && (props.diveTo ?? 0) < 4);
+const diveDir = computed(() => (diveLeft.value ? 1 : -1));
+/** Центр и низ вратаря: стоит по центру ворот, в прыжке — у сектора удара (чуть сзади центра сектора со стороны прыжка). */
+const diveSpot = computed(() => ({
+  x: diving.value ? sectorX(props.diveTo ?? 0) + 28 * diveDir.value : GATE_CX,
+  bottom: GATE_MID_Y + heightOf('dive') * 0.42,
+}));
+const spot = computed(() => (diving.value ? diveSpot.value : { x: GATE_CX, bottom: FEET }));
+const shadowX = computed(() => (diving.value ? sectorX(props.diveTo ?? 0) + 10 * diveDir.value : GATE_CX));
 const tag = computed(() => ({ x: spot.value.x, y: diving.value ? GATE_MID_Y - keeperH.value * 0.55 - 6 : FEET - keeperH.value - 16 }));
-const kd = computed(() => KEEPER_SPRITES[props.pose]);
 const ball = computed(() => (props.target === null ? null : ballAt(props.flight, props.target)));
 const SIGN_D = 130 / 1.6875;
 const signK = SIGN_D / 164;
@@ -92,14 +101,19 @@ const handY = GATE_PX.y0 - 34;
 
       <i
         class="sh"
-        :style="{ left: `${(diving ? sectorX(diveTo ?? 0) - 10 : GATE_CX) - KEEPER_H * (diving ? 0.45 : 0.4)}px`, top: `${FEET + 2 - 6}px`, width: `${KEEPER_H * (diving ? 0.9 : 0.8)}px`, height: '12px', opacity: diving ? 0.35 : 0.45 }"
+        :style="{ left: `${shadowX - KEEPER_H * (diving ? 0.45 : 0.4)}px`, top: `${FEET + 2 - 6}px`, width: `${KEEPER_H * (diving ? 0.9 : 0.8)}px`, height: '12px', opacity: diving ? 0.35 : 0.45 }"
       />
+      <!-- Все 3 позы постоянно смонтированы с opacity:0, чтобы Chromium заранее декодировал <feImage> без вспышки (077-Р1). -->
       <KitSprite
-        v-bind="kd"
+        v-for="p in KEEPER_POSES"
+        :key="p"
+        v-bind="KEEPER_SPRITES[p]"
+        :class="{ 'kp-off': pose !== p }"
         :color="ours"
-        :height="keeperH"
-        :x="spot.x"
-        :bottom="spot.bottom"
+        :height="heightOf(p)"
+        :x="p === 'dive' ? diveSpot.x : GATE_CX"
+        :bottom="p === 'dive' ? diveSpot.bottom : FEET"
+        :flip="p === 'dive' && diveLeft"
       />
       <span
         v-if="pose !== 'joy'"
@@ -199,5 +213,6 @@ const handY = GATE_PX.y0 - 34;
 .who { position: absolute; transform: translateX(-50%); padding: 2px 10px; border-radius: 9px; font-size: 13px; font-weight: 800; color: #fff; background: rgb(14 14 44 / 0.75); white-space: nowrap; }
 .hand { position: absolute; transform: translateX(-50%); padding: 1px 10px; border-radius: 8px; font-size: 14px; font-weight: 700; color: #fff; background: rgb(14 14 44 / 0.72); white-space: nowrap; }
 .fx { position: absolute; left: 0; top: 0; pointer-events: none; }
+.kp-off { opacity: 0; pointer-events: none; }
 .sign { position: absolute; display: block; overflow: visible; filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.45)); }
 </style>

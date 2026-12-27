@@ -1,6 +1,11 @@
 /** Музей клуба (067 Т11, 068 Т11, 075 Т6): вид полок, живая витрина стадиона и фотоальбом «Как строили „Коробку“». */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import vue from '@vitejs/plugin-vue';
+import { createServer } from 'vite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createSSRApp, h, type Component } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import yard from '../../src/content/yard.json';
 import { photoTransformOf } from '../../src/app/home/scene';
 import {
@@ -264,5 +269,88 @@ describe('К6 (075 Т6): живая витрина стадиона и фото�
     const hist = albumInputOf(5, { ...baseInput, stars: { 1: 3, 20: 3, 32: 3 } }, true);
     expect(hist.stars[1]).toBe(3);
     expect(hist.stars[32]).toBeUndefined();
+  });
+});
+
+describe('К3 (077 Т3): силуэты Музея, Комиксы · N из 3 и табличка 96 ★ «Идеальный двор»', () => {
+  let server: Awaited<ReturnType<typeof createServer>>;
+  let MuseumComics: Component;
+  let MuseumCup: Component;
+  let comicsShelfOf: (comics: Record<string, number>) => { have: number; of: number; items: { id: string | null; label: string; open: boolean }[] };
+
+  beforeAll(async () => {
+    server = await createServer({
+      root: fileURLToPath(new URL('../..', import.meta.url)),
+      configFile: false,
+      plugins: [vue()],
+      define: { __NEXT_TOOLS__: true },
+      appType: 'custom',
+      logLevel: 'silent',
+      optimizeDeps: { noDiscovery: true },
+      server: { middlewareMode: true, hmr: false, watch: null },
+    });
+    const comicsMod = await server.ssrLoadModule('/src/screens/museum/MuseumComics.vue');
+    MuseumComics = comicsMod.default as Component;
+    comicsShelfOf = comicsMod.comicsShelfOf as typeof comicsShelfOf;
+    const cupMod = await server.ssrLoadModule('/src/screens/museum/MuseumCup.vue');
+    MuseumCup = cupMod.default as Component;
+  });
+  afterAll(async () => void (await server.close()));
+
+  it('К13 К3 (077 Т3): MuseumComics считает 0..3 из 3 по 3 вехам (без 4 из 3) и показывает силуэты, а MuseumPapers — вехи закрытых', async () => {
+    // Ловит: «4 из 3» при открытых серебре и золоте, скрытие полки комиксов при 0 открытых или пропажу именных вех на силуэтах газет.
+    expect(comicsShelfOf({})).toMatchObject({ have: 0, of: 3 });
+    expect(comicsShelfOf({}).items.map((i) => i.open)).toEqual([false, false, false]);
+    expect(comicsShelfOf({ intro: 0 })).toMatchObject({ have: 1, of: 3 });
+    expect(comicsShelfOf({ intro: 0, group: 5, silver: 10 })).toMatchObject({ have: 3, of: 3 });
+    const both = comicsShelfOf({ intro: 0, group: 5, silver: 10, final: 12 });
+    expect(both).toMatchObject({ have: 3, of: 3 });
+    expect(both.items.filter((i) => i.open).map((i) => i.id)).toEqual(['intro', 'group', 'silver', 'final']);
+
+    const emptyHtml = await renderToString(createSSRApp({ render: () => h(MuseumComics, { comics: {} }) }));
+    expect(emptyHtml).toContain('Комиксы · 0 из 3');
+    expect(emptyHtml).toContain('comic-lock');
+    const bothHtml = await renderToString(createSSRApp({ render: () => h(MuseumComics, { comics: { intro: 0, group: 5, silver: 10, final: 12 } }) }));
+    expect(bothHtml).toContain('Комиксы · 3 из 3');
+    expect(bothHtml).not.toContain('4 из 3');
+
+    const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+    const comicsSrc = src('src/screens/museum/MuseumComics.vue');
+    expect(comicsSrc).not.toContain('v-if="opened.length > 0"');
+    const papersSrc = src('src/screens/museum/MuseumPapers.vue');
+    expect(papersSrc).toContain('hintOf(c.n)');
+    const museumSrc = src('src/screens/museum/MuseumScreen.vue');
+    expect(museumSrc).toContain(':issues="released"');
+    expect(museumSrc).toContain(':on-select=');
+    expect(museumSrc.match(/<NewsWindow\b/g)).toHaveLength(1);
+  });
+
+  it('К13 К3 (077 Т3, Т6): латунная CSS-табличка 96 ★ «Идеальный двор» в MuseumCup в габарите тумбы (58–72 px) и 0 новых строк CSS в MuseumScreen', async () => {
+    // Ловит: табличку у новичка 0/0, сырую ★ в <template>, возврат широкой plate.webp или рост CSS в MuseumScreen.vue.
+    const noPlaqueHtml = await renderToString(createSSRApp({ render: () => h(MuseumCup, { won: true, stage: '', width: 1138, perfect: false }) }));
+    expect(noPlaqueHtml).not.toContain('class="plaque"');
+    const plaqueHtml = await renderToString(createSSRApp({ render: () => h(MuseumCup, { won: true, stage: '', width: 1138, perfect: true, stars: { n: 96, of: 96 } }) }));
+    expect(plaqueHtml).toContain('class="plaque"');
+    expect(plaqueHtml).toContain('Идеальный двор');
+    expect(plaqueHtml).toContain('96 из 96');
+    expect(plaqueHtml).not.toContain('plate.webp');
+
+    const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+    const cupSrc = src('src/screens/museum/MuseumCup.vue');
+    expect(cupSrc).toContain('perfect?: boolean');
+    expect(cupSrc).not.toContain("artUrl('albumPlate')");
+    expect(cupSrc).toContain('ru.home.plaque');
+    expect(cupSrc).toContain('linear-gradient(180deg, #f6d98a 0%, #d9a441 54%, #b37d22 100%)');
+    expect(cupSrc).toContain('1.5px solid #7a5012');
+    const wMatch = cupSrc.match(/PLAQUE_W\s*=\s*(\d+)/);
+    expect(Number(wMatch?.[1])).toBeGreaterThanOrEqual(58);
+    expect(Number(wMatch?.[1])).toBeLessThanOrEqual(72);
+    const cupTpl = cupSrc.match(/<template\b[^>]*>([\s\S]*?)<\/template>/)?.[1] ?? '';
+    expect(cupTpl).not.toContain('★');
+
+    const museumSrc = src('src/screens/museum/MuseumScreen.vue');
+    expect(museumSrc).toContain('view.value.stars.of > 0 && view.value.stars.n >= view.value.stars.of');
+    expect(museumSrc).toContain(':perfect="perfect"');
+    expect(styleLineCount(museumSrc)).toBeLessThanOrEqual(189);
   });
 });

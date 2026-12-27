@@ -390,4 +390,76 @@ describe('К2 (076 Т2): дробная черта в AnswerField и широк�
     expect(formsSrc).toMatch(/\.board\s+\.work\s+:deep\(\.frac\s+\.fld::placeholder\)\s*\{[^}]*font-size:\s*15px/);
     expect(formsSrc).toMatch(/\.board\s+\.work\s+:deep\(\.frac\s+\.bar-line\)\s*\{[^}]*background:\s*#8fe3a8/);
   });
+
+  it('К13 К2 (077-Р2 Момент 4): «Табло» выравнивает строку выражения по верху полей .pf-fld и осветляет .sub, не меняя ExprField.vue', () => {
+    // Ловит: уезд «Минута · счёт :» вниз из-за подписи (2 цифры), тёмную подпись на тёмном табло или правку белого листа Школы в ExprField.vue.
+    const formsSrc = readFileSync(new URL('../../src/components/learn/games/Forms.vue', import.meta.url), 'utf8');
+    const exprSrc = readFileSync(new URL('../../src/components/paper/ExprField.vue', import.meta.url), 'utf8');
+    expect(formsSrc).toMatch(/\.board\s+\.work\s+:deep\(\.expr\)\s*\{[^}]*align-items:\s*flex-start/);
+    expect(formsSrc).toMatch(/\.board\s+\.work\s+:deep\(\.txt\)\s*\{[^}]*line-height:\s*42px/);
+    expect(formsSrc).toContain('.board .work :deep(.pf-fld)');
+    expect(formsSrc).toMatch(/\.board\s+\.work\s+:deep\(\.sub\)\s*\{[^}]*color:\s*(?:#c6d0ef|rgb\(255 255 255 \/ 0\.72\))/);
+    expect(exprSrc).toMatch(/\.sub\s*\{[^}]*color:\s*var\(--paper-muted\)/);
+  });
+
+  it('К13 К2 (077-Р2 Момент 5): «Заявка на матч» зажимает .ask без вылета, опускает .rows на 114px, согласует .row/.sel/.menu и выносит .stamp вниз', () => {
+    // Ловит: вылет 2-строчного вопроса за правый край, наезд на шапку ИГРОК/ПОЗИЦИЯ/№, сброс column-gap через shorthand gap, обрезание меню на 2-й и нижних строках и штамп поверх таблицы.
+    const formsSrc = readFileSync(new URL('../../src/components/learn/games/Forms.vue', import.meta.url), 'utf8');
+    expect(formsSrc).toMatch(/\.roster\s+\.ask\s*\{[^}]*left:\s*34px[^}]*right:\s*34px[^}]*max-width:\s*none/);
+    expect(formsSrc).toMatch(/\.rows\s*\{[^}]*top:\s*114px/);
+    expect(formsSrc).toMatch(/\.row\s*\{[^}]*height:\s*28px/);
+    expect(formsSrc).toMatch(/\.row\s+:deep\(\.expr\)\s*\{[^}]*row-gap:\s*0\b/);
+    expect(formsSrc).not.toMatch(/\.row\s+:deep\(\.expr\)\s*\{[^}]*(?<![a-z-])gap:/);
+    expect(formsSrc).toContain(':class="{ up: r >= 1 }"');
+    expect(formsSrc).toMatch(/\.row\s+:deep\(\.menu li\)\s*\{[^}]*max-height:\s*22px/);
+    expect(formsSrc).toMatch(/\.stamp\s*\{[^}]*right:\s*\d+px[^}]*bottom:\s*(?:5[6-9]|6\d)px/);
+  });
+
+  it('К13 К2 (077-Р2 Момент 6): «Пары» поднимают .work при 3D-руках с pointer-events: none, а LearnWindow вычисляет rowsCount (1–{n}) для «Пар» и «Отбора»', async () => {
+    // Ловит: наезд 3D-рук на 5-ю строку «Пар» и сломанное вычисление rowsCount в LearnWindow (в том числе возврат undefined для match/choice/multi/pictures).
+    const formsSrc = readFileSync(new URL('../../src/components/learn/games/Forms.vue', import.meta.url), 'utf8');
+    expect(formsSrc).toMatch(/\.pairs\.has-hands\s+\.work\s*\{/);
+    expect(formsSrc).toMatch(/\.hand\s*\{[^}]*pointer-events:\s*none/);
+    expect(ru.learn.side.mouseOrNum).toContain('{n}');
+
+    const LearnWindow = (await server.ssrLoadModule('/src/components/learn/LearnWindow.vue')).default as Component;
+    const renderWin = (flow: unknown) =>
+      renderToString(createSSRApp({
+        render: () => h(LearnWindow, { flow, before: { step: 0, best: null }, kitBody: '#2f9a27', layout: 'jcuken-win', frozenNow: 1000 }),
+      }));
+
+    const pairsBase = learnStandOf(files['../fixtures/accepted/learn-pairs.play.json']!)!;
+    const pairsFlow = (n: 4 | 5) => {
+      const p = pairsBase.flow.play!;
+      if (!isFormsPlay(p) || p.s.tasks[0]?.answer.kind !== 'match') throw new Error('ожидался match в learn-pairs');
+      const a0 = p.s.tasks[0].answer;
+      const left = n === 4 ? a0.left.slice(0, 4) : [...a0.left.slice(0, 4), 'rm'];
+      const right = n === 4 ? a0.right.slice(0, 4) : [...a0.right.slice(0, 4), 'л'];
+      const pairs = n === 4 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4];
+      const task = { ...p.s.tasks[0], answer: { kind: 'match' as const, left, right, pairs } };
+      return { ...pairsBase.flow, play: { ...p, s: { ...p.s, round: 0, tasks: [task, ...p.s.tasks.slice(1)], input: { kind: 'match' as const, value: Array<number | null>(n).fill(null) } } } };
+    };
+    const pickBase = learnStandOf(files['../fixtures/accepted/learn-pick.play.json']!)!;
+    const squadFlow = (round: 0 | 1 | 2) => {
+      const p = pickBase.flow.play!;
+      if (!isFormsPlay(p)) throw new Error('ожидался forms в learn-pick');
+      const a = p.s.tasks[round]!.answer;
+      const input = a.kind === 'choice' ? { kind: 'choice' as const, value: null } : { kind: a.kind, value: [] };
+      return { ...pickBase.flow, play: { ...p, s: { ...p.s, round, input } } };
+    };
+
+    expect(await renderWin(pairsFlow(5))).toContain('>1–5</kbd>');
+    expect(await renderWin(pairsFlow(4))).toContain('>1–4</kbd>');
+    expect(await renderWin(squadFlow(0))).toContain('>мышь или 1–3</kbd>');
+    expect(await renderWin(squadFlow(1))).toContain('>мышь или 1–5</kbd>');
+    expect(await renderWin(squadFlow(2))).toContain('>мышь или 1–4</kbd>');
+  });
+
+  it('К13 К2 (077-Р2 Момент 8): в Кубке #/cup на 1920 поджаты вертикальные отступы .ch-next и .ch-emi для зазора над .ch-trk', () => {
+    // Ловит: прилипание мини-групп F, G, H к пунктирной полосе .ch-trk в широком режиме 1920.
+    const cupCss = readFileSync(new URL('../../src/components/cup/cup.css', import.meta.url), 'utf8');
+    expect(cupCss).toMatch(/\.ch-next\s*\{[^}]*padding:\s*12px\s+12px\s+8px/);
+    expect(cupCss).toMatch(/\.ch-nrow\s+\.ch-emi\s*\{[^}]*height:\s*8\dpx/);
+    expect(cupCss).toMatch(/\.ch-ot\s+\.ch-emi\s*\{[^}]*height:\s*12px/);
+  });
 });

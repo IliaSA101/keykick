@@ -86,6 +86,17 @@ const bestLine = computed(() => {
 const strip = computed(() => (miss.value ? (miss.value.text ?? t.miss[miss.value.kind].replace('{num}', String(miss.value.num ?? ''))) : ''));
 /** Игры 5–8 рисуют свою полосу состояния внутри арены (кнопка «Ответить» и «Enter — дальше»). */
 const ownStrip = computed(() => shown.value !== null && isFormsPlay(shown.value));
+/** Число вариантов или строк текущего раунда для динамической подсказки `1–{n}` в LearnSide (077-Р2). */
+const rowsCount = computed<number | undefined>(() => {
+  const p = shown.value;
+  if (p === null || !isFormsPlay(p)) return undefined;
+  const a = p.s.tasks[Math.min(p.s.round, p.s.tasks.length - 1)]?.answer;
+  if (!a) return undefined;
+  if (a.kind === 'match') return a.right.length;
+  if (a.kind === 'choice' || a.kind === 'multi') return a.options.length;
+  if (a.kind === 'pictures') return a.pictures.length;
+  return undefined;
+});
 /** Вид ответа «Школы» у игры 5–8: слово для ссылки у названия окна (Э8.14, 22). */
 const school = computed(() => schoolKind(f.value.game));
 
@@ -278,6 +289,7 @@ onBeforeUnmount(() => {
           :progress="progress"
           :stake="stake ?? 2"
           :best="bestLine"
+          :rows-count="rowsCount"
         />
       </div>
       <div

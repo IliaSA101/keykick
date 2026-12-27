@@ -4,7 +4,7 @@
  */
 import cfg from '../../content/story-yard.json';
 import yard from '../../content/yard.json';
-import { ourPlace, rivalOf, TEAMS } from '../../engine/cup';
+import { cupMilestones, ourPlace, rivalOf, TEAMS } from '../../engine/cup';
 import { groupTeams, OUR_GROUP } from '../../engine/cup/group';
 import type { Cup, Team } from '../../engine/cup';
 import { isHomeRound, ROUNDS } from '../../engine/home/yard';
@@ -53,6 +53,8 @@ export interface PaperFacts {
   flagRival: Team | null;
   /** Выпуск 5: место в группе, 1 или 2. */
   place: 1 | 2 | null;
+  /** Пройден ли групповой этап Кубка (для честной заметки в выпуске № 6, 077-Р3). */
+  groupPassed?: boolean;
   /** Урок, после которого строится прожектор (выпуск 6). */
   lamp: number;
   /** Выпуск 8, серебро: кто победил в финале и счёт, если записан. */
@@ -111,6 +113,7 @@ export function paperFacts(n: number, i: PaperIn): PaperFacts {
     flag,
     flagRival: flag === null ? null : rivalOf(flag),
     place: n === 5 ? ourPlace(i.cup, i.seed) : null,
+    groupPassed: cupMilestones(i.cup).group,
     lamp: LAMP,
     finalRival: silver ? rivalOf(ROUNDS[6]!) : null,
     finalScore: silver ? fin : null,

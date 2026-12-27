@@ -41,6 +41,50 @@ export function newsKey(press: { key: string; repeat: boolean; openedAt: number;
   return null;
 }
 
+/** Листание открытых выпусков газеты стрелками `← / →` (077-Р3, Момент 10): возвращает номер соседнего выпуска или `null`. */
+export function newsNavKey(
+  press: { key: string; repeat: boolean },
+  current: number,
+  issues: readonly number[] | undefined,
+): number | null {
+  if (press.repeat || !issues || issues.length <= 1) return null;
+  const idx = issues.indexOf(current);
+  if (idx < 0) return null;
+  if (press.key === 'ArrowLeft') return idx > 0 ? issues[idx - 1]! : null;
+  if (press.key === 'ArrowRight') return idx < issues.length - 1 ? issues[idx + 1]! : null;
+  return null;
+}
+
+/**
+ * Защита от двойного шага `← / →` за одно нажатие (077 Т6): пока клавиша не отпущена (`keyup`), повторный `keydown`
+ * той же стрелки не листает второй раз (даже если событие повторилось без `repeat: true`).
+ */
+export function createNewsNavGuard() {
+  const held = new Set<string>();
+  const take = (key: string, next: number | null): number | null => {
+    if (held.has(key) || next === null) return null;
+    held.add(key);
+    return next;
+  };
+  return {
+    take,
+    step(
+      press: { key: string; repeat: boolean; defaultPrevented?: boolean },
+      current: number,
+      issues: readonly number[] | undefined,
+    ): number | null {
+      if (press.defaultPrevented === true) return null;
+      return take(press.key, newsNavKey(press, current, issues));
+    },
+    release(key: string): void {
+      held.delete(key);
+    },
+    clear(): void {
+      held.clear();
+    },
+  };
+}
+
 /** Заголовок длинного клуба: имя в кавычках не повторяется (оно в шапке): «новый клуб «X»!» → «новый клуб!», иначе «X» → «Клуб». */
 export function headWithoutClub(head: string, club: string): string {
   const quoted = `«${club}»`;

@@ -30,4 +30,13 @@ describe('К2: ворота оснастки', () => {
     expect(siteGate('next', [...base, 'assets/FrameStand-Hx12.js', 'assets/ProbeBlock-q.js'])).toEqual([]);
     expect(siteGate('next', base)).toHaveLength(1);
   });
+
+  it('К4 (077 Т4) TOOL_CHUNKS покрывает ProbeSchoolInspector и ProbeCleanup (0 байт в выпуске)', () => {
+    // Ловит: утечку новых чанков инспектора Школы или уборки в выпускную сборку мимо ворот site-gate.mjs.
+    expect(TOOL_CHUNKS).toEqual(expect.arrayContaining(['ProbeSchoolInspector', 'ProbeCleanup']));
+    const errors = siteGate('release', [...base, 'assets/ProbeSchoolInspector-a1.js', 'assets/ProbeCleanup-b2.js']);
+    expect(errors).toHaveLength(2);
+    expect(errors.join('\n')).toContain('ProbeSchoolInspector');
+    expect(errors.join('\n')).toContain('ProbeCleanup');
+  });
 });

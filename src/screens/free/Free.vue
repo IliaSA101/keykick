@@ -158,7 +158,7 @@ const keyList = computed(() => freeKeyList(pool.value));
             <p class="k">
               {{ t.shot }}
             </p>
-            <b class="big">{{ fill(t.shotOf, { n: Math.min(freeShots, results.length + 1), of: freeShots }) }}</b>
+            <b class="big">{{ fill(ru.kit.of, { n: Math.min(freeShots, results.length + 1), of: freeShots }) }}</b>
             <FreePips :pips="pips" />
             <p class="k">
               {{ t.goals }}

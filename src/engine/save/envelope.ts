@@ -7,7 +7,7 @@ import type { SectionDef } from './section';
 /** Версия формы конверта. Конверт с большей — «новее программы» (только чтение). */
 export const ENVELOPE_FMT = 1;
 /** Версия программы, записавшей конверт. */
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.0.1';
 export const PLAYER_KIND = 'keykick-player';
 
 /** Раздел в конверте: версия формы и данные. Незнакомые ядру разделы лежат здесь же и не меняются. */

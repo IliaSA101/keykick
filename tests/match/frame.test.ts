@@ -486,6 +486,11 @@ describe('4.18: одноимённый соперник на вступлени�
     const noCity = await render(scene, { ...base, us: { name: 'Заря', backName: 'САША', backNumber: 7 } });
     expect(noCity).not.toContain('Барнаул');
   });
+  it('К13 К2 Момент 15: MatchScene на длинном имени «Мокрые Метеориты» держит симметричную сетку .board, .tname и отступы .side', async () => {
+    const html = await render(scene, { view: viewOf(at(3, { outcomes: '' })), kit: clubDef.empty().kit, rivalKit: clubDef.empty().kit, us: { name: 'Мокрые Метеориты', city: 'Барнаул', backName: 'САША', backNumber: 7 }, rival: { name: 'Стриж', city: 'Тверь' }, width: 1024, layout: 'jcuken-win', intro: false, shout: null, bump: null });
+    expect(html).toMatch(/<span class="team"[^>]*>[\s\S]*?<span class="tname"[^>]*>Мокрые Метеориты<\/span><\/span>/);
+    expect([/\.board\s*\{[^}]*width:\s*min\(820px,\s*calc\(var\(--stage-work-w,\s*100%\)\s*-\s*24px\)\)[^}]*grid-template-columns:\s*136px minmax\(0,\s*1fr\) auto minmax\(0,\s*1fr\) 136px/, /\.team\s*\{[^}]*min-width:\s*0/, /\.team\.r\s*\{[^}]*justify-self:\s*start/, /\.mini\s*\{[^}]*flex:\s*none/, /\.tname\s*\{[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis/, /\.side\s*\{[^}]*box-sizing:\s*border-box[^}]*padding:\s*0 10px/, /\.name\s*\{[^}]*overflow-wrap:\s*break-word/].every((re) => re.test(readFileSync(new URL('../../src/screens/match/matchScene.css', import.meta.url), 'utf8')))).toBe(true);
+  });
 
   it('К13 073-Т2: MatchScene в разминке показывает «Бей пальцем:», при 0 ошибок нет .err/.miss, при ошибке — .c.cur.err и .c.done.miss', async () => {
     // Ловит: скрытие «Бей пальцем:» в разминке, шум .err/.miss на чистой строке Э1.03 и пропажу подсветки ошибок.

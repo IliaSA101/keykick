@@ -19,6 +19,8 @@ defineProps<{
   hint?: string;
   /** Без строки «монет за игру нет» (Мини-футбол: на кадре Э4.21 её нет). */
   quiet?: boolean;
+  /** Причина, по которой партию сейчас нельзя начать (например, в Мемори < 2 пар): вместо кнопки «Играть». */
+  blocked?: string | null;
 }>();
 defineEmits<{ begin: [] }>();
 
@@ -64,7 +66,16 @@ const rulesId = useId();
     :today="today"
   />
   <small v-if="!quiet && (best === null || showRules)">{{ hint }} {{ ru.base.fun.noCoins }}</small>
-  <div class="btns">
+  <p
+    v-if="blocked"
+    class="blocked"
+  >
+    {{ blocked }}
+  </p>
+  <div
+    v-else
+    class="btns"
+  >
     <KeyButton
       primary
       md
@@ -82,6 +93,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 800; }
 .rules { align-self: flex-start; margin: 10px 0 2px; }
 .full { display: flex; flex-direction: column; gap: 8px; }
 small { font-size: 11px; color: var(--text-muted); }
+.blocked { margin: 6px 0 0; font-size: 13px; line-height: 1.35; color: var(--text-muted); }
 .btns { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 6px; }
 .btns > :first-child { align-self: stretch; }
 </style>

@@ -2,7 +2,7 @@
  * Праздник после матча (071 Т7, 068-Р15): факты из разницы сохранения до и после, звено `celebrate` цепочки итога, Дом с одним
  * праздником (М4 и метка «новое», без окон), на входе — не больше двух.
  */
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vue from '@vitejs/plugin-vue';
 import { createServer } from 'vite';
@@ -10,7 +10,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createSSRApp, h, type Component } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { ENTER_DELAY } from '../../src/components/panel/focusCycle';
-import type { PaperView } from '../../src/app/story/paperView';
+import { createNewsNavGuard, newsNavKey } from '../../src/components/story/news';
+import { paperFacts, type PaperIn } from '../../src/app/story/paperFacts';
+import { paperView, type PaperView } from '../../src/app/story/paperView';
+import { emptyCup, recordTour } from '../../src/engine/cup';
+import { emptyStory } from '../../src/engine/story/section';
+import { ru } from '../../src/i18n/ru';
 import { courseLessons } from '../course/yard';
 import { afterResult } from '../../src/engine/day/chain';
 import { albumDef } from '../../src/engine/album/section';
@@ -274,5 +279,99 @@ describe('К2 (076 Т2): 3D-разворот газеты М16, 0,4 с в Муз
     const videoBytes = statSync(new URL('../../public/video/yard-4.mp4', import.meta.url)).size;
     expect(videoBytes).toBeGreaterThan(100_000);
     expect(videoBytes).toBeLessThanOrEqual(850 * 1024);
+  });
+
+  it('К13 К3 (077 Т3): newsNavKey листает открытые выпуски ← / → без repeat и границ, а NewsWindow показывает пилюли только при issues.length > 1', async () => {
+    // Ловит: пролистывание при удержании или за границы, показ пилюль на автопопапе входа / при 1 выпуске, или onSelect в defineEmits.
+    expect(newsNavKey({ key: 'ArrowLeft', repeat: false }, 5, [1, 2, 5, 6])).toBe(2);
+    expect(newsNavKey({ key: 'ArrowRight', repeat: false }, 5, [1, 2, 5, 6])).toBe(6);
+    expect(newsNavKey({ key: 'ArrowLeft', repeat: false }, 1, [1, 2, 5])).toBeNull();
+    expect(newsNavKey({ key: 'ArrowRight', repeat: false }, 5, [1, 2, 5])).toBeNull();
+    expect(newsNavKey({ key: 'ArrowLeft', repeat: true }, 2, [1, 2, 5])).toBeNull();
+    expect(newsNavKey({ key: 'ArrowRight', repeat: false }, 1, [1])).toBeNull();
+    expect(newsNavKey({ key: 'ArrowRight', repeat: false }, 1, undefined)).toBeNull();
+    expect(newsNavKey({ key: 'Enter', repeat: false }, 2, [1, 2, 5])).toBeNull();
+
+    const popupHtml = await renderNews({ context: 'stand' });
+    expect(popupHtml).not.toContain('nw-nav');
+    const singleHtml = await renderNews({ context: 'stand', issues: [1] });
+    expect(singleHtml).not.toContain('nw-nav');
+    const archiveHtml = await renderNews({ context: 'museum', back: 'museum', archive: true, issues: [1, 2, 5] });
+    expect(archiveHtml).toContain('nw-nav');
+    expect(archiveHtml).toContain('№ 1');
+    expect(archiveHtml).toContain('№ 2');
+    expect(archiveHtml).toContain('№ 5');
+    expect(archiveHtml).toContain('aria-current="page"');
+
+    const winSrc = readFileSync(new URL('../../src/components/story/NewsWindow.vue', import.meta.url), 'utf8');
+    expect(winSrc).toMatch(/onSelect\?:\s*\(\(n:\s*number\)\s*=>\s*void\)/);
+    expect(winSrc).not.toMatch(/defineEmits<[^>]*select/);
+    const onKeySrc = winSrc.slice(winSrc.indexOf('function onKey('));
+    expect(onKeySrc.indexOf('heldNav.step(')).toBeGreaterThan(-1);
+    expect(onKeySrc.indexOf('heldNav.step(')).toBeLessThan(onKeySrc.indexOf('newsKeyOutcome('));
+    const cssLines = readFileSync(new URL('../../src/components/story/news.css', import.meta.url), 'utf8').trimEnd().split('\n').length;
+    expect(cssLines).toBeLessThanOrEqual(588);
+  });
+
+  it('К13 К3 (077 Т3): комикс № 1, газета № 1, честная заметка № 6 при !groupPassed и Стенгазета в 1 клик без StandCard', () => {
+    // Ловит: откат реплики А1 «Завязки», ложную «1/8 Кубка открыта» без выхода из группы или возврат промежуточного попапа StandCard.
+    expect(ru.story.comic.coach.intro).toBe('Команда всегда в твоих руках! Восемь полевых мчатся по буквам, а большие пальцы отдают пас Пробелом!');
+    expect(ru.story.paper.notes.coach.h).toBe('{coach}: восемь полевых — восемь пальцев на буквах');
+    expect('stand' in ru.story).toBe(false);
+
+    const school = { knower: 0, grade: null, tours: [], emblem: 0, solved: [], level: {}, trainerSkip: [] };
+    const paperIn: PaperIn = { story: { ...emptyStory(), papers: { '6': { day: 8, shown: false } } }, cup: emptyCup(), school, fans: 400, goals: 12, played: 10, bestSpeed: 40, seed: 1 };
+    const opts = { club: 'Прогресс', city: 'Тверь', player: 'Саша', coach: 'Макс', lessonName: (n: number) => `урок-${n}` };
+    const waitFacts = paperFacts(6, paperIn);
+    expect(waitFacts.groupPassed).toBe(false);
+    const waitView = paperView(waitFacts, opts);
+    expect(waitView.notes[0]![0]).not.toBe('1/8 Кубка открыта');
+    expect(waitView.notes[0]![0]).toContain('группа C');
+
+    const passedCup = recordTour(recordTour(recordTour(emptyCup(), 1, 2, 0), 2, 2, 0), 3, 2, 0);
+    const openFacts = paperFacts(6, { ...paperIn, cup: passedCup });
+    expect(openFacts.groupPassed).toBe(true);
+    expect(paperView(openFacts, opts).notes[0]![0]).toBe('1/8 Кубка открыта');
+
+    expect(existsSync(new URL('../../src/components/story/StandCard.vue', import.meta.url))).toBe(false);
+    const homeSrc = readFileSync(new URL('../../src/screens/home/HomeScreen.vue', import.meta.url), 'utf8');
+    expect(homeSrc).not.toContain('StandCard');
+    expect(homeSrc).toContain(':context="homeNewsContext(input.cur)"');
+    expect(homeSrc).toContain('storyStand?.window?.stand === true');
+    expect(homeSrc.match(/<NewsWindow\b/g)).toHaveLength(1);
+    expect(homeSrc).toContain(':issues="paperFromStand ? released : undefined"');
+  });
+
+  it('К13 К3 (077 Т6): старый выпуск со Стенгазеты открывается как архивный, а ArrowLeft шагает строго на 1 выпуск (8→7) и кнопки ≥ 44 px', () => {
+    // Ловит: устаревшую строку «Дальше: урок 6…» на старом выпуске со Стенгазеты, двойной шаг ArrowLeft (8→6) или хитбокс кнопок < 44 px.
+    const homeSrc = readFileSync(new URL('../../src/screens/home/HomeScreen.vue', import.meta.url), 'utf8');
+    expect(homeSrc).toContain('paperFromStand.value && paperN.value !== latestPaper.value');
+
+    const school = { knower: 0, grade: null, tours: [], emblem: 0, solved: [], level: {}, trainerSkip: [] };
+    const paperIn: PaperIn = { story: { ...emptyStory(), papers: { '1': { day: 3, shown: true }, '8': { day: 20, shown: true } } }, cup: emptyCup(), school, fans: 400, goals: 12, played: 10, bestSpeed: 40, seed: 1 };
+    const opts = { club: 'Прогресс', city: 'Тверь', player: 'Саша', coach: 'Макс', lessonName: (n: number) => `урок-${n}` };
+    expect(paperView(paperFacts(1, paperIn), { ...opts, archive: true }).next).toBe(ru.story.paper.next.archive);
+    expect(paperView(paperFacts(1, paperIn), { ...opts, archive: false }).next).toContain('урок 6');
+
+    const winSrc = readFileSync(new URL('../../src/components/story/NewsWindow.vue', import.meta.url), 'utf8');
+    expect(winSrc).toContain('if (e.defaultPrevented) return;');
+    expect(winSrc).toContain('e.stopImmediatePropagation()');
+    expect(winSrc).toContain('heldNav.step(');
+    const arrowBlock = winSrc.indexOf("e.key === 'ArrowLeft'");
+    expect(winSrc.indexOf('heldNav.step(', arrowBlock)).toBeLessThan(winSrc.indexOf('e.preventDefault()', arrowBlock));
+    expect(winSrc).toMatch(/\.nw-nav-btn,\s*\.nw-pill\s*\{[^}]*position:\s*relative/);
+    expect(winSrc).toMatch(/\.nw-nav-btn::before,\s*\.nw-pill::before\s*\{[^}]*inset:\s*-8px -5px/);
+    expect(winSrc).toMatch(/\.nw-nav-btn\s*\{[^}]*min-width:\s*36px/);
+    expect(winSrc).toMatch(/\.nw-pill\s*\{[^}]*min-width:\s*36px/);
+
+    const nav = createNewsNavGuard();
+    const all = [1, 2, 3, 4, 5, 6, 7, 8];
+    expect(nav.step({ key: 'ArrowLeft', repeat: false }, 8, all)).toBe(7);
+    expect(nav.step({ key: 'ArrowLeft', repeat: false }, 7, all)).toBeNull();
+    nav.release('ArrowLeft');
+    expect(nav.step({ key: 'ArrowLeft', repeat: false }, 7, all)).toBe(6);
+    expect(nav.step({ key: 'ArrowRight', repeat: false, defaultPrevented: true }, 6, all)).toBeNull();
+    nav.clear();
+    expect(nav.step({ key: 'ArrowRight', repeat: false }, 6, all)).toBe(7);
   });
 });

@@ -395,7 +395,7 @@ describe('adoptNextToRelease и витринная метка Беты (076-Р5,
 
   it('К5: витринная подпись «v2.0 Бета» при строго числовых APP_VERSION и shortVersionOf, заголовок «Что нового в версии 2.0 Бета»', () => {
     // Ловит: замену APP_VERSION строкой с «Бета» (ломает compareVersions), пропажу витринной подписи или двойной префикс «версии v2.0 Бета» в WhatsNewModal.
-    expect(APP_VERSION).toBe('2.0.0');
+    expect(APP_VERSION).toBe('2.0.1');
     expect(shortVersionOf(APP_VERSION)).toBe('2.0');
     expect(ru.system.versionLabel.replace('{ver}', shortVersionOf(APP_VERSION))).toBe('v2.0 Бета');
     expect(ru.system.whatsNew.version.replace('{ver}', shortVersionOf(APP_VERSION))).toBe('2.0 Бета');

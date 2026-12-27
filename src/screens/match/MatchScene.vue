@@ -136,7 +136,7 @@ onUnmounted(() => {
         v-else
         :kit="kit"
         :deco="deco ?? {}"
-      /></span>{{ us.name }}</span>
+      /></span><span class="tname">{{ us.name }}</span></span>
       <span class="score"><span
         v-if="bump === 'us' && prevScore !== null && prevScore !== undefined && !staticMotion"
         class="score-dig"
@@ -147,7 +147,7 @@ onUnmounted(() => {
         v-else
         :class="{ bump: bump === 'us' }"
       >{{ view.score.me }}</span> : <span :class="{ 'opp-bump': bump === 'rival' }">{{ view.score.opp }}</span></span>
-      <span class="team r">{{ cup ? cup.rivalShort : t.board.rivalShort }}<span class="mini"><img
+      <span class="team r"><span class="tname">{{ cup ? cup.rivalShort : t.board.rivalShort }}</span><span class="mini"><img
         v-if="cup"
         class="em"
         :src="storyArtUrl(cup.rival)"

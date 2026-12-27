@@ -3,7 +3,7 @@
 // в `next` чанк стенда кадра есть (иначе ссылка на кадр из карточки смотра мертва). Файлы и git не трогает — читает вызывающий.
 
 /** Модули оснастки: у каждого свой чанк (динамический импорт под `NEXT_TOOLS`), имя файла — `<Имя>-<хэш>.js|css`. */
-export const TOOL_CHUNKS = ['FrameStand', 'frameSession', 'ProbeBlock', 'ProbeReport'];
+export const TOOL_CHUNKS = ['FrameStand', 'frameSession', 'ProbeBlock', 'ProbeReport', 'ProbeSchoolInspector', 'ProbeCleanup', 'ProbeManualCard'];
 
 const chunkOf = (name) => TOOL_CHUNKS.find((chunk) => (name.split('/').pop() ?? '').startsWith(`${chunk}-`));
 
