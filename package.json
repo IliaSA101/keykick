@@ -17,7 +17,7 @@
     "shots": "node tools/shots.mjs"
   },
   "dependencies": {
-    "vue": "^3.5.44",
+    "vue": "^3.5.47",
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
