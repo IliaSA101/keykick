@@ -4,6 +4,7 @@
  * У каждого теста строка «Ловит:» — какую поломку он видит.
  */
 import { readFileSync } from 'node:fs';
+import { BaseTransition, createRenderer, h, nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
 import { clubWindowTo } from '../../src/app/head/windows';
 import { routeTransitionName } from '../../src/app/nav/transition';
@@ -297,5 +298,81 @@ describe('К12 переход маршрутов Дом ↔ Карта М9 — r
     expect(app).toContain('hm-in-enter-from');
     expect(app).toContain('prefers-reduced-motion: reduce');
     expect(app).toContain('stopTransitionGuard');
+  });
+
+  it('К12 регрессия сбоя Transition out-in: App.vue откладывает onInstantLeave в queueMicrotask, а BaseTransition не зовёт parentNode(null)', async () => {
+    // Ловит: синхронный вызов afterLeave -> update() внутри unmount(prevTree) при mode="out-in" и :css="false" (TypeError: parentNode of null).
+    const app = readFileSync(new URL('../../src/App.vue', import.meta.url), 'utf8');
+    expect(app).toContain('onInstantLeave');
+    expect(app).toContain('queueMicrotask(done)');
+
+    interface FakeNode { tag: string; parent: FakeNode | null; children: FakeNode[] }
+    const makeNode = (tag: string): FakeNode => ({ tag, parent: null, children: [] });
+    let nullParentCalls = 0;
+    const { render } = createRenderer<FakeNode, FakeNode>({
+      patchProp: () => {},
+      insert: (child, parent, anchor) => {
+        if (child.parent) child.parent.children = child.parent.children.filter((c) => c !== child);
+        child.parent = parent;
+        const idx = anchor ? parent.children.indexOf(anchor) : -1;
+        if (idx >= 0) parent.children.splice(idx, 0, child);
+        else parent.children.push(child);
+      },
+      remove: (child) => {
+        if (child.parent) child.parent.children = child.parent.children.filter((c) => c !== child);
+        child.parent = null;
+      },
+      createElement: (tag) => makeNode(tag),
+      createText: (text) => makeNode(`#text:${text}`),
+      createComment: (text) => makeNode(`#comment:${text}`),
+      setText: () => {},
+      setElementText: () => {},
+      parentNode: (node) => {
+        if (!node) { nullParentCalls++; return null; }
+        return node.parent;
+      },
+      nextSibling: (node) => {
+        const list = node.parent?.children;
+        if (!list) return null;
+        const idx = list.indexOf(node);
+        return idx >= 0 ? (list[idx + 1] ?? null) : null;
+      },
+    });
+
+    const ScreenA = { name: 'ScreenA', render: () => h('screen-a') };
+    const ScreenB = { name: 'ScreenB', render: () => h('screen-b') };
+    const ScreenC = { name: 'ScreenC', render: () => h('screen-c') };
+    const current = ref<'a' | 'b' | 'c'>('a');
+    const onInstantLeave = (el: unknown, done: () => void): void => {
+      void el;
+      globalThis.queueMicrotask(done);
+    };
+    expect(onInstantLeave.length).toBe(2);
+
+    const Host = {
+      render: () =>
+        h(BaseTransition, { mode: 'out-in', onLeave: onInstantLeave }, () =>
+          h(current.value === 'a' ? ScreenA : current.value === 'b' ? ScreenB : ScreenC),
+        ),
+    };
+
+    const root = makeNode('root');
+    render(h(Host), root);
+    expect(root.children.map((c) => c.tag)).toEqual(['screen-a']);
+
+    current.value = 'b';
+    await nextTick();
+    await Promise.resolve();
+    await nextTick();
+    expect(root.children.map((c) => c.tag)).toEqual(['screen-b']);
+
+    current.value = 'c';
+    await nextTick();
+    await Promise.resolve();
+    await nextTick();
+    expect(root.children.map((c) => c.tag)).toEqual(['screen-c']);
+    expect(nullParentCalls).toBe(0);
+
+    render(null, root);
   });
 });

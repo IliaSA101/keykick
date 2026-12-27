@@ -25,6 +25,11 @@ const name = computed(() => (session.player.value.kind === 'ok' ? session.player
 
 /** М9: быстрый переход камеры только для пары Дом ↔ Карта; для остальных маршрутов и стенда — пусто (мгновенная смена). */
 const transitionName = ref<string>('');
+/** Уход без CSS-анимации через микрозадачу, чтобы `afterLeave` в `mode="out-in"` не вызывал `update()` синхронно внутри `patch`. */
+function onInstantLeave(el: Element, done: () => void): void {
+  void el;
+  globalThis.queueMicrotask(done);
+}
 const stopTransitionGuard = router.beforeResolve((to, from) => {
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   transitionName.value = routeTransitionName(from.name, to.name, reduced);
@@ -47,6 +52,7 @@ onUnmounted(() => {
         :name="transitionName"
         :css="transitionName !== ''"
         mode="out-in"
+        @leave="transitionName === '' ? onInstantLeave : undefined"
       >
         <component :is="Component" />
       </Transition>
