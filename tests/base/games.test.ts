@@ -1,4 +1,5 @@
 /** К5 (067 Т6): правила Чеканки, Мемори формы, Вратаря (036-Р6, Р14, Р15; 067 design §8). Часы и семя — снаружи. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import cfg from '../../src/content/base.json';
 import { fallMs, scoreKeepy, startKeepy, stepKeepy } from '../../src/engine/base/games/keepy';
@@ -12,7 +13,8 @@ import { baseDef } from '../../src/engine/base/section';
 import { ru } from '../../src/i18n/ru';
 import { freeMissReasons, freeMissText } from '../../src/app/base/free';
 import { keepyStartKeys } from '../../src/app/base/keepy';
-import { scoreMemo, startMemo, stepMemo, type MemoState } from '../../src/engine/base/games/memo';
+import { canBegin } from '../../src/app/base/play';
+import { MEMO_CLUB, scoreMemo, startMemo, stepMemo, type MemoState } from '../../src/engine/base/games/memo';
 
 const key = (k: string) => ({ kind: 'key' as const, key: k });
 const tick = { kind: 'tick' as const };
@@ -80,23 +82,73 @@ describe('К5 · Чеканка', () => {
 describe('К5 · Мемори формы', () => {
   const kits = ['club', 'k1', 'k2', 'k3'];
   const keys = ['а', 'о', 'л', 'д', 'ж', 'ф', 'ы', 'в'];
+  const keys10 = [...keys, 'п', 'р'];
+  const keys16 = [...keys10, 'к', 'е', 'н', 'г', 'ш', 'т'];
 
-  it('Ловит: карт 2 × min(8, форм) (036-Р14); у каждой своя клавиша; пар по форме ровно две', () => {
+  it('К1 (077-Р1) Ловит: нет цифр, число пар = min(maxPairs, форм, floor(букв / 2)); у каждой карты своя буква из выученных', () => {
     const s = startMemo({ keys, kits }, 3);
     expect(s.cards).toHaveLength(8);
     expect(new Set(s.cards.map((c) => c.key)).size).toBe(8);
+    expect(s.cards.every((c) => keys.includes(c.key))).toBe(true);
     for (const k of kits) expect(s.cards.filter((c) => c.kit === k)).toHaveLength(2);
-    const many = startMemo({ keys, kits: Array.from({ length: 12 }, (_, i) => `k${i}`) }, 3);
-    expect(many.cards).toHaveLength(16);
+
+    const manyKits = [MEMO_CLUB, ...Array.from({ length: 11 }, (_, i) => `k${i + 1}`)];
+    const yard = startMemo({ keys: keys10, kits: manyKits }, 3);
+    expect(yard.cards).toHaveLength(10); // 5 пар во Дворе, без цифр
+    expect(yard.cards.every((c) => keys10.includes(c.key) && !/\d/.test(c.key))).toBe(true);
+
+    const limited = startMemo({ keys, kits: manyKits }, 3);
+    expect(limited.cards).toHaveLength(8); // 8 букв → 4 пары, не 16 с цифрами
+    expect(limited.cards.every((c) => keys.includes(c.key))).toBe(true);
+
+    const region = startMemo({ keys: keys16, kits: manyKits }, 3);
+    expect(region.cards).toHaveLength(16); // потолок 8 пар в Районе
+    expect(region.cards.every((c) => keys16.includes(c.key))).toBe(true);
   });
 
-  it('Ловит: клавиши карт — выученные буквы, цифры только когда букв не хватило', () => {
-    const s = startMemo({ keys: ['а', 'о'], kits }, 3);
-    const letters = s.cards.filter((c) => ['а', 'о'].includes(c.key));
-    expect(letters).toHaveLength(2);
-    expect(s.cards.filter((c) => /\d/.test(c.key))).toHaveLength(6);
-    expect(s.cards.map((c) => c.key).filter((k) => /\d/.test(k))).toEqual(['1', '2', '3', '4', '5', '6']);
-    expect(startMemo({ keys, kits }, 3).cards.every((c) => keys.includes(c.key))).toBe(true);
+  it('К1 (077-Р1) Ловит: форма клуба (MEMO_CLUB) всегда в раскладе, а при > 8 формах участвует вся коллекция (вкл. 9-ю+)', () => {
+    const manyKits = [MEMO_CLUB, ...Array.from({ length: 11 }, (_, i) => `k${i + 1}`)];
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 25; seed++) {
+      const s = startMemo({ keys: keys16, kits: manyKits }, seed);
+      expect(s.cards.filter((c) => c.kit === MEMO_CLUB)).toHaveLength(2);
+      for (const c of s.cards) seen.add(c.kit);
+    }
+    expect(seen.has('k9') || seen.has('k10') || seen.has('k11')).toBe(true);
+    // даже если форма клуба передана не первой — она всё равно закреплена в раскладе
+    const clubLate = startMemo({ keys: keys10, kits: ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', MEMO_CLUB] }, 7);
+    expect(clubLate.cards.filter((c) => c.kit === MEMO_CLUB)).toHaveLength(2);
+  });
+
+  it('К1 (077-Р1) Ловит: при < 2 пар игра не стартует с done: true и не записывает вечный рекорд 0', () => {
+    for (const bad of [
+      startMemo({ keys: [], kits }, 1),
+      startMemo({ keys: ['а', 'о'], kits }, 1),
+      startMemo({ keys: ['а', 'о', 'л'], kits }, 1),
+      startMemo({ keys, kits: [MEMO_CLUB] }, 1),
+    ]) {
+      expect(bad.cards).toEqual([]);
+      expect(bad.done).toBe(false);
+      expect(stepMemo(bad, key('а'), 100).done).toBe(false);
+      expect(stepMemo(bad, tick, 5000).done).toBe(false);
+    }
+    const memoSrc = readFileSync(new URL('../../src/screens/memo/Memo.vue', import.meta.url), 'utf8');
+    expect(memoSrc).toMatch(/\.mc\s*\{[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;/);
+    expect(memoSrc).toMatch(/\.mini\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*1fr 1fr;[^}]*width:\s*100%;[^}]*margin-left:\s*0;/);
+  });
+
+  it('К13 К1 (077 Т6): при < 2 пар Memo.vue блокирует старт и Enter, а FunStart показывает причину needMore', () => {
+    // Ловит: переход в phase === 'play' по Enter или кнопке «Играть» при пустой раздаче Мемори (< 2 пар).
+    expect(canBegin({ phase: 'start', repeat: false, onButton: false, openedAt: 0, now: 500, delay: 300, allowed: false })).toBe(false);
+    expect(canBegin({ phase: 'start', repeat: false, onButton: false, openedAt: 0, now: 500, delay: 300 })).toBe(true);
+    expect(ru.base.memo.needMore).toBeTypeOf('string');
+    const memoSrc = readFileSync(new URL('../../src/screens/memo/Memo.vue', import.meta.url), 'utf8');
+    const startSrc = readFileSync(new URL('../../src/screens/fun/FunStart.vue', import.meta.url), 'utf8');
+    const runSrc = readFileSync(new URL('../../src/screens/fun/useFunRun.ts', import.meta.url), 'utf8');
+    expect(memoSrc).toContain('canStart:');
+    expect(memoSrc).toContain(':blocked=');
+    expect(startSrc).toContain('blocked?:');
+    expect(runSrc).toContain('canStart?:');
   });
 
   const pairOf = (s: MemoState, same: boolean): [string, string] => {

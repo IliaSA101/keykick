@@ -36,6 +36,8 @@ export interface FunRunOptions {
   record: (sections: Sections, save: Save, score: number, run: string, day: string) => FunEnd;
   /** Единица счёта в строке итога («теперь он твой: 22 хода»); без неё — строка без числа (Чеканка, Мини-футбол). Нет — без единицы. */
   endUnit?: boolean;
+  /** Можно ли начинать партию (например, в Мемори нужно ≥ 2 пар); без него — всегда можно. */
+  canStart?: () => boolean;
   /** Особый текст рекорда и итога (Штрафной: голы и время) вместо общих. `why` — причина «итог не записан». */
   texts?: { best: (best: FunRecord | null) => string; end: (end: FunEnd, why: string) => string };
 }
@@ -81,6 +83,7 @@ export function useFunRun(o: FunRunOptions) {
     phase.value = 'end';
   }
   function begin(): void {
+    if (o.canStart?.() === false) return;
     const taken = takeSeed(nextSeed.value, Date.now());
     seed = taken.seed;
     nextSeed.value = taken.next;
@@ -99,7 +102,7 @@ export function useFunRun(o: FunRunOptions) {
       if (ch === null) return;
       e.preventDefault();
       o.press(ch, clock());
-    } else if (e.key === 'Enter' && canBegin({ phase: phase.value, repeat: e.repeat, onButton: e.target instanceof HTMLButtonElement, openedAt: endAt, now: e.timeStamp, delay: ENTER_DELAY })) begin();
+    } else if (e.key === 'Enter' && canBegin({ phase: phase.value, repeat: e.repeat, onButton: e.target instanceof HTMLButtonElement, openedAt: endAt, now: e.timeStamp, delay: ENTER_DELAY, allowed: o.canStart?.() !== false })) begin();
   }
   onMounted(() => {
     globalThis.addEventListener('keydown', onKey);

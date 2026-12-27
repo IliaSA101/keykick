@@ -13,7 +13,10 @@ import type { Cup, RoundKey } from '../cup';
 import { emptyStadium } from '../home/section';
 import type { AlbumPurse } from '../rewards/cash';
 import { setGrade } from '../school/level';
-import { emptySchool } from '../school/section';
+import { addPart, medalOf } from '../school/medal';
+import { KINDS, kindOf } from '../school/order';
+import { emptySchool, type School, type Tour as SchoolTour } from '../school/section';
+import type { Task } from '../school/tasks';
 import { emptyStory, markComicShown, markPaperShown, markVideosShown, openVideos, releasePapers, releasedPapers, type Story } from '../story';
 
 /** Состояние Кубка по последнему выигранному: `sf` — полуфинал выигран, впереди финал. */
@@ -23,6 +26,22 @@ export type CupState = (typeof CUP_STATES)[number];
 /** Режим показа сюжета при входе в Дом (Момент 4, 13.12). */
 export const STORY_MODES = ['by-lesson', 'replay', 'silent'] as const;
 export type StoryMode = (typeof STORY_MODES)[number];
+
+/** Потолок нумерованных туров «Школы» в пульте проверки (9 видов × 2 тура). */
+export const SCHOOL_TOURS_MAX = 18;
+
+/** 9 механик «Школы» по порядку туров (для фильтра инспектора задач). */
+export const PROBE_MECHANICS = KINDS.filter((k) => k.answers.length > 0);
+
+export type ProbeArtFilter = 'all' | 'webp' | 'svg' | 'none';
+
+export interface ProbeTaskFilter {
+  grade: number | null;
+  /** `'all'` или id одной из 9 механик (`PROBE_MECHANICS`). */
+  mechanic: string;
+  art: ProbeArtFilter;
+  query: string;
+}
 
 export interface ProbeInput {
   /** 1…`order.length + 1`; последнее значение — Двор пройден: текущий остаётся последним уроком, пройдены все. */
@@ -42,6 +61,8 @@ export interface ProbeInput {
   story?: StoryMode;
   /** Класс игрока 1…8 или `null` (Момент 7). */
   grade?: number | null;
+  /** Пройденных туров «Школы» (0…18, по умолчанию 0 — без наград задним числом). */
+  schoolTours?: number;
 }
 
 export interface ProbeCtx {
@@ -135,6 +156,51 @@ export function cupSectionsAt(state: CupState, today: string): { cup: Cup; album
 /** Раздел `cup` состояния `state` (см. `cupSectionsAt`). */
 export const cupAt = (state: CupState, today: string): Cup => cupSectionsAt(state, today).cup;
 
+/** Раздел `school` при `toursCount` пройденных турах (0…18): виды через `kindOf`, медали через `medalOf`, эмблема через `addPart`, `knower = medalTasks`. */
+export function schoolAt(toursCount: number, grade: number | null, day: number, dayAgo: (ago: number) => string): School {
+  const base = grade === null ? emptySchool() : setGrade(emptySchool(), grade);
+  const count = clamp(toursCount, 0, SCHOOL_TOURS_MAX);
+  if (count === 0) return base;
+  const tours: SchoolTour[] = [];
+  let emblem = 0;
+  let knower = 0;
+  for (let n = 1; n <= count; n++) {
+    const def = kindOf(n);
+    const first = def.size;
+    const medal = medalOf(def.size, first);
+    emblem = addPart(emblem, def.id, medal).mask;
+    knower += first;
+    const tourDay = dayAgo(Math.max(0, Math.round((day - 1) * (1 - n / (count + 1)))));
+    tours.push({ n, kind: def.id, medal, first, day: tourDay });
+  }
+  return { ...base, knower, tours, emblem };
+}
+
+/** Вид иллюстрации задачи (условие `figure` или картинки вариантов ответа): растр `.webp`, схема SVG или без картинки. */
+export function taskArtKind(task: Task): 'webp' | 'svg' | 'none' {
+  const pics: string[] = [];
+  if (task.figure) pics.push(task.figure);
+  if (task.answer.kind === 'pictures' || (task.answer.kind === 'choice' && task.answer.pictures)) {
+    pics.push(...(task.answer.pictures ?? []));
+  }
+  if (pics.some((p) => p.endsWith('.webp'))) return 'webp';
+  if (pics.some((p) => p.startsWith('<svg'))) return 'svg';
+  return 'none';
+}
+
+/** Фильтрация банка задач инспектора: класс, одна из 9 механик «Школы», иллюстрация и поиск по `id` или тексту условия. */
+export function filterProbeTasks(tasks: readonly Task[], filter: ProbeTaskFilter): Task[] {
+  const mech = filter.mechanic === 'all' ? null : PROBE_MECHANICS.find((k) => k.id === filter.mechanic) ?? null;
+  const q = filter.query.trim().toLowerCase();
+  return tasks.filter((task) => {
+    if (filter.grade !== null && task.grade !== filter.grade) return false;
+    if (mech !== null && !mech.answers.includes(task.answer.kind)) return false;
+    if (filter.art !== 'all' && taskArtKind(task) !== filter.art) return false;
+    if (q !== '' && !task.id.toLowerCase().includes(q) && !task.text.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
 /** Данные разделов `course:ru`, `wallet`, `day`, `stadium`, `cup`, `album` (паки и формы Кубка), `shop` для постановки (имена разделов — как в реестре сборки). */
 export function presetPatch(input: ProbeInput, ctx: ProbeCtx): Record<string, unknown> {
   const all = ctx.order.length;
@@ -142,6 +208,7 @@ export function presetPatch(input: ProbeInput, ctx: ProbeCtx): Record<string, un
   const stars = clamp(input.stars, 0, 3);
   const day = clamp(input.day, 1, 9999);
   const todayN = clamp(input.todayN, 0, 99);
+  const schoolTours = clamp(input.schoolTours ?? 0, 0, SCHOOL_TOURS_MAX);
   const lessons: Record<string, unknown> = {};
   for (let n = 1; n < lesson; n++) {
     lessons[ctx.order[n - 1]!] = { stars, best: 0, tries: 1, done: ctx.dayAgo(Math.max(0, Math.round((day - 1) * (1 - n / lesson)))), fails: 0 };
@@ -185,6 +252,6 @@ export function presetPatch(input: ProbeInput, ctx: ProbeCtx): Record<string, un
     album,
     shop: { bought: input.bought ? yard.catalog.filter((c) => c.from <= lesson).map((c) => c.id) : [] },
     story: storyAt(input.story ?? 'by-lesson', lesson, sections.cup, played > 0 ? day : 0),
-    ...(input.grade === undefined ? {} : { school: input.grade === null ? emptySchool() : setGrade(emptySchool(), input.grade) }),
+    ...(input.grade === undefined && schoolTours === 0 ? {} : { school: schoolAt(schoolTours, input.grade ?? null, day, ctx.dayAgo) }),
   };
 }

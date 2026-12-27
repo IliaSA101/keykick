@@ -17,6 +17,7 @@ const t = ru.coach;
 <template>
   <section
     class="min"
+    :class="{ selected: primary }"
     data-coach-panel
   >
     <h2>{{ t.title }}</h2>
@@ -42,6 +43,7 @@ const t = ru.coach;
       :quiet="!primary"
       :state="off ? 'off' : undefined"
       :sub="primary ? ru.result.enter : ''"
+      data-base-nav="minute"
       @click="$emit('start')"
     >
       {{ ru.match.intro.start }}
@@ -51,6 +53,7 @@ const t = ru.coach;
 
 <style scoped>
 .min { box-sizing: border-box; width: 270px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(160deg, rgb(58 63 134 / 0.85), rgb(31 33 82 / 0.85)); box-shadow: inset 0 0 0 1.5px var(--border); }
+.min.selected { box-shadow: inset 0 0 0 2px #6ce39a, 0 0 0 2px rgb(255 255 255 / 0.85), 0 6px 16px rgb(0 0 0 / 0.35); }
 h2 { margin: 0; font-size: 18px; }
 .note { margin: 0; font-size: 14px; color: var(--text-muted); }
 .mks { display: flex; gap: 18px; }

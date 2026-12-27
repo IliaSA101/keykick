@@ -37,6 +37,8 @@ export type Thumb =
       sq?: ArtKey;
       /** Перекрашивать в цвета клуба через `sceneThumbSprite(src, decorOf(kit))` (сцены трибун болельщиков). */
       repaint?: boolean;
+      /** Наложение латунной таблички «Идеальный двор» поверх белой тумбы Музея (077-Р3, Момент 13). */
+      plaque?: boolean;
     };
 
 export interface Showcase {
@@ -121,7 +123,7 @@ const STAR_THUMB: Record<StarStepId, (stars: number) => Thumb> = {
   sector: () => ({ kind: 'art', art: 'awardStarSector', sq: 'awardStarSectorSq' }),
   sparks: () => ({ kind: 'art', art: 'awardEntrySparks', sq: 'awardEntrySparksSq' }),
   form2: (stars) => ({ kind: 'shirt', prize: 'p-star2', stars, defaultView: 'back', flippable: true }),
-  plaque: () => ({ kind: 'art', art: 'albumMuseumGold' }),
+  plaque: () => ({ kind: 'art', art: 'albumMuseumGold', plaque: true }),
 };
 
 const FAN_THUMB: Record<FanStepId, Thumb> = {

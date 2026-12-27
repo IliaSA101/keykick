@@ -17,17 +17,13 @@ defineEmits<{ again: []; out: [] }>();
     class="new"
   >{{ ru.result.record.badge }}</b>
   <small>{{ note }}</small>
-  <div class="btns">
-    <FunEndButtons
-      @again="$emit('again')"
-      @out="$emit('out')"
-    />
-  </div>
+  <FunEndButtons
+    @again="$emit('again')"
+    @out="$emit('out')"
+  />
 </template>
 
 <style scoped>
 .new { font-size: 22px; color: #6fd89c; }
 small { font-size: 11px; color: var(--text-muted); }
-.btns { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 6px; }
-.btns > :first-child { align-self: stretch; }
 </style>

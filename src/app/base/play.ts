@@ -64,8 +64,8 @@ export const takeSeed = (next: number, now: number): { seed: number; next: numbe
  * (Enter нажмёт её сам), идёт игра. На итоге ещё: прошла пауза `delay` с показа итога (`openedAt`, `now` — часы страницы):
  * Enter сразу после последнего хода не начинает новую игру.
  */
-export function canBegin(o: { phase: Phase; repeat: boolean; onButton: boolean; openedAt: number; now: number; delay: number }): boolean {
-  if (o.repeat || o.onButton) return false;
+export function canBegin(o: { phase: Phase; repeat: boolean; onButton: boolean; openedAt: number; now: number; delay: number; allowed?: boolean }): boolean {
+  if (o.allowed === false || o.repeat || o.onButton) return false;
   if (o.phase === 'start') return true;
   return o.phase === 'end' && o.now - o.openedAt >= o.delay;
 }

@@ -319,6 +319,22 @@ describe('полноэкранный зал «Награды Двора» #/awar
     expect(sparks).toBeLessThanOrEqual(ms.gold.from);
     expect(ms.gold.from).toBeLessThan(form2);
   });
+
+  it('К13 К3 (077 Т3, Т6, Момент 13): превью таблички 96 ★ зумит тумбу с albumCupYardGold и CSS-латунной табличкой внутри aspect-ratio 1920/1072, текст указывает оба места с «появится»', () => {
+    // Ловит: съезжание таблички с тумбы в 1:1 превью, возврат широкой plate.webp или исчезновение «появится» (promises.json:173).
+    const v = vm(24, 8400);
+    expect(tile(v, 'plaque').thumb).toEqual({ kind: 'art', art: 'albumMuseumGold', plaque: true });
+    expect(ru.rewards.stars.plaque.note).toContain('появится');
+    expect(ru.rewards.stars.plaque.note).toContain('Музее');
+    expect(ru.rewards.stars.plaque.note).toContain('трибуне Двора');
+
+    const thumbSrc = readFileSync(new URL('../../src/screens/awards/RewardThumb.vue', import.meta.url), 'utf8');
+    expect(thumbSrc).toContain('aspect-ratio: 1920 / 1072');
+    expect(thumbSrc).toContain("artUrl('albumCupYardGold')");
+    expect(thumbSrc).not.toContain("artUrl('albumPlate')");
+    expect(thumbSrc).toContain('linear-gradient(180deg, #f6d98a 0%, #d9a441 54%, #b37d22 100%)');
+    expect(thumbSrc).toContain('props.thumb.plaque === true');
+  });
 });
 
 describe('звёзды внутри фраз (Момент 15)', () => {

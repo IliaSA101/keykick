@@ -211,4 +211,55 @@ describe('К13 (06.12 п. 4) Free: честный регистр слов-миш
     const words = [...html.matchAll(/<tspan[^>]*>([^<]*)<\/tspan><tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => `${m[1] ?? ''}${m[2] ?? ''}`);
     expect(words).toEqual(['ао', 'АО', 'аО']);
   });
+
+  it('К1 (077-Р1) KeeperScene: все 3 позы постоянно смонтированы с opacity:0 (без display:none), левый прыжок (<4) зеркалит спрайт, spot и тень', async () => {
+    const keeperScene = (await server.ssrLoadModule('/src/screens/keeper/KeeperScene.vue')).default as Component;
+    const { KEEPER_H, sectorX } = (await server.ssrLoadModule('/src/screens/keeper/keeperGeo.ts')) as { KEEPER_H: number; sectorX: (i: number) => number };
+    const sectors = ['ф', 'ы', 'в', 'а', 'о', 'л', 'д', 'ж'].map((key) => ({ key, open: true }));
+    const baseProps = { sectors, target: null, flight: 0, ours: '#2d7a3e', rival: '#c43a2b', who: 'САША 7', striker: false, strikerText: '', sign: null };
+    const renderScene = (p: { pose: 'ready' | 'dive' | 'joy'; diveTo: number | null }) => renderToString(createSSRApp({
+      render: () => h(keeperScene, { ...baseProps, ...p }),
+    }));
+
+    const readyHtml = await renderScene({ pose: 'ready', diveTo: null });
+    const sprites = [...readyHtml.matchAll(/<svg[^>]*class="[^"]*\bsp\b[^"]*"[^>]*>/g)].map((m) => m[0]);
+    expect(sprites).toHaveLength(3);
+    expect(sprites.filter((s) => s.includes('kp-off'))).toHaveLength(2);
+    expect(readyHtml).not.toContain('display:none');
+    expect(readyHtml).not.toContain('display: none');
+
+    const checkDive = async (diveTo: number, left: boolean) => {
+      const html = await renderScene({ pose: 'dive', diveTo });
+      const sign = left ? 1 : -1;
+      if (left) expect(html, `diveTo=${diveTo}`).toMatch(/transform:\s*scaleX\(-1\)/);
+      else expect(html, `diveTo=${diveTo}`).not.toMatch(/transform:\s*scaleX\(-1\)/);
+      const tagX = Number(html.match(/class="tag"[^>]*style="[^"]*left:\s*([0-9.-]+)px/)?.[1]);
+      expect(tagX, `diveTo=${diveTo} tag`).toBeCloseTo(sectorX(diveTo) + 28 * sign, 1);
+      const shadowX = Number(html.match(/class="sh"[^>]*style="[^"]*left:\s*([0-9.-]+)px/)?.[1]);
+      expect(shadowX, `diveTo=${diveTo} shadow`).toBeCloseTo(sectorX(diveTo) + 10 * sign - KEEPER_H * 0.45, 1);
+    };
+    await checkDive(1, true);
+    await checkDive(3, true);
+    await checkDive(4, false);
+    await checkDive(6, false);
+
+    const sceneSrc = readFileSync(new URL('../../src/screens/keeper/KeeperScene.vue', import.meta.url), 'utf8');
+    expect(sceneSrc).toMatch(/\.kp-off\s*\{[^}]*opacity:\s*0;[^}]*pointer-events:\s*none;/);
+    expect(sceneSrc).not.toContain('v-show');
+  });
+
+  it('К1 (077-Р1) Кнопки итога 5 игр Базы: равная ширина «На Базу · Esc» и «Ещё раз · Enter» без бага :first-child', () => {
+    const read = (rel: string) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
+    for (const f of ['src/screens/fun/FunEndTail.vue', 'src/screens/memo/Memo.vue', 'src/screens/mini/Mini.vue']) {
+      expect(read(f), f).not.toContain(':first-child');
+    }
+    const btns = read('src/screens/fun/FunEndButtons.vue');
+    expect(btns).toContain('class="fun-end-btns"');
+    expect(btns).toMatch(/width:\s*100%/);
+    const wideW = Number(btns.match(/\.fun-end-btns\.wide\s*\{[^}]*width:\s*(\d+)px/)?.[1]);
+    expect(wideW).toBeGreaterThanOrEqual(260);
+    expect(wideW).toBeLessThanOrEqual(300);
+    expect(read('src/screens/memo/Memo.vue')).toMatch(/<FunEndButtons[^>]*\bwide\b/);
+    expect(read('src/screens/mini/Mini.vue')).toMatch(/<FunEndButtons[^>]*\bwide\b/);
+  });
 });

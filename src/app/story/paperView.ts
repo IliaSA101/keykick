@@ -63,7 +63,12 @@ function notesOf(f: PaperFacts, o: PaperOpts): [string, string][] {
     case 5:
       return [[fill(N.r16.h, { flag: f.flag ?? '' }), fill(N.r16.b, { street: street(f.flagRival) }) + (f.place === null ? '' : fill(N.r16.tail, { place: f.place }))], [N.prize.h, N.prize.b]];
     case 6:
-      return [[N.r16open.h, fill(N.r16open.b, { street: street(f.flagRival), flag: f.flag ?? '' })], [fill(N.lamp.h, { left: many(f.lamp - lesson + 1, t.forms.lessons) }), fill(N.lamp.b, { lamp: f.lamp })]];
+      return [
+        f.groupPassed === true
+          ? [N.r16open.h, fill(N.r16open.b, { street: street(f.flagRival), flag: f.flag ?? '' })]
+          : [N.r16wait.h, N.r16wait.b],
+        [fill(N.lamp.h, { left: many(f.lamp - lesson + 1, t.forms.lessons) }), fill(N.lamp.b, { lamp: f.lamp })],
+      ];
     case 7: {
       const to = f.flag ?? 0;
       return [[fill(N.final.h, { flag: to }), N.final.b], [fill(N.phrases.h, { from: lesson, to }), fill(N.phrases.b, { left: many(to - lesson + 1, t.forms.trainings), a: to - 1, b: to })]];

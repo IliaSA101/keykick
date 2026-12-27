@@ -431,12 +431,11 @@ const streakNow = computed(() => end.value?.score ?? 0);
         {{ fill(t.streak, { n: streakNow }) }}
       </p>
       <small>{{ endText }}</small>
-      <div class="btns">
-        <FunEndButtons
-          @again="run.begin"
-          @out="toBase"
-        />
-      </div>
+      <FunEndButtons
+        wide
+        @again="run.begin"
+        @out="toBase"
+      />
     </KitPanel>
   </main>
 </template>
@@ -475,7 +474,5 @@ small { font-size: 12px; color: var(--text-muted); }
 .rr { display: flex; align-items: center; gap: 16px; }
 .sg { width: 240px; height: auto; flex: none; }
 .new { font-size: 26px; font-weight: 800; color: #6fd89c; }
-.btns { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 6px; }
-.btns > :first-child { align-self: stretch; }
 @media (max-width: 1100px) { .row { left: 12px; right: 12px; top: 94px; gap: 10px; } .how { font-size: 14px; } .list { font-size: 13px; gap: 6px; } .read { font-size: 12px; } }
 </style>

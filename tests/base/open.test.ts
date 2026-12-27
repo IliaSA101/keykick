@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vue from '@vitejs/plugin-vue';
 import { createServer } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, h, type Component } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import accepted from '../fixtures/accepted/base.s27.json';
@@ -12,7 +12,8 @@ import { stageScale } from '../../src/components/shell/stageScale';
 import { finishFun } from '../../src/engine/base/finish';
 import { baseView, FUN_IDS, type BaseCtx } from '../../src/engine/base/open';
 import { baseDef, type Base } from '../../src/engine/base/section';
-import { baseCtxOf, funName, gameGate, recordSignText, startWhenText } from '../../src/app/base/run';
+import { baseCtxOf, baseScreen, funName, gameGate, recordSignText, startWhenText } from '../../src/app/base/run';
+import { baseNavDirOf, baseTargetKey, defaultBaseTarget, initialBaseTarget, isBaseNavBlocked, moveBaseTarget, parseBaseTargetKey, rememberBaseTarget, resetBaseTarget } from '../../src/app/base/nav';
 import { homeInputOf } from '../../src/app/home/input';
 import { houseState, type HomeInput } from '../../src/engine/home';
 import { emptyCup, recordTour } from '../../src/engine/cup';
@@ -316,5 +317,139 @@ describe('К1 076-Р1 · База утром без матча дня и мет�
     expect(houseState('base', homeIn({ day: 2, matchesToday: 0, played: 8 })).lock).toBeNull();
     expect(houseState('school', homeIn({ day: 3, matchesToday: 0, played: 5 })).sub).toEqual({ key: 'afterMatch' });
     expect(readFileSync(new URL('../../src/screens/base/FunCards.vue', import.meta.url), 'utf8')).not.toContain('afterMatch');
+  });
+});
+
+describe('К1 077-Р1 · 2D-навигация на #/base, память последней игры и светлая рамка фокуса', () => {
+  const fullView = () => baseScreen(
+    undefined,
+    ctx({ cur: 25, cupPlayed: true }),
+    { now: 0, day: '2026-11-19', lesson: 25, tour: 18, speeds: [], learned: ['ф', 'ы', 'в', 'а', 'о', 'л', 'д', 'ж', 'п', 'р'] },
+  );
+  const earlyView = () => baseScreen(
+    undefined,
+    ctx({ cur: 4, cupPlayed: false }),
+    { now: 0, day: '2026-11-19', lesson: 4, tour: 0, speeds: [], learned: [] },
+  );
+
+  it('К1 (077-Р1) Ловит: 2D-переходы ← → ↑ ↓ между верхним рядом 5 игр, сеткой 2×4 учебных и Минутой тренера с пропуском закрытых', () => {
+    const full = fullView();
+    expect(baseNavDirOf('ArrowLeft')).toBe('left');
+    expect(baseNavDirOf('ArrowRight')).toBe('right');
+    expect(baseNavDirOf('ArrowUp')).toBe('up');
+    expect(baseNavDirOf('ArrowDown')).toBe('down');
+    expect(baseNavDirOf('Enter')).toBeNull();
+
+    // Верхний ряд → влево/вправо → вниз в левую/правую колонку учебных и Минуту тренера
+    expect(moveBaseTarget(full, { kind: 'fun', id: 'keepy' }, 'right')).toEqual({ kind: 'fun', id: 'mini' });
+    expect(moveBaseTarget(full, { kind: 'fun', id: 'mini' }, 'left')).toEqual({ kind: 'fun', id: 'keepy' });
+    expect(moveBaseTarget(full, { kind: 'fun', id: 'keepy' }, 'down')).toEqual({ kind: 'learn', id: 'arrows' });
+    expect(moveBaseTarget(full, { kind: 'fun', id: 'free' }, 'down')).toEqual({ kind: 'learn', id: 'mouse' });
+    expect(moveBaseTarget(full, { kind: 'fun', id: 'keeper' }, 'down')).toEqual({ kind: 'minute' });
+
+    // Сетка 2×4 учебных игр: вниз, вправо/влево, в Минуту и вверх в верхний ряд
+    expect(moveBaseTarget(full, { kind: 'learn', id: 'arrows' }, 'down')).toEqual({ kind: 'learn', id: 'tab' });
+    expect(moveBaseTarget(full, { kind: 'learn', id: 'arrows' }, 'right')).toEqual({ kind: 'learn', id: 'mouse' });
+    expect(moveBaseTarget(full, { kind: 'learn', id: 'mouse' }, 'left')).toEqual({ kind: 'learn', id: 'arrows' });
+    expect(moveBaseTarget(full, { kind: 'learn', id: 'mouse' }, 'right')).toEqual({ kind: 'minute' });
+    expect(moveBaseTarget(full, { kind: 'learn', id: 'arrows' }, 'up')).toEqual({ kind: 'fun', id: 'keepy' });
+    expect(moveBaseTarget(full, { kind: 'learn', id: 'mouse' }, 'up')).toEqual({ kind: 'fun', id: 'free' });
+
+    // Из Минуты тренера: влево → правая колонка учебных, вверх → правый край верхнего ряда
+    expect(moveBaseTarget(full, { kind: 'minute' }, 'left')).toEqual({ kind: 'learn', id: 'mouse' });
+    expect(moveBaseTarget(full, { kind: 'minute' }, 'up')).toEqual({ kind: 'fun', id: 'keeper' });
+
+    // Пропуск закрытых на раннем уроке (открыты keepy, mini и только первые учебные + Минута)
+    const early = earlyView();
+    expect(moveBaseTarget(early, { kind: 'fun', id: 'mini' }, 'right')).toEqual({ kind: 'fun', id: 'mini' });
+    expect(moveBaseTarget(early, { kind: 'minute' }, 'up')).toEqual({ kind: 'fun', id: 'mini' });
+    // Ключи DOM-маркировки туда-обратно
+    expect(parseBaseTargetKey(baseTargetKey({ kind: 'fun', id: 'memo' }))).toEqual({ kind: 'fun', id: 'memo' });
+    expect(parseBaseTargetKey(baseTargetKey({ kind: 'learn', id: 'pairs' }))).toEqual({ kind: 'learn', id: 'pairs' });
+    expect(parseBaseTargetKey(baseTargetKey({ kind: 'minute' }))).toEqual({ kind: 'minute' });
+    expect(parseBaseTargetKey('bad:id')).toBeNull();
+  });
+
+  it('К1 (077-Р1) Ловит: память последней игры в модульном ref без sessionStorage, откат на firstOpen при закрытой цели и отключение на стенде', () => {
+    const full = fullView();
+    const early = earlyView();
+    resetBaseTarget();
+    expect(initialBaseTarget(full, true, false)).toEqual(defaultBaseTarget(full, true));
+
+    rememberBaseTarget({ kind: 'learn', id: 'pairs' });
+    expect(initialBaseTarget(full, true, false)).toEqual({ kind: 'learn', id: 'pairs' });
+    // На стенде кадров память игнорируется (Э4.01–07 не зависят от порядка съёмки)
+    expect(initialBaseTarget(full, true, true)).toEqual(defaultBaseTarget(full, true));
+    // Если сохранённая цель закрыта в другом профиле — откат на firstOpen
+    expect(initialBaseTarget(early, true, false)).toEqual(defaultBaseTarget(early, true));
+    // Если Минута тренера отключена — откат на firstOpen
+    rememberBaseTarget({ kind: 'minute' });
+    expect(initialBaseTarget(full, false, false)).toEqual(defaultBaseTarget(full, false));
+    resetBaseTarget();
+  });
+
+  it('К1 (077-Р1) Ловит: BaseScreen/FunCards/LearnList/MinutePanel подключают focusin, inject(..., null), светлую рамку фокуса без ТАБУ и подсказку', () => {
+    const read = (rel: string) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
+    const baseSrc = read('src/screens/base/BaseScreen.vue');
+    const funSrc = read('src/screens/base/FunCards.vue');
+    const learnSrc = read('src/screens/base/LearnList.vue');
+    const minuteSrc = read('src/components/coach/MinutePanel.vue');
+    const navSrc = read('src/app/base/nav.ts');
+
+    expect(navSrc).not.toContain('sessionStorage');
+    expect(baseSrc).toContain("inject<(() => { board?: boolean; cup?: boolean }) | null>('kk-base-stand', null)");
+    expect(baseSrc).toContain('@focusin=');
+    expect(baseSrc).toContain('t.navHint');
+    expect(ru.base.navHint).toBe('← → ↑ ↓ · Tab — выбрать');
+    expect(funSrc).toContain('data-base-nav');
+    expect(learnSrc).toContain('data-base-nav');
+    expect(minuteSrc).toContain('data-base-nav="minute"');
+    // Светлая бело-мятная рамка фокуса (.selected), никакого жёлтого/золотого вокруг синих карточек (ТАБУ!)
+    for (const [name, src] of [['FunCards', funSrc], ['LearnList', learnSrc], ['MinutePanel', minuteSrc]] as const) {
+      const sel = src.match(/\.selected\s*\{[^}]*\}/)?.[0] ?? '';
+      expect(sel, name).toContain('#6ce39a');
+      expect(sel, name).not.toMatch(/#ff[a-e0-9]|#f[24]c|gold|yellow/i);
+    }
+  });
+
+  it('К1 (077-Р1) Ловит: гард onKey Базы игнорирует стрелки и Enter в полях ввода, поповерах и открытых модалках', () => {
+    class FakeElement {
+      constructor(private readonly match: string | null = null) {}
+      closest(selector: string): object | null {
+        return this.match !== null && selector.includes(this.match) ? {} : null;
+      }
+    }
+    class FakeInput extends FakeElement {}
+    class FakeTextArea extends FakeElement {}
+    class FakeSelect extends FakeElement {}
+    vi.stubGlobal('Element', FakeElement);
+    vi.stubGlobal('HTMLInputElement', FakeInput);
+    vi.stubGlobal('HTMLTextAreaElement', FakeTextArea);
+    vi.stubGlobal('HTMLSelectElement', FakeSelect);
+    const noModal = { querySelector: () => null };
+    const withModal = { querySelector: (sel: string) => (sel === '[aria-modal="true"]' ? {} : null) };
+    try {
+      const plain = new FakeElement(null) as unknown as EventTarget;
+      expect(isBaseNavBlocked(plain, noModal)).toBe(false);
+      // При отсутствии document (SSR/node) гард не блокирует клавиши из-за undefined !== null.
+      expect(isBaseNavBlocked(plain, undefined)).toBe(false);
+      expect(isBaseNavBlocked(null, noModal)).toBe(false);
+      expect(isBaseNavBlocked(new FakeInput() as unknown as EventTarget, noModal)).toBe(true);
+      expect(isBaseNavBlocked(new FakeTextArea() as unknown as EventTarget, noModal)).toBe(true);
+      expect(isBaseNavBlocked(new FakeSelect() as unknown as EventTarget, noModal)).toBe(true);
+      for (const sel of ['[aria-modal="true"]', '.sound-menu', '.kb-who-panel']) {
+        expect(isBaseNavBlocked(new FakeElement(sel) as unknown as EventTarget, noModal), sel).toBe(true);
+      }
+      expect(isBaseNavBlocked(plain, withModal)).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const baseSrc = readFileSync(new URL('../../src/screens/base/BaseScreen.vue', import.meta.url), 'utf8');
+    const boardIdx = baseSrc.indexOf('if (board.value) return;');
+    const guardIdx = baseSrc.indexOf('if (isBaseNavBlocked(e.target)) return;');
+    const dirIdx = baseSrc.indexOf('const dir = baseNavDirOf(e.key);');
+    expect(boardIdx).toBeGreaterThan(-1);
+    expect(guardIdx).toBeGreaterThan(boardIdx);
+    expect(dirIdx).toBeGreaterThan(guardIdx);
   });
 });

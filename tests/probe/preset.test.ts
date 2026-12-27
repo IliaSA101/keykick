@@ -9,8 +9,28 @@ import { albumDef, type Album } from '../../src/engine/album/section';
 import { awardRound, claimPack, emptyCup, recordKo, recordTour, roundStates, type Cup, type RoundKey } from '../../src/engine/cup';
 import { emptyStadium } from '../../src/engine/home/section';
 import type { AlbumPurse } from '../../src/engine/rewards/cash';
-import { emptySchool } from '../../src/engine/school/section';
-import { CUP_STATES, STORY_MODES, cupAt, cupSectionsAt, defaultCounters, defaultDay, presetPatch, storyAt, totalStars, type CupState, type ProbeInput } from '../../src/engine/probe/preset';
+import { emptySchool, schoolDef, type School } from '../../src/engine/school/section';
+import { addPart, emblemN, expertProgress, medalOf } from '../../src/engine/school/medal';
+import { kindOf } from '../../src/engine/school/order';
+import { isDay } from '../../src/engine/save/section';
+import type { Task } from '../../src/engine/school/tasks';
+import {
+  CUP_STATES,
+  SCHOOL_TOURS_MAX,
+  STORY_MODES,
+  cupAt,
+  cupSectionsAt,
+  defaultCounters,
+  defaultDay,
+  filterProbeTasks,
+  presetPatch,
+  schoolAt,
+  storyAt,
+  taskArtKind,
+  totalStars,
+  type CupState,
+  type ProbeInput,
+} from '../../src/engine/probe/preset';
 import { cupMilestones } from '../../src/engine/cup';
 import { enterHome } from '../../src/app/story/entry';
 import type { Story } from '../../src/engine/story';
@@ -238,5 +258,69 @@ describe('069-Т2-К4: presetPatch', () => {
     expect(aFull).toMatchObject({ packs: 39, shown: 39 });
     expect(aFull.sources).toHaveLength(39);
     expect(envelopeProblems(envOf(full), SECTIONS)).toEqual([]);
+  });
+
+  it('К4 (077 Т4) schoolTours: 0 по умолчанию без раздела school, 1..18 строят валидный раздел через kindOf/addPart/medalOf и knower = medalTasks', () => {
+    // Ловит: выдачу туров Школы по умолчанию (сломало бы rev + 2 в probe.spec.ts), невалидные даты/медали или расхождение knower и medalTasks.
+    const untouched = presetPatch(input({ lesson: 10 }), CTX);
+    expect('school' in untouched).toBe(false);
+    const zeroOnly = presetPatch(input({ lesson: 10, schoolTours: 0 }), CTX);
+    expect('school' in zeroOnly).toBe(false);
+    const zeroWithGrade = presetPatch(input({ lesson: 10, grade: 4, schoolTours: 0 }), CTX).school as School;
+    expect(zeroWithGrade).toMatchObject({ grade: 4, tours: [], emblem: 0, knower: 0 });
+
+    for (const count of [1, 4, 11, 12, 16, 18] as const) {
+      const patch = presetPatch(input({ lesson: 20, day: 12, grade: 5, schoolTours: count }), CTX);
+      const school = patch.school as School;
+      expect(schoolDef.check(school), `check ${count}`).toEqual([]);
+      expect(envelopeProblems(envOf(patch), SECTIONS), `envelope ${count}`).toEqual([]);
+      expect(school.tours).toHaveLength(count);
+      let wantMask = 0;
+      for (let i = 0; i < count; i++) {
+        const n = i + 1;
+        const t = school.tours[i]!;
+        const def = kindOf(n);
+        expect(t.n).toBe(n);
+        expect(t.kind).toBe(def.id);
+        expect(t.first).toBe(def.size);
+        expect(t.medal).toBe(medalOf(def.size, def.size));
+        expect(isDay(t.day), `day ${n}`).toBe(true);
+        wantMask = addPart(wantMask, def.id, t.medal as 0 | 1 | 2 | 3).mask;
+      }
+      expect(school.emblem).toBe(wantMask);
+      const exp = expertProgress(school);
+      expect(exp.medals).toBe(count);
+      expect(school.knower).toBe(exp.medalTasks);
+      expect(exp.extraTasks).toBe(0);
+    }
+    expect(SCHOOL_TOURS_MAX).toBe(18);
+    expect(emblemN(schoolAt(18, null, 10, CTX.dayAgo).emblem)).toBe(9);
+    expect(expertProgress(schoolAt(18, null, 10, CTX.dayAgo)).done).toBe(true);
+    // зажим границ: больше 18 → 18, отрицательное → 0
+    expect(schoolAt(99, 3, 10, CTX.dayAgo).tours).toHaveLength(18);
+    expect(schoolAt(-5, 3, 10, CTX.dayAgo).tours).toEqual([]);
+  });
+
+  it('К4 (077 Т4) taskArtKind и filterProbeTasks: класс, 9 механик, иллюстрация (.webp/SVG/none) и поиск по id или условию', () => {
+    // Ловит: потерю pictures в механике multi, text в механике fields, растра в answer.pictures или регистрозависимый поиск.
+    const svg = '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>';
+    const mk = (over: Partial<Task> & Pick<Task, 'id' | 'no' | 'text' | 'answer'>): Task => ({
+      solution: 's', verified: true, level: 1, ...over,
+    });
+    const sample: Task[] = [
+      mk({ id: 't.num', no: 1, text: 'Сколько мячей на поле?', answer: { kind: 'integer', value: 5 }, grade: 2 }),
+      mk({ id: 't.pic', no: 2, text: 'Найди фигуру', answer: { kind: 'pictures', pictures: ['art/tasks/a.webp', 'art/tasks/b.webp'], correct: [0] }, grade: 3 }),
+      mk({ id: 't.svg', no: 3, text: 'Соедини пары треугольников', answer: { kind: 'match', left: ['А', 'Б'], right: ['1', '2'], pairs: [0, 1] }, figure: svg, grade: 5 }),
+      mk({ id: 't.word', no: 4, text: 'Впиши слово', answer: { kind: 'text', accepted: ['гол'] }, grade: 3 }),
+    ];
+    expect(sample.map(taskArtKind)).toEqual(['none', 'webp', 'svg', 'none']);
+    expect(filterProbeTasks(sample, { grade: 3, mechanic: 'all', art: 'all', query: '' }).map((t) => t.id)).toEqual(['t.pic', 't.word']);
+    expect(filterProbeTasks(sample, { grade: null, mechanic: 'multi', art: 'all', query: '' }).map((t) => t.id)).toEqual(['t.pic']);
+    expect(filterProbeTasks(sample, { grade: null, mechanic: 'fields', art: 'all', query: '' }).map((t) => t.id)).toEqual(['t.word']);
+    expect(filterProbeTasks(sample, { grade: null, mechanic: 'all', art: 'webp', query: '' }).map((t) => t.id)).toEqual(['t.pic']);
+    expect(filterProbeTasks(sample, { grade: null, mechanic: 'all', art: 'svg', query: '' }).map((t) => t.id)).toEqual(['t.svg']);
+    expect(filterProbeTasks(sample, { grade: null, mechanic: 'all', art: 'none', query: '' }).map((t) => t.id)).toEqual(['t.num', 't.word']);
+    expect(filterProbeTasks(sample, { grade: null, mechanic: 'all', art: 'all', query: 'ТРЕУГОЛЬНИК' }).map((t) => t.id)).toEqual(['t.svg']);
+    expect(filterProbeTasks(sample, { grade: null, mechanic: 'all', art: 'all', query: 'T.NUM' }).map((t) => t.id)).toEqual(['t.num']);
   });
 });

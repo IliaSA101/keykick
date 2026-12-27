@@ -123,7 +123,7 @@ export const learn = {
     steps: 'Медали',
     keys: 'Клавиши',
     mouse: 'мышь',
-    mouseOrNum: 'мышь или 1–5',
+    mouseOrNum: 'мышь или 1–{n}',
     tabSpace: 'Tab + Пробел',
     enterOrSpace: 'Enter / Пробел',
     result: 'Итог',

@@ -37,7 +37,7 @@ const unit = (f: FunView, n: number): string => (f.id === 'free' ? fill(t.freeTa
       v-for="f in view.fun"
       :key="f.id"
       class="fun"
-      :class="{ lock: f.wait === 'later' }"
+      :class="{ lock: f.wait === 'later', selected: primary === f.id }"
       :data-fun="f.id"
     >
       <span
@@ -92,6 +92,7 @@ const unit = (f: FunView, n: number): string => (f.id === 'free' ? fill(t.freeTa
             :quiet="primary !== f.id"
             md
             :sub="primary === f.id ? ru.kit.enter : ''"
+            :data-base-nav="`fun:${f.id}`"
             @click="$emit('play', f.id)"
           >
             {{ ru.learn.start.play }}
@@ -106,6 +107,7 @@ const unit = (f: FunView, n: number): string => (f.id === 'free' ? fill(t.freeTa
 /* числа — базовые px сцены (кадры Э4, `docs/mockups/games/base.css`) */
 .funs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .fun { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 6px 12px 8px; min-height: 124px; border-radius: 14px; background: linear-gradient(160deg, rgb(58 63 134 / 0.85), rgb(31 33 82 / 0.85)); box-shadow: inset 0 0 0 1.5px var(--border); }
+.fun.selected { box-shadow: inset 0 0 0 2px #6ce39a, 0 0 0 2px rgb(255 255 255 / 0.85), 0 6px 16px rgb(0 0 0 / 0.35); }
 .fun.lock { align-items: flex-start; padding: 4.5px 10.5px 6.5px; background: rgb(21 20 58 / 0.85); border: 1.5px dashed var(--border); box-shadow: none; color: var(--text-muted); }
 .nm { min-height: 34px; font-size: 14px; line-height: 1.2; }
 .lt { display: block; padding-top: 10px; min-height: 27px; font-size: 12px; color: var(--text-muted); }

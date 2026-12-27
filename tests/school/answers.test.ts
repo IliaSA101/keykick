@@ -16,7 +16,7 @@ import { lettersLearned, lettersOk } from '../../src/engine/school/level';
 import { emptySchool } from '../../src/engine/school/section';
 import { tourPlan } from '../../src/engine/school/tour';
 import yardLessonsJson from '../../src/content/packs/ru.yard/lessons.json';
-import { FIELD_OF, FINGER_COLORS, clientToLocal, columnWidth, digitIndex, dragExceeded, dragPath, dropMatch, figSrc, hitMatchRow, isComponentField, isOverSourceCol, linkMatch, matchDragColor, matchPick, menuStep, pairColor, pendingFor, selectRoomPx, svgSrc, toggleIndex, unlinkMatch } from '../../src/components/paper/paper';
+import { FIELD_OF, FINGER_COLORS, clientToLocal, columnWidth, digitIndex, dragExceeded, dragPath, dropMatch, figSrc, hitMatchRow, isComponentField, isOverSourceCol, keysOf, linkMatch, matchDragColor, matchPick, menuStep, pairColor, pendingFor, selectRoomPx, svgSrc, toggleIndex, unlinkMatch } from '../../src/components/paper/paper';
 
 describe('К3: четыре новых вида ответа', () => {
   const sel = { kind: 'select', row: ['6', ['+', '×'], '4', '=', ['10', '24']], correct: [1, 1] } as const;
@@ -416,6 +416,20 @@ describe('К3: четыре новых вида ответа', () => {
     expect(matchSrc).toContain('pf-match');
     expect(matchSrc).not.toContain('function route(');
     expect(matchSrc.match(/stroke-width="3"/g)?.length).toBe(3); // 2 кривые (paths + liveLine) и 1 ореол halo
+  });
+  it('К13 К2 (077-Р2): keysOf подставляет число строк соединялки 1–{n} (по умолчанию 1–4, при n=5 → 1–5)', () => {
+    // Ловит: зашитую строку «1–4» в подсказке клавиш для 5-парных заданий соединялки.
+    expect(keysOf('match', false)).toContain('1–4');
+    expect(keysOf('match', false, 5)).toContain('1–5');
+    expect(keysOf('match', true, 5)).toContain('1–5');
+    expect(keysOf('match', false, 3)).toContain('1–3');
+  });
+
+  it('К13 К2 (077 Т6): TaskPaper.vue передаёт число строк справа (right.length) в keysOf для 3×3 и 5×5', () => {
+    // Ловит: TaskPaper.vue вызывает keysOf без 3-го аргумента n, показывая «1–4» на задачах match 3×3 и 5×5.
+    const paperSrc = readFileSync('src/components/paper/TaskPaper.vue', 'utf8');
+    expect(paperSrc).toMatch(/keysOf\(\s*props\.task\.answer\.kind\s*,\s*props\.digits === true\s*,/);
+    expect(paperSrc).toContain('right.length');
   });
 });
 

@@ -57,10 +57,11 @@ function onWorkClick(e: MouseEvent): void {
 }
 
 // ---------- «Пары»: 1-й раунд — руки с точками пальцев; 2-й раунд (`pairsPos`) — мини-схема зон поля (Момент 23) ----------
-const HAND = 130; // ширина руки на арене, px
+const HAND = 108; // ширина руки на арене, px
 const SIDES = [{ side: 'left', art: 'handsTypingL', fingers: ['lp', 'lr', 'lm', 'li'] }, { side: 'right', art: 'handsTypingR', fingers: ['rp', 'rr', 'rm', 'ri'] }] as const;
+const showHands = computed(() => props.s.game === 'pairs' && task.value.refs === 'finger');
 const hands = computed(() => {
-  const ids = task.value.refs === 'finger' && task.value.answer.kind === 'match' ? task.value.answer.left : [];
+  const ids = showHands.value && task.value.answer.kind === 'match' ? task.value.answer.left : [];
   return SIDES.map((h) => ({
     side: h.side,
     src: artUrl(h.art),
@@ -112,7 +113,7 @@ function rowInput(r: number, a: SelectAnswer): AnswerInput {
 <template>
   <div
     class="forms"
-    :class="[s.game, { 'has-zones': showZones }]"
+    :class="[s.game, { 'has-zones': showZones, 'has-hands': showHands }]"
   >
     <div
       v-if="s.game === 'squad'"
@@ -136,7 +137,7 @@ function rowInput(r: number, a: SelectAnswer): AnswerInput {
         <b>{{ who === 'ref' ? t.who.ref : t.who.coach }}</b><span>«{{ formAsk(task) }}»</span>
       </div>
     </div>
-    <template v-if="s.game === 'pairs' && task.refs === 'finger'">
+    <template v-if="showHands">
       <div
         v-for="h in hands"
         :key="h.side"
@@ -243,7 +244,7 @@ function rowInput(r: number, a: SelectAnswer): AnswerInput {
         v-for="(a, r) in rows"
         :key="r"
         class="row"
-        :class="{ up: r >= 2 }"
+        :class="{ up: r >= 1 }"
       >
         <SelectField
           :answer="a"
@@ -349,7 +350,7 @@ function rowInput(r: number, a: SelectAnswer): AnswerInput {
 .back.top { height: auto; inset: -15.57px 0 auto 0; }
 .back.turf { background-position: 50% 50%; background-size: 250% auto; }
 .ask { position: absolute; left: 12px; top: 8px; z-index: 2; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 4px 14px 4px 5px; border-radius: 999px; background: rgb(14 16 40 / 0.82); color: #fff; }
-.roster .ask { left: 50px; top: 43px; }
+.roster .ask { left: 34px; right: 34px; top: 43px; max-width: none; }
 .ask b { display: block; font-size: 12px; letter-spacing: 0.4px; text-transform: uppercase; color: #8fe3a8; }
 .ask span { display: block; font-size: 15px; font-weight: 600; line-height: 1.2; }
 .por { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #cfd8e6; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.75); }
@@ -376,34 +377,40 @@ function rowInput(r: number, a: SelectAnswer): AnswerInput {
 .board .work { top: calc(14% + 58px); bottom: 15%; left: 9.5%; right: 9.5%; }
 /* строка задания «Табло» — пилюля по центру экрана, над полями (Э8.17) */
 .board .ask { left: 9.5%; right: 9.5%; top: 14%; width: fit-content; max-width: 81%; margin: 0 auto; }
-.board .work :deep(.expr) { font-size: 19px; flex-wrap: nowrap; align-items: center; }
-.board .work :deep(.txt) { line-height: 1.2; }
+.board .work :deep(.expr) { font-size: 19px; flex-wrap: nowrap; align-items: flex-start; }
+.board .work :deep(.txt) { height: 42px; line-height: 42px; }
+.board .work :deep(.pf-fld),
 .board .work :deep(.fld) { min-width: 56px; width: 70px; height: 42px; padding: 0 6px; border-color: #8fe3a8; background: #0b0e14; color: #fff; font-size: 27px; text-align: center; }
+.board .work :deep(.sub) { color: #c6d0ef; }
 .board .work :deep(.frac .fld) { min-width: 152px; width: 152px; }
 .board .work :deep(.frac .fld::placeholder) { font-size: 15px; color: rgb(255 255 255 / 0.62); }
 .board .work :deep(.frac .bar-line) { height: 3px; border-radius: 2px; background: #8fe3a8; }
 .board .work :deep(.row span), .board .work :deep(.txt) { color: #fff; }
-/* «Пары»: руки внизу арены по краям; во 2-м раунде (`has-zones`) — мини-схема зон поля */
+/* «Пары»: в 1-м раунде (`has-hands`) руки прижаты в нижние углы без перехвата кликов; во 2-м (`has-zones`) — мини-схема зон поля */
 .pairs { overflow: hidden; }
+.pairs .work { z-index: 2; }
+.pairs .work :deep(.match) { margin: 0; }
+.pairs.has-hands .work { top: 58px; bottom: 82px; }
 .pairs.has-zones .work { top: 58px; bottom: 100px; }
 .zones { position: absolute; left: 24px; right: 24px; bottom: 48px; z-index: 2; width: calc(100% - 48px); height: 50px; display: block; }
-.hand { position: absolute; top: 222px; z-index: 1; }
-.hand.left { left: 8px; }
-.hand.right { right: 8px; }
+.hand { position: absolute; top: 244px; z-index: 1; pointer-events: none; }
+.hand.left { left: 6px; }
+.hand.right { right: 6px; }
 .hand img { display: block; width: 100%; }
 .dot { position: absolute; width: 13px; height: 13px; margin: -6px 0 0 -6px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
-/* «Заявка»: строки по линовке листа (шаг линий ≈ 15,6 px — строка в две линии) */
-.rows { position: absolute; left: 62px; top: 95px; display: flex; flex-direction: column; color: #2a2840; }
-.th, .row :deep(.expr) { display: grid; grid-template-columns: 92px 186px 54px; align-items: center; column-gap: 6px; margin: 0; }
+/* «Заявка»: таблица ниже 2-строчного вопроса, 5 строк выше полосы .band, штамп в свободном правом нижнем углу */
+.rows { position: absolute; left: 40px; top: 114px; display: flex; flex-direction: column; color: #2a2840; }
+.th, .row :deep(.expr) { display: grid; grid-template-columns: 106px 190px 62px; align-items: center; column-gap: 8px; margin: 0; }
 .th { height: 16px; font-size: 11px; text-transform: uppercase; }
-.row { position: relative; height: 31.2px; }
-.row :deep(.expr) { height: 31.2px; font-size: 17px; gap: 0; }
+.row { position: relative; height: 28px; }
+.row :deep(.expr) { height: 28px; font-size: 17px; row-gap: 0; }
 .row :deep(.txt) { line-height: 1; }
-.row :deep(.sel) { height: 26px; min-width: 40px; width: 100%; padding: 0 6px; font-size: 16px; }
+.row :deep(.sel) { height: 24px; min-width: 40px; width: 100%; padding: 0 6px; font-size: 16px; }
 .row :deep(.room) { display: none; }
-.row :deep(.menu) { top: 30px; }
-.row.up :deep(.menu) { top: auto; bottom: 30px; }
-.stamp { position: absolute; left: 438px; top: 98px; padding: 4px 9px; border: 3px double #1f6e34; border-radius: 8px; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.2; text-align: center; text-transform: uppercase; color: #1f6e34; opacity: 0.65; transform: rotate(-9deg); }
+.row :deep(.menu) { top: 26px; }
+.row :deep(.menu li) { max-height: 22px; padding: 0 10px; font-size: 16px; }
+.row.up :deep(.menu) { top: auto; bottom: 26px; }
+.stamp { position: absolute; right: 32px; bottom: 60px; max-width: 78px; padding: 4px 8px; border: 3px double #1f6e34; border-radius: 8px; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.2; text-align: center; text-transform: uppercase; color: #1f6e34; opacity: 0.65; transform: rotate(-9deg); }
 /* нижняя полоса состояния арены */
 .band { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 14px; }
 .band.miss { background: #a32a2f; color: #fff; }

@@ -4,9 +4,9 @@ import { ART_TASK_PIC } from '../../engine/school/tasks';
 import { ru } from '../../i18n/ru';
 
 /** Строка клавиш под листом по виду ответа: у цифр, соединялки и списка свои клавиши (Школа берёт её отсюда). */
-export function keysOf(kind: AnswerKind, digits: boolean): string {
+export function keysOf(kind: AnswerKind, digits: boolean, n = 4): string {
   if (digits && (kind === 'pictures' || kind === 'choice' || kind === 'multi')) return ru.paper.keysMore.digits;
-  if (kind === 'match') return ru.paper.keysMore.match;
+  if (kind === 'match') return ru.paper.keysMore.match.replace('{n}', String(Math.max(1, n)));
   if (kind === 'select') return ru.paper.keysMore.select;
   return kind === 'choice' || kind === 'multi' ? ru.paper.keysChoice : ru.paper.keys;
 }
