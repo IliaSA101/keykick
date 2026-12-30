@@ -12,7 +12,7 @@ import { enterBase, type BaseEntry } from './run';
 type Session = ReturnType<typeof useSession>;
 
 export interface BaseFacts {
-  /** Урок ребёнка сейчас и его выученные буквы; `null` — пакет ещё не загружен. */
+  /** Текущий урок ребёнка (`cur` для порогов открытия, синхронно с `LearnCtx.lesson` Базы) и выученные буквы; `null` — пакет ещё не загружен. */
   lesson: () => { n: number; keys: string } | null;
   now: () => number;
   day: () => string;

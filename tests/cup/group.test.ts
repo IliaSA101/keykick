@@ -95,4 +95,28 @@ describe('068-Т1-К1: группа Кубка', () => {
     c = recordTour(c, 1, 1, 1);
     expect(c.tours[0]).toEqual({ me: 1, opp: 1, tries: 4 });
   });
+
+  it('К13 (078 М9) театр чужих групп: после 1-го тура встречаются все 3 расклада (3·1·1·0, 3·3·0·0, 1·1·1·1), после 3-го pts[0] > pts[1] > pts[2] и KO_RIVAL_GROUPS сохранены', () => {
+    // Ловит: застывший шаблон 3·1·1·0 в чужих группах после 1-го тура, либо ничью очков 1–3 мест после 3-го тура и сбой KO_RIVAL_GROUPS.
+    const t1Patterns = new Set<string>();
+    const win = playGroup(['W', 'W', 'W']);
+    const draw = playGroup(['D', 'D', 'D']);
+    const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
+    for (const seed of seeds) {
+      for (const l of LETTERS.filter((x) => x !== OUR_GROUP)) {
+        const t1 = groupTable(l, 1, draw.tours, seed);
+        t1Patterns.add(t1.map((r) => r.pts).join('-'));
+        const t3d = groupTable(l, 3, draw.tours, seed);
+        const t3w = groupTable(l, 3, win.tours, seed);
+        expect(t3d[0]!.pts > t3d[1]!.pts && t3d[1]!.pts > t3d[2]!.pts, `${l} seed ${seed} draw: ${t3d.map((r) => r.pts).join('-')}`).toBe(true);
+        expect(t3w[0]!.pts > t3w[1]!.pts && t3w[1]!.pts > t3w[2]!.pts, `${l} seed ${seed} win: ${t3w.map((r) => r.pts).join('-')}`).toBe(true);
+        if (KO_RIVAL_GROUPS.has(l)) {
+          expect(t3w.slice(0, 2).map((r) => r.team)).toEqual([t3d[1]!.team, t3d[0]!.team]);
+        } else {
+          expect(t3w.map((r) => r.team)).toEqual(t3d.map((r) => r.team));
+        }
+      }
+    }
+    expect(t1Patterns).toEqual(new Set(['3-1-1-0', '3-3-0-0', '1-1-1-1']));
+  });
 });

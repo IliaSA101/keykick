@@ -41,13 +41,31 @@ export interface School {
   trainerSkip: string[];
   /** Серия по линии: медали последних туров, ещё не решивших шаг уровня (0…2 штуки; А7-Р5). Нет поля — серий нет. */
   streak?: Record<string, number[]>;
+  /** Хвост последних показанных задач Школы и пенальти (до `RECENT_MAX` id, анти-повтор, 078 М11). Нет поля — хвост пуст. */
+  recent?: string[];
 }
 
 export const TOURS_MAX = 400;
 /** Сколько неразобранных промахов хранит запись тура. */
 export const MISS_MAX = 5;
 export const SOLVED_MAX = 2000;
+export const RECENT_MAX = 32;
 export const EMBLEM_MAX = 1023;
+
+/** Дописать показанные id задач в хвост `recent` (без дублей, порядок от старых к новым, не длиннее `RECENT_MAX`). */
+export function pushRecent(recent: readonly string[] | undefined, ids: readonly string[]): string[] {
+  const valid = ids.filter(isDotId);
+  if (valid.length === 0) return recent === undefined ? [] : [...recent];
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const id of valid) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    unique.push(id);
+  }
+  const base = (recent ?? []).filter((id) => !seen.has(id));
+  return [...base, ...unique].slice(-RECENT_MAX);
+}
 
 const tourOk = (t: unknown): boolean =>
   isRecord(t) && isInt(t.n) && t.n >= 1 && isDotId(t.kind) && isInt(t.medal) && t.medal >= 0 && t.medal <= 3 && isInt(t.first) && t.first >= 0 && isDay(t.day) && (t.sid === undefined || (isInt(t.sid) && t.sid >= 0)) && (t.miss === undefined || (Array.isArray(t.miss) && t.miss.length <= MISS_MAX && t.miss.every(isDotId)));
@@ -76,6 +94,7 @@ export const schoolDef: SectionDef<School> = {
     if (!Array.isArray(d.solved) || d.solved.length > SOLVED_MAX || !d.solved.every(isDotId)) why.push('solved');
     if (!isRecord(d.level) || Object.entries(d.level).some(([k, v]) => !isDotId(k) || !isInt(v) || v < 1 || v > 3)) why.push('level');
     if (d.streak !== undefined && !streakOk(d.streak)) why.push('streak');
+    if (d.recent !== undefined && (!Array.isArray(d.recent) || d.recent.length > RECENT_MAX || !d.recent.every(isDotId))) why.push('recent');
     if (!Array.isArray(d.trainerSkip) || !d.trainerSkip.every(isDotId)) why.push('trainerSkip');
     return why;
   },

@@ -308,14 +308,14 @@ describe('К1 076-Р1 · База утром без матча дня и мет�
     friendly: false, round: null, end: false, region: false, pause5: false, extras: {}, ...o,
   });
 
-  it('К1 Ловит: утром 3-го дня (mt=0, played<8) База открыта без «после матча» и горит «новое»; при played>=8 метки нет; замок Базы и Школа сохранены', () => {
+  it('К1 Ловит: утром 3-го дня (mt=0, played<8) База и Школа открыты без «после матча», у Базы горит «новое»; при played>=8 метки нет', () => {
     expect(houseState('base', homeIn({ day: 3, matchesToday: 0, played: 5 }))).toEqual({ lock: null, sub: null, mark: 'new' });
     expect(houseState('base', homeIn({ day: 3, matchesToday: 1, played: 5 }))).toEqual({ lock: null, sub: null, mark: 'new' });
     expect(houseState('base', homeIn({ day: 3, matchesToday: 0, played: 8 }))).toEqual({ lock: null, sub: null, mark: '' });
     expect(houseState('base', homeIn({ day: 4, matchesToday: 0, played: 5 }))).toEqual({ lock: null, sub: null, mark: '' });
     expect(houseState('base', homeIn({ day: 2, matchesToday: 0, played: 5 })).lock).toEqual({ key: 'matches', n: 3, alt: 'next' });
     expect(houseState('base', homeIn({ day: 2, matchesToday: 0, played: 8 })).lock).toBeNull();
-    expect(houseState('school', homeIn({ day: 3, matchesToday: 0, played: 5 })).sub).toEqual({ key: 'afterMatch' });
+    expect(houseState('school', homeIn({ day: 3, matchesToday: 0, played: 5 }))).toEqual({ lock: null, sub: { key: 'emblem', n: 0 }, mark: '' });
     expect(readFileSync(new URL('../../src/screens/base/FunCards.vue', import.meta.url), 'utf8')).not.toContain('afterMatch');
   });
 });

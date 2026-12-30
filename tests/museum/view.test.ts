@@ -73,16 +73,16 @@ describe('Музей: газеты и ролики (068 Т11)', () => {
     expect(papersShelf([1, 2], null).cells.some((c) => c.fresh)).toBe(false);
   });
 
-  it('К5 (074 Т5, 068-Т11-К5) ролики: 5 серий по порогам [6, 11, 22, 33] + золотой Кубок', () => {
-    // Ловит: смещение порогов 5-серийной видеохроники или старую формулу «4 серии».
+  it('К5 (074 Т5, 068-Т11-К5, 078 М6) ролики: 5 серий по порогам [8, 11, 25, 33] + золотой Кубок без пересечения с газетами', () => {
+    // Ловит: смещение порогов 5-серийной видеохроники или пересечение видео с уроками выхода газет [6, 10, 15, 22].
     expect(VIDEOS_TOTAL).toBe(5);
     expect(videosOpen(1, false)).toBe(0);
-    expect(videosOpen(5, false)).toBe(0);
-    expect(videosOpen(6, false)).toBe(1);
+    expect(videosOpen(7, false)).toBe(0);
+    expect(videosOpen(8, false)).toBe(1);
     expect(videosOpen(10, false)).toBe(1);
     expect(videosOpen(11, false)).toBe(2);
-    expect(videosOpen(21, false)).toBe(2);
-    expect(videosOpen(22, false)).toBe(3);
+    expect(videosOpen(24, false)).toBe(2);
+    expect(videosOpen(25, false)).toBe(3);
     expect(videosOpen(32, false)).toBe(3);
     expect(videosOpen(33, false)).toBe(4);
     expect(videosOpen(33, true)).toBe(VIDEOS_TOTAL);
@@ -351,6 +351,14 @@ describe('К3 (077 Т3): силуэты Музея, Комиксы · N из 3 �
     const museumSrc = src('src/screens/museum/MuseumScreen.vue');
     expect(museumSrc).toContain('view.value.stars.of > 0 && view.value.stars.n >= view.value.stars.of');
     expect(museumSrc).toContain(':perfect="perfect"');
+    expect(styleLineCount(museumSrc)).toBeLessThanOrEqual(189);
+  });
+
+  it('К13 М6 (078 Т1): MuseumScreen помечает выпуск прочитанным через watch(openN) и markPaperShown при stand === null и status === ok', () => {
+    // Ловит: повторный показ уже прочитанной в Музее газеты на Доме (вкл. листание :on-select) или запись со стенда кадров.
+    const museumSrc = readFileSync(new URL('../../src/screens/museum/MuseumScreen.vue', import.meta.url), 'utf8');
+    expect(museumSrc).toContain('const { session, player, input, data } = useHomeInput();');
+    expect(museumSrc).toMatch(/watch\(openN,\s*\(n\)\s*=>\s*\{[\s\S]*?stand !== null \|\| session\.status\.value !== 'ok'[\s\S]*?markPaperShown\(story\.value,\s*n\)[\s\S]*?session\.save\(\{\s*story:\s*next\s*\}\)/);
     expect(styleLineCount(museumSrc)).toBeLessThanOrEqual(189);
   });
 });

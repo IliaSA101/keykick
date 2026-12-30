@@ -6,10 +6,11 @@
  */
 import { computed, inject, ref, shallowRef } from 'vue';
 import { finishKeepy, keepyChar, keepyInZone, keepyIsRecord, keepyKeys, keepyLeft, keepyLives, keepyOver, keepyProgress, keepyRules, keepyStartKeys, type KeepyStand } from '../../app/base/keepy';
-import { wornOf } from '../../app/base/play';
+import { clubOf, wornOf } from '../../app/base/play';
 import { unitOf, whenText } from '../../app/base/run';
 import { fill } from '../../app/home/texts';
 import KitPanel from '../../components/kit/KitPanel.vue';
+import GameCountdown from '../../components/learn/GameCountdown.vue';
 import { fallMs, scoreKeepy, startKeepy, stepKeepy, type KeepyState } from '../../engine/base/games/keepy';
 import { ru } from '../../i18n/ru';
 import FunEndButtons from '../fun/FunEndButtons.vue';
@@ -38,6 +39,11 @@ function advance(input: { kind: 'tick' } | { kind: 'key'; key: string }): void {
 const run = useFunRun({
   id: 'keepy',
   stand,
+  countdown: true,
+  reset: () => {
+    game.value = null;
+    now.value = 0;
+  },
   charOf: keepyChar,
   deal: (seed, at) => {
     const s = startKeepy({ keys: pool.value }, seed, at);
@@ -56,6 +62,7 @@ const run = useFunRun({
   record: finishKeepy,
 });
 const { sections, today, phase, end, best, endText, startProps, toBase } = run;
+const club = computed(() => clubOf(sections.value));
 const worn = computed(() => wornOf(sections.value));
 const pool = computed(() => keepyKeys(props.keys));
 const startKeys = computed(() => keepyStartKeys(pool.value));
@@ -85,6 +92,8 @@ const misses = computed(() => game.value?.misses ?? 0);
       :zone="phase === 'play'"
       :sign="phase === 'end' && end !== null && keepyIsRecord(end) ? end.score : null"
       :kit="worn.kit"
+      :back-name="club.backName"
+      :back-number="club.backNumber"
     />
     <FunHead
       :name="ru.base.fun.keepy.name"
@@ -159,6 +168,11 @@ const misses = computed(() => game.value?.misses ?? 0);
         />
       </template>
     </KitPanel>
+    <GameCountdown
+      v-if="run.counting.value"
+      :static-motion="stand !== undefined"
+      @done="run.finishCountdown"
+    />
   </main>
 </template>
 

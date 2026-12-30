@@ -64,15 +64,14 @@ export function repeatStep(school: School): { every: number; since: number } {
 }
 
 /**
- * Вид, чей тренажёр пропущен и не сыгран: следующий тур нумерации ждёт его и идёт из прежних видов (ТЗ-6.9, 067-Р146).
- * Нет такого — `null`. `done` — виды с взятым тренажёром (`trainersDone`): их тур идёт обычный.
+ * Блокировка нового вида «ожиданием тренажёра» снята (078 М4): пропуск карточки тренажёра сразу открывает
+ * настоящий тур вида (`needsTrainer` проверяет `trainerSkip`). Функция сохранена для совместимости и всегда возвращает `null`.
  */
-export function waitingKind(school: School, done: readonly string[] = []): string | null {
-  const own = kindOf(lastNumbered(school) + 1);
-  return own.trainer && !done.includes(own.id) && school.trainerSkip.includes(own.id) ? own.id : null;
+export function waitingKind(_school?: School, _done: readonly string[] = []): string | null {
+  return null;
 }
 
-/** «Пропустить» тренажёр (ТЗ-6.9): новый вид ждёт, туры идут из прежних видов. */
+/** «Пропустить» тренажёр (078 М4): карточка тренажёра для этого вида больше не мешает открыть настоящий тур. */
 export function skipTrainer(school: School, kind: string): School {
   return school.trainerSkip.includes(kind) ? school : { ...school, trainerSkip: [...school.trainerSkip, kind] };
 }

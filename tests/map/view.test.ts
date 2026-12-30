@@ -358,4 +358,27 @@ describe('Ц2.6 · безпрыжковая карточка уроков PickCa
     const boardVue = readFileSync(new URL('../../src/screens/map/MapBoard.vue', import.meta.url), 'utf8');
     expect(boardVue).toContain('if (props.hideHere) return null;');
   });
+
+  it('К13 (078 М13) MapBoard: слой-мост арки с clipPath, YardShade поверх моста, комбинированный filter у .bus.in-arch и нормализованные координаты', () => {
+    // Ловит: пропажу накладного моста арки, светлый шов без YardShade поверх моста, синий автобус от перезаписи hue-rotate и сбой координат на 1024/1920.
+    const board = readFileSync(new URL('../../src/screens/map/MapBoard.vue', import.meta.url), 'utf8');
+    expect(board).toContain('clipPathUnits="objectBoundingBox"');
+    expect(board).toContain('0.1875,0.5354 0.2708,0.5354 0.2708,0.7164 0.2490,0.7164 0.2443,0.6660 0.2385,0.6549 0.2313,0.6511 0.2260,0.6521 0.2219,0.6586 0.2203,0.6679 0.2219,0.7164 0.1875,0.7164');
+    expect(board).toContain('class="arch-bridge"');
+    expect(board).toContain('shade="none"');
+    expect(board).toContain('<YardShade');
+    expect(board).toContain('.bus.in-arch');
+    expect(board).toContain('.bus.rival.in-arch');
+    expect(board).toMatch(/\.bus\.in-arch\s*\{[^}]*hue-rotate\(118deg\)[^}]*brightness\(0\.75\)/);
+    expect(board).toMatch(/\.bus\.rival\.in-arch\s*\{[^}]*hue-rotate\(28deg\)[^}]*brightness\(0\.75\)/);
+    expect(board).toContain('(at.x - off.value) / IW');
+    expect(board).toContain('at.y / H');
+    // Праздничный свет MapFestive стоит ПОСЛЕ arch-bridge (и с z-index: 3 на .map-fest), чтобы покрывать мост арки без шва на x = 0.1875 и не перебивать PlaceTag.mid.fest на z-index: 4 (078 Т6)
+    expect(board.indexOf('<MapFestive')).toBeGreaterThan(board.indexOf('class="arch-bridge"'));
+    expect(board.indexOf('<MapFestive')).toBeLessThan(board.indexOf('<YardShade'));
+    expect(board).toMatch(/<MapFestive\b[^>]*class="map-fest"/);
+    expect(board).toMatch(/\.board\s+:deep\(\.map-fest\)\s*\{[^}]*z-index:\s*3/);
+    expect(board).not.toMatch(/\.board\s+:deep\(\.fest\)/);
+    expect(board).toMatch(/\.mid,\s*\.kb-gate\s*\{[^}]*z-index:\s*4/);
+  });
 });

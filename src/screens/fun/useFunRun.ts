@@ -38,6 +38,10 @@ export interface FunRunOptions {
   endUnit?: boolean;
   /** Можно ли начинать партию (например, в Мемори нужно ≥ 2 пар); без него — всегда можно. */
   canStart?: () => boolean;
+  /** Предстартовый отсчёт `3 · 2 · 1` перед раздачей и запуском `raf` (078 М8); `false` для Мемори и Мини-футбола (у него отсчёт после выбора тактики). */
+  countdown?: boolean;
+  /** Сброс экрана перед новой партией до окончания отсчёта (чтобы на «Ещё раз» под оверлеем не мелькал прошлый счёт). */
+  reset?: () => void;
   /** Особый текст рекорда и итога (Штрафной: голы и время) вместо общих. `why` — причина «итог не записан». */
   texts?: { best: (best: FunRecord | null) => string; end: (end: FunEnd, why: string) => string };
 }
@@ -58,6 +62,7 @@ export function useFunRun(o: FunRunOptions) {
   });
   const phase = ref<Phase>(o.stand?.phase ?? 'start');
   const end = ref<FunEnd | null>(o.stand?.end ?? null);
+  const counting = ref(false);
   let raf = 0;
   /** Когда показан итог (мс, часы страницы): Enter сразу после последнего хода не начинает новую игру (как в окне учебной игры). */
   let endAt = 0;
@@ -82,22 +87,41 @@ export function useFunRun(o: FunRunOptions) {
     endAt = clock();
     phase.value = 'end';
   }
-  function begin(): void {
-    if (o.canStart?.() === false) return;
-    const taken = takeSeed(nextSeed.value, Date.now());
-    seed = taken.seed;
-    nextSeed.value = taken.next;
-    end.value = null;
-    phase.value = 'play';
+  function startDeal(): void {
     const over = o.deal(seed, clock());
     if (over !== null) finish(over);
     else loop();
   }
+  /** Завершение предстартового отсчёта: раздача и цикл `raf` стартуют строго здесь, с текущими часами `clock()`. */
+  function finishCountdown(): void {
+    if (!counting.value) return;
+    counting.value = false;
+    if (phase.value !== 'play') return;
+    startDeal();
+  }
+  function begin(): void {
+    if (o.canStart?.() === false || counting.value) return;
+    const taken = takeSeed(nextSeed.value, Date.now());
+    seed = taken.seed;
+    nextSeed.value = taken.next;
+    end.value = null;
+    o.reset?.();
+    phase.value = 'play';
+    if (o.countdown === true && o.stand === undefined) {
+      counting.value = true;
+    } else {
+      startDeal();
+    }
+  }
   const toBase = (): void => void router.push('/base');
   function onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented) return;
-    if (e.key === 'Escape') toBase();
-    else if (phase.value === 'play') {
+    if (e.key === 'Escape') {
+      counting.value = false;
+      toBase();
+    } else if (counting.value) {
+      return;
+    } else if (phase.value === 'play') {
       const ch = o.charOf(e);
       if (ch === null) return;
       e.preventDefault();
@@ -115,5 +139,5 @@ export function useFunRun(o: FunRunOptions) {
     globalThis.cancelAnimationFrame(raf);
   });
 
-  return { session, today, sections, phase, end, best, bestText, endText, startProps, clock, begin, finish, toBase, nextSeed };
+  return { session, today, sections, phase, end, counting, best, bestText, endText, startProps, clock, begin, finishCountdown, finish, toBase, nextSeed };
 }

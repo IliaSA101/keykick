@@ -8,7 +8,7 @@ import { credit, isPaid, type Purse } from '../rewards/cash';
 import { bumpLevel } from './level';
 import { EMBLEM_FULL, addPart, emblemN, medalOf, partOf, type Medal } from './medal';
 import { REPEAT_KIND, lastNumbered } from './order';
-import { MISS_MAX, SOLVED_MAX, TOURS_MAX, type School, type Tour as TourEntry } from './section';
+import { MISS_MAX, SOLVED_MAX, TOURS_MAX, pushRecent, type School, type Tour as TourEntry } from './section';
 import { isFinished, type Tour } from './tour';
 
 /** Карта «номер тура → id тактики мини-футбола» из единого источника `content/base.json` (туры 4, 8, 12, 16). */
@@ -97,7 +97,8 @@ export function finishTour(save: Purse, tour: Tour, ctx: FinishCtx): { save: Pur
   const partIdx = partOf(tour.kind);
   const partAlready = !tour.repeat && medal >= 1 && !part.added && partIdx >= 0 && (school.emblem & (1 << partIdx)) !== 0;
   const steps = merged || tour.retake ? {} : bumpLevel(school, tour.line, medal);
-  school = { ...school, tours, emblem: part.mask, ...steps };
+  const recent = twice ? school.recent : pushRecent(school.recent, tour.tasks.map((t) => t.id));
+  school = { ...school, tours, emblem: part.mask, ...steps, ...(recent === undefined ? {} : { recent }) };
   const n = emblemN(part.mask);
   const view: TourView = {
     medal,
@@ -124,6 +125,7 @@ export function finishKicks(save: Purse, tour: Tour, ctx: { ref: string }): { sa
   mustBeFinished(tour);
   if (isPaid(save.wallet, ctx.ref)) return { save, knower: 0 };
   const { solved, right } = solveNow(save.school, tour);
-  const paid = credit({ ...save, school: { ...save.school, solved } }, 'kicks-knower', right, ctx.ref);
+  const recent = pushRecent(save.school.recent, tour.tasks.map((t) => t.id));
+  const paid = credit({ ...save, school: { ...save.school, solved, recent } }, 'kicks-knower', right, ctx.ref);
   return { save: paid.purse, knower: paid.gain };
 }

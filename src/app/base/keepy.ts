@@ -39,6 +39,15 @@ const missesLine = (line: string, lives: number, word = false): string => fill(l
 export const keepyRules = (lives: number = keepyLives): string[] => ru.base.keepy.rules.map((r) => missesLine(r, lives, true));
 export const keepyOver = (lives: number = keepyLives): string => missesLine(ru.base.keepy.over, lives);
 
+/** Надпись на спине Чеканки из профиля клуба (078 М3): фолбэк `ru.base.keepy.back` и автокегль `16 / 13 / 10`. */
+export function keepyBackPrint(backName?: string, backNumber?: number): { name: string; num: string; nameSize: 16 | 13 | 10 } {
+  const trimmed = backName?.trim() ?? '';
+  const name = trimmed ? trimmed.toUpperCase() : ru.base.keepy.back.name;
+  const num = backNumber !== undefined && backNumber > 0 ? String(backNumber) : ru.base.keepy.back.num;
+  const nameSize = name.length <= 6 ? 16 : name.length <= 9 ? 13 : 10;
+  return { name, num, nameSize };
+}
+
 /** Сколько мяч уже падает: 0 — только начал, 1 — упал. */
 export const keepyProgress = (s: KeepyState, t: number): number => Math.max(0, Math.min(1, (t - s.since) / fallMs(s.touches)));
 

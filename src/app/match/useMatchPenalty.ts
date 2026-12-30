@@ -38,22 +38,25 @@ export function useMatchPenalty(deps: {
   now: () => number;
   apply: (out: ReturnType<typeof feed>) => void;
   finish: (r: Run) => void;
-  /** Профиль, класс 1…8 или `null`, решённые id и выученные буквы (Момент 7). */
+  /** Профиль, класс 1…8 или `null`, решённые id, сохранённый хвост `recent` и выученные буквы (Момент 7, 078 М11). */
   pid?: () => string;
   grade?: () => number | null;
   solved?: () => readonly string[];
+  recent?: () => readonly string[] | undefined;
   letters?: () => string | undefined;
 }) {
   const flow = ref<PenaltyFlow | null>(null);
   let holding = false;
   let doneAt = 0;
   let scoredTaskId: string | undefined;
+  let shownId: string | undefined;
 
   function reset(): void {
     flow.value = null;
     holding = false;
     doneAt = 0;
     scoredTaskId = undefined;
+    shownId = undefined;
   }
 
   function openFrame(show: NonNullable<FrameMatch['show']>): void {
@@ -66,17 +69,22 @@ export function useMatchPenalty(deps: {
   function openIfNeeded(seed: number): void {
     if (flow.value !== null) return;
     scoredTaskId = undefined;
+    shownId = undefined;
     const pid = deps.pid?.() ?? '';
     const letters = deps.letters?.();
     const bank = peekTasks();
     if (bank.length === 0) void loadTasks();
+    const savedRecent = deps.recent?.() ?? [];
+    const memRecent = recentOf(pid);
+    const mergedRecent = [...savedRecent.filter((id) => !memRecent.includes(id)), ...memRecent];
     const task = pickPenaltyTask(bank, seed, deps.lessonNo.value, {
       grade: deps.grade?.() ?? null,
       solved: deps.solved?.() ?? [],
       ...(letters === undefined ? {} : { letters }),
-      recent: recentOf(pid),
+      recent: mergedRecent,
       fallback: fallbackGeneratedTask,
     });
+    shownId = task.id;
     rememberRecent(pid, task.id);
     flow.value = openPenalty(task);
   }
@@ -107,5 +115,5 @@ export function useMatchPenalty(deps: {
     if (isWhistle(deps.run.value) && !deps.finished.value) deps.finish(deps.run.value);
   }
 
-  return { flow, isHolding: () => holding, doneAt: () => doneAt, penaltyTaskId: () => scoredTaskId, reset, openFrame, openIfNeeded, answer, skip, after, type };
+  return { flow, isHolding: () => holding, doneAt: () => doneAt, penaltyTaskId: () => scoredTaskId, shownTaskId: () => shownId, reset, openFrame, openIfNeeded, answer, skip, after, type };
 }

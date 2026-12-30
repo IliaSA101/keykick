@@ -68,11 +68,19 @@ export const playedTours = (tours: readonly Tour[]): number => tours.filter(reco
 export const firstPlace = (tours: readonly Tour[]): boolean => tours.filter((t) => recorded(t) && t.me > t.opp).length >= 2;
 
 /**
- * Исходы чужих групп. Порядок мест — по посеву (0-й — 1-й). Тур 3: команда 0 берёт 9/7 очков; у групп соперников нашего плей-офф при
- * нашем 1-м месте команда 0 проигрывает команде 1 (`flip`: 6 против 7). Очки: команда 1 — 4/5/7, команда 2 ≤ 4, команда 3 ≤ 3 — разведены строго.
+ * Исходы чужих групп (078 М9): выбор по семени и группе из 3 связанных 3-туровых кортежей с учётом `flip`.
+ * В 1-м туре даёт все 3 живых расклада (`3·1·1·0`, `3·3·0·0`, `1·1·1·1`), а после 3-го тура — строгое разведение
+ * очков `pts[0] > pts[1] > pts[2]` и сохранение перестановки 1-го/2-го места для `KO_RIVAL_GROUPS` (`flip`).
  */
 function otherOuts(seed: number, letter: string, flip: boolean): Out[][] {
+  const variant = rnd(seed, `g${letter}v`, 3);
   const k = (s: string): number => rnd(seed, `g${letter}${s}`, 2);
+  if (variant === 1) {
+    return [['a', 'a'], ['a', 'd'], [flip ? 'b' : 'a', k('b') === 0 ? 'a' : 'd']];
+  }
+  if (variant === 2) {
+    return [['d', 'd'], ['a', 'a'], [flip ? 'b' : 'a', 'd']];
+  }
   const first: Out = flip ? 'b' : k('a') === 0 ? 'a' : 'd';
   const second: Out = first === 'a' ? (k('b') === 0 ? 'd' : 'b') : (['a', 'd', 'b'] as const)[rnd(seed, `g${letter}c`, 3)]!;
   return [['a', 'd'], ['a', 'a'], [first, second]];

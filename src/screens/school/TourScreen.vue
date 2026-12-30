@@ -2,18 +2,19 @@
 /**
  * Тур «Школы» (067 Т14, Э3.39–Э3.42, Э3.19): лист слева, колонка заданий справа. Ответ — `AnswerField` (`digits` у выбора),
  * Enter — «Ответить» и «Дальше», Esc — выйти из тура (тур не засчитан, перезагрузка начинает его заново). Шаги — `app/school/tour.ts`.
- * Банк пуст (`tourPlan` → null) — экран без тура. Тур начинается только при `session.status === 'ok'` и после матча дня (`tourGate`);
+ * Банк пуст (`tourPlan` → null) — экран без тура. Тур начинается только при `session.status === 'ok'` (`tourGate`);
  * `?fix=n` — «Реванш» из журнала по `miss` записи (067-Р95): без матча дня, тур не пишется, в конце — назад в журнал.
  * Сбой записи не молчит (`saveFail`). Enter после эталона — не раньше чем через 300 мс (двойной Enter не пролетает «Дальше»).
  */
 import { computed, inject, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { learnedLessonNo } from '../../app/coach/run';
 import { fill } from '../../app/home/texts';
 import { useCoach } from '../../app/coach/who';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { frameRun, type SchoolStand } from '../../app/school/frame';
 import { journalView } from '../../app/school/journal';
-import { matchPlayed, saveFail, tourGate } from '../../app/school/gate';
+import { saveFail, tourGate } from '../../app/school/gate';
 import { onSchoolTasksReady, peekTasks } from '../../app/school/tasksBank';
 import { useTourKeys } from '../../app/school/useTourKeys';
 import { artUrl } from '../../art/assets';
@@ -25,13 +26,13 @@ import TaskAnswer from '../../components/school/TaskAnswer.vue';
 import NumberStrip, { type StripMark } from '../../components/paper/NumberStrip.vue';
 import { keysOf } from '../../components/paper/paper';
 import { seedFromText } from '../../engine/school/answers';
-import { emptyDay, type Day } from '../../engine/day/section';
 import type { Wallet } from '../../engine/rewards/section';
 import { emptyStadium, type Stadium } from '../../engine/home/section';
 import { emptySchool, type School } from '../../engine/school/section';
 import { stageOf, systemOpen } from '../../engine/home';
+import { formsBuildable, isFormsGame } from '../../engine/learn/forms';
 import { lettersLearned } from '../../engine/school/level';
-import { REPEAT_KIND, skipTrainer } from '../../engine/school/order';
+import { REPEAT_KIND, skipTrainer, trainerGame } from '../../engine/school/order';
 import type { Task } from '../../engine/school/tasks';
 import { tourPlan } from '../../engine/school/tour';
 import { ru } from '../../i18n/ru';
@@ -49,20 +50,26 @@ const canGoBase = computed(() => input.value !== null && systemOpen('base', inpu
 const stand = inject<() => SchoolStand>('kk-school-stand', () => ({}));
 const frame = computed(() => stand().tour);
 const sideTitle = computed(() => frame.value?.example === true ? t.sideExample : fill(t.side, { n: String(run.value?.tour.n ?? '') }));
-const day = (): Day => data<Day>('day', emptyDay());
 const school = (): School => data<School>('school', emptySchool());
 /** Номер тура для «Реванша» из журнала (`?fix=n`); обычный тур — null. */
 const fixN = route.query.fix === undefined ? null : Number(route.query.fix);
-/** Вход в тур: матч дня — по разделу `day` (не по входу Дома: без пакета он null); «Реванш» из журнала и кадры стенда матча не ждут. */
-const gate = computed(() => tourGate(session.status.value, fixN !== null || stand().tour !== undefined || matchPlayed(day(), today())));
+/** Вход в тур: открыт при доступной записи сеанса без ожидания матча дня (078 М4). */
+const gate = computed(() => tourGate(session.status.value));
 /** Отказ записи: что сказать ребёнку; null — запись легла. */
 const fail = ref<string | null>(null);
 const persist = (patch: Record<string, unknown>): void => void (fail.value = saveFail(session.save(patch)));
 
-/** Выученные буквы: ступени пакета до ступени текущего урока. Пакета нет (сеть) — пусто: слов-ответов в туре не будет (Ш-З6). */
+/** Выученные буквы: ступени пакета до ступени изученного урока (078 М2). Пакета нет (сеть) — пусто: слов-ответов в туре не будет (Ш-З6). */
 const letters = (): string => {
   const stages = pack.pack.value?.lessons.stages ?? [];
-  return lettersLearned(stages, stageOf(input.value?.cur ?? 1));
+  return lettersLearned(stages, stageOf(learnedLessonNo(input.value?.cur ?? 1, input.value?.stars)));
+};
+
+/** Можно ли открыть тренажёр вида на Базе: База открыта и учебная игра собирается из выученных букв (078 М4). */
+const trainerCanRun = (kind: string | null, learned: string): boolean => {
+  if (kind === null || !canGoBase.value) return false;
+  const g = trainerGame(kind);
+  return g !== null && (!isFormsGame(g) || formsBuildable(g, [...learned]));
 };
 
 /** Тур дня одним семенем: перезагрузка даёт тот же тур, пока запись не легла (`sid` меняется после итога). */
@@ -76,10 +83,14 @@ function plan(bank: readonly Task[] = peekTasks()): TourRun | null {
   const retake = route.query.retake === undefined ? undefined : Number(route.query.retake);
   const repeat = route.query.repeat !== undefined;
   const seed = seedFromText(`${today()}:${retake ?? ''}${repeat ? 'r' : ''}`);
-  const tour = tourPlan(s, bank, s.grade, seed, { ...(retake === undefined ? {} : { retake }), repeat, letters: letters(), trainerDone: trainers() });
+  const learned = letters();
+  const tour = tourPlan(s, bank, s.grade, seed, { ...(retake === undefined ? {} : { retake }), repeat, letters: learned, trainerDone: trainers() });
   if (tour === null) return null;
   const frame = stand().tour;
-  return frame === undefined ? openRun(tour) : frameRun(tour, frame, bank);
+  if (frame !== undefined) return frameRun(tour, frame, bank);
+  // База закрыта или тренажёр не собирается (`!formsBuildable`) — сразу в тур `stage = 'ask'` без выброса на `#/home` (078 М4)
+  if (tour.trainer !== null && !trainerCanRun(tour.trainer, learned)) return openRun({ ...tour, trainer: null });
+  return openRun(tour);
 }
 // тур строим, когда пакет и банк задач ответили параллельно: «загрузка» — пустой экран, «нет пакета» — тур без слов
 const ready = ref(false);
@@ -138,8 +149,12 @@ function skip(): void {
   persist({ school: skipTrainer(school(), r.tour.trainer) });
   run.value = plan();
 }
-/** «Тренажёр»: игра вида — окно учебной игры над Базой (`trainerPath`, Р202). */
+/** «Тренажёр»: игра вида — окно учебной игры над Базой (`trainerPath`, Р202); при закрытой Базе сразу открывает тур. */
 function startTrainer(): void {
+  if (!canGoBase.value) {
+    if (run.value?.stage === 'trainer') run.value = { ...run.value, stage: 'ask' };
+    return;
+  }
   const path = run.value?.tour.trainer == null ? null : trainerPath(run.value.tour.trainer);
   if (path !== null) void router.push(path);
 }
@@ -180,7 +195,7 @@ useTourKeys({
       class="none"
       role="status"
     >
-      {{ gate.kind === 'blocked' ? gate.text : gate.kind === 'afterMatch' ? t.afterMatch : t.none }}
+      {{ gate.kind === 'blocked' ? gate.text : t.none }}
     </p>
     <template v-else-if="run">
       <section
@@ -202,6 +217,8 @@ useTourKeys({
           v-if="run.stage === 'trainer'"
           :kind="run.tour.trainer ?? ''"
           :n="run.tour.n"
+          :cur="input?.cur ?? 1"
+          :can-go-base="canGoBase"
           @start="startTrainer"
           @skip="skip"
         />
@@ -320,16 +337,16 @@ useTourKeys({
 .sheet { display: flex; flex-direction: column; overflow-y: auto; padding: 14px 24px 16px; }
 /* колонка справа — 340 px на 1920 (ширина сцены 1138), 270 на 1024 (Э3.39/Э3.40): лист занимает остаток, ничто не выходит за край */
 .sheet.left { left: calc(var(--stage-inset, 0px) + 16px); top: 96px; width: calc(var(--stage-work-w, 100%) - 386px); height: 472px; }
-.sheet.mid { left: calc(var(--stage-inset, 0px) + 159px); top: 100px; width: 820px; height: 472px; }
+.sheet.mid { left: calc(var(--stage-inset, 0px) + 159px); top: 96px; width: 820px; height: 524px; }
 .sheet.mid:has(.card-trainer) { height: auto; align-self: flex-start; }
 .strip { display: flex; align-items: center; justify-content: space-between; }
-.ans { margin-top: auto; padding-top: 14px; }
+.ans { flex: none; margin-top: auto; padding-top: 10px; }
 .ans button { border: 0; font-family: inherit; cursor: pointer; }
 .ans button:focus-visible { outline: 3px solid var(--paper-focus); outline-offset: 2px; }
-.zad { font-size: 13px; font-weight: 800; }
-.kind { color: #6b6b76; font-size: 14px; }
-.warn { color: var(--paper-wrong); font-weight: 700; }
-.miss { padding: 10px 14px; border-radius: 8px; background: #fdeaea; color: var(--paper-wrong); font-weight: 800; }
+.zad { flex: none; font-size: 13px; font-weight: 800; }
+.kind { flex: none; color: #6b6b76; font-size: 14px; }
+.warn { flex: none; color: var(--paper-wrong); font-weight: 700; }
+.miss { flex: none; margin: 6px 0 0; padding: 8px 12px; border-radius: 8px; background: #fdeaea; color: var(--paper-wrong); font-weight: 800; }
 .col { position: absolute; right: calc(var(--stage-inset, 0px) + 16px); top: 96px; width: 340px; height: 520px; box-sizing: border-box; display: flex; flex-direction: column; }
 @container (max-width: 1100px) {
   .sheet.left { width: calc(var(--stage-work-w, 100%) - 316px); }

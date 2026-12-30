@@ -74,10 +74,14 @@ export function introRules(r: Pick<RunningMatch['rules'], 'goalMax' | 'concedeMi
   return out;
 }
 
-/** Подпись цели ★★★ во вступлении матча по числу строк атаки и пресету строгости (074-Р3, Момент 24 ч. 2). */
-export function starGoalText(rows: number, preset: StrictPreset = 'classic'): string {
+/**
+ * Подпись цели ★★★ во вступлении матча (074-Р3, 078 Т2):
+ * при наличии снимка `maxErrors` из `state.rules` (число или `null` в мягком режиме) берётся он,
+ * чтобы нарезанные атаки не подменяли потолок всего матча; без него — расчёт по `starCeiling(rows, preset)`.
+ */
+export function starGoalText(rows: number, preset: StrictPreset = 'classic', maxErrors?: number | null): string {
   const tr = ru.match.rules;
-  const ceiling = starCeiling(rows, preset);
+  const ceiling = maxErrors !== undefined ? maxErrors : starCeiling(rows, preset);
   if (ceiling !== null) return tr.threeStarErrors.replace('{n}', String(ceiling));
   return preset === 'soft' ? tr.threeStarSoft : tr.threeStarCustom;
 }

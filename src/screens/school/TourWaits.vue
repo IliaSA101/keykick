@@ -16,7 +16,7 @@ import KitModal from '../../components/panel/KitModal.vue';
 import ResultBackdrop from '../../components/result/ResultBackdrop.vue';
 import { albumDef, type Album } from '../../engine/album/section';
 import { dayDef, type Day } from '../../engine/day/section';
-import { kindOf, lastNumbered, waitingKind } from '../../engine/school/order';
+import { kindOf, lastNumbered } from '../../engine/school/order';
 import { schoolDef, type School } from '../../engine/school/section';
 import { ru } from '../../i18n/ru';
 
@@ -27,8 +27,7 @@ const school = (): School => data<School>(schoolDef.name, schoolDef.empty());
 const day = (): Day => data<Day>(dayDef.name, dayDef.empty());
 const nextN = lastNumbered(school()) + 1;
 const kind = ru.school.kinds[kindOf(nextN).id] ?? '';
-/** Ждёт тренажёр нового вида: туры идут повтором (Р146), подпись — видом повтора, а не номером тура. */
-const lead = waitingKind(school(), trainers()) !== null ? ru.school.repeat.title : fill(t.lead, { n: String(nextN), kind });
+const lead = fill(t.lead, { n: String(nextN), kind });
 
 /** Тур дня уже взят: звено лишнее — следующее звено цепочки или конец. */
 onMounted(() => {

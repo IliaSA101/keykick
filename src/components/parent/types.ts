@@ -32,6 +32,20 @@ export interface AttackSteps {
   readonly concedeMin: { readonly minus: boolean; readonly plus: boolean };
 }
 
+export interface VolumeSteps {
+  readonly maxAttackRows: { readonly minus: boolean; readonly plus: boolean };
+  readonly volumePct: { readonly minus: boolean; readonly plus: boolean };
+}
+
+export interface MethodLessonView {
+  readonly no: number;
+  readonly g: number;
+  readonly c: number;
+  readonly rows: number;
+  readonly attacks?: number | undefined;
+  readonly rowWidth?: number | undefined;
+}
+
 export interface TimeRowView {
   readonly todayMin: number;
   readonly weekMin: number;

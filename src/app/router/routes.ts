@@ -8,6 +8,8 @@ import { ru } from '../../i18n/ru';
 const stub = () => import('../../screens/stubs/ScreenStub.vue');
 /** Ленивый загрузчик экрана матча: единая точка для роутера и фонового прогрева (Момент 20, 074 Т8). */
 export const loadMatchScreen = (): Promise<unknown> => import('../../screens/match/MatchScreen.vue');
+/** Ленивый загрузчик экрана итога: единая точка для роутера и фонового прогрева (078 М5). */
+export const loadResultScreen = (): Promise<unknown> => import('../../screens/result/ResultScreen.vue');
 
 /** Пункты меню Двора и их заглушки: id совпадает с экраном модели навигации. */
 export const MENU_ROUTES = ['home', 'map', 'cup', 'path', 'club'] as const;
@@ -81,7 +83,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/break', name: 'break', meta: { bare: true }, component: () => import('../../screens/break/BreakScreen.vue') },
   // матч (065 Т9): сам рисует шапку «матч»; итог (065 Т10а) забирает `takeFinished`
   { path: '/match', name: 'match', meta: { bare: true }, component: loadMatchScreen },
-  { path: '/result', name: 'result', meta: { bare: true }, component: () => import('../../screens/result/ResultScreen.vue') },
+  { path: '/result', name: 'result', meta: { bare: true }, component: loadResultScreen },
   // лист сверки частей ЭБ: только в разработке; в выпускную сборку ветка не попадает (страж С5)
   ...(import.meta.env.DEV ? [{ path: '/dev/kit', name: 'dev-kit', meta: { bare: true }, component: () => import('../../screens/dev/KitSheet.vue') }] : []),
   // стенд кадров (065 К-Г, 069): экран в состоянии фикстуры, сеанс в памяти; `#/f/<код доски или id>` — ссылка из карточки смотра;

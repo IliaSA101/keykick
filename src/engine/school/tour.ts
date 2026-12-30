@@ -6,7 +6,7 @@
 import cfg from '../../content/school.json';
 import { createRandom, shuffle } from '../random';
 import { checkAnswer, correctInput, type AnswerInput, type CheckResult } from './answers';
-import { DEFAULT_LINE, gradeOk, levelOf, lettersOk, lineOf } from './level';
+import { DEFAULT_LINE, gradeOk, inGradeCorridor, levelOf, lettersOk, lineOf } from './level';
 import { KINDS, REPEAT_KIND, kindOf, kindsBefore, lastNumbered, waitingKind, type KindDef } from './order';
 import { SOLVED_MAX, type School } from './section';
 import type { Task } from './tasks';
@@ -63,37 +63,80 @@ export type StepVerdict = CheckResult | 'over';
 const finished = (t: Tour): boolean => t.i >= t.tasks.length;
 export const isFinished = finished;
 
+/** Раздать до `need` задач из одного яруса приоритета, равномерно перемешивая тематические линии (078 М11). */
+function mixLines(group: readonly Task[], need: number, school: School, rnd: () => number, picked: Set<string>): Task[] {
+  const byLine = new Map<string, Task[]>();
+  for (const t of group) {
+    const l = lineOf(t);
+    const list = byLine.get(l);
+    if (list === undefined) byLine.set(l, [t]);
+    else list.push(t);
+  }
+  const queues = shuffle(rnd, [...byLine.keys()].sort()).map((l) => {
+    const lvl = levelOf(school, l);
+    return shuffle(rnd, byLine.get(l)!).sort((a, b) => (a.level === lvl ? 0 : 1) - (b.level === lvl ? 0 : 1));
+  });
+  const out: Task[] = [];
+  let moved = true;
+  while (out.length < need && moved) {
+    moved = false;
+    for (const q of queues) {
+      if (out.length >= need) break;
+      const next = q.shift();
+      if (next === undefined || picked.has(next.id)) continue;
+      picked.add(next.id);
+      out.push(next);
+      moved = true;
+    }
+  }
+  return out;
+}
+
 /**
- * Задачи тура: пул одной линии (линия — по зерну среди тех, где хватает задач), нерешённые раньше решённых, нужный уровень
- * раньше прочих. Если в целевой линии задач меньше `size`, добирает из соседних линий того же пула (того же класса/уровня)
- * без дублей (Момент 6 ч. 2). `fresh` — сколько из них не решено ещё. Задач меньше `size` во всём пуле — сколько есть.
+ * Задачи тура (078 М11): смешивает тематические линии внутри тура с 4-ступенчатым приоритетом
+ * `!done && !recent` → `!done` → `!recent` → остальные; внутри линии нужный уровень идёт раньше прочих.
+ * `fresh` — сколько задач ещё не решено (`!done`). Задач меньше `size` во всём пуле — сколько есть.
  */
 export function pickTasks(pool: readonly Task[], size: number, school: School, rnd: () => number): { tasks: Task[]; line: string; fresh: number } {
   const done = new Set(school.solved);
-  const lines = [...new Set(pool.map(lineOf))].sort();
-  const enough = lines.filter((l) => pool.filter((t) => lineOf(t) === l).length >= size);
-  const line = shuffle(rnd, enough.length > 0 ? enough : lines)[0] ?? DEFAULT_LINE;
-  const mine = shuffle(rnd, pool.filter((t) => lineOf(t) === line));
-  const level = levelOf(school, line);
-  const rank = (t: Task): number => (done.has(t.id) ? 2 : 0) + (t.level === level ? 0 : 1);
-  const tasks = mine.sort((a, b) => rank(a) - rank(b)).slice(0, size);
-  if (tasks.length < size) {
-    const picked = new Set(tasks.map((t) => t.id));
-    const others = shuffle(rnd, pool.filter((t) => lineOf(t) !== line && !picked.has(t.id)))
-      .sort((a, b) => rank(a) - rank(b));
-    for (const t of others) {
-      if (tasks.length >= size) break;
-      if (picked.has(t.id)) continue;
-      picked.add(t.id);
-      tasks.push(t);
-    }
+  const recent = new Set(school.recent ?? []);
+  const tiers: Task[][] = [[], [], [], []];
+  for (const t of pool) tiers[(done.has(t.id) ? 2 : 0) + (recent.has(t.id) ? 1 : 0)]!.push(t);
+  const tasks: Task[] = [];
+  const picked = new Set<string>();
+  for (const group of tiers) {
+    if (tasks.length >= size || group.length === 0) continue;
+    tasks.push(...mixLines(group, size - tasks.length, school, rnd, picked));
   }
+  const line = tasks[0] === undefined ? DEFAULT_LINE : lineOf(tasks[0]);
   return { tasks, line, fresh: tasks.filter((t) => !done.has(t.id)).length };
 }
 
-/** Задачи, из которых можно строить тур: проверенные, нужных видов ответа, по классу и выученным буквам. */
-export function poolOf(tasks: readonly Task[], answers: readonly string[], grade: number | null, letters?: string): Task[] {
-  return tasks.filter((t) => t.verified && (answers.length === 0 || answers.includes(t.answer.kind)) && gradeOk(t, grade) && lettersOk(t, letters));
+/**
+ * Задачи, из которых можно строить тур (078 М11): проверенные, нужных видов ответа, по выученным буквам и
+ * возрастному коридору `[max(1, grade - 1), grade]` с мягким расширением `±1` при нехватке задач.
+ */
+export function poolOf(
+  tasks: readonly Task[],
+  answers: readonly string[],
+  grade: number | null,
+  letters?: string,
+  opts: { minSize?: number; exclude?: ReadonlySet<string> } = {},
+): Task[] {
+  const min = opts.minSize ?? 1;
+  const ex = opts.exclude;
+  const freshCount = (list: readonly Task[]): number => (ex === undefined ? list.length : list.filter((t) => !ex.has(t.id)).length);
+  const base = tasks.filter((t) => t.verified && (answers.length === 0 || answers.includes(t.answer.kind)) && lettersOk(t, letters));
+  if (base.length === 0) return [];
+  const strict = base.filter((t) => inGradeCorridor(t, grade));
+  if (strict.length >= min && freshCount(strict) >= min) return strict;
+  const wide = base.filter((t) => inGradeCorridor(t, grade, 1));
+  if (wide.length >= min && freshCount(wide) >= min) return wide;
+  if (strict.length >= min) return strict;
+  if (wide.length >= min) return wide;
+  const upTo = base.filter((t) => gradeOk(t, grade));
+  if (upTo.length >= min) return upTo;
+  return wide.length > 0 ? wide : upTo;
 }
 
 /** Виды ответа, из которых строится тур вида `def` при номере `n` («вперемешку» — все пройденные). */
@@ -113,16 +156,17 @@ export function tourPlan(school: School, tasks: readonly Task[], grade: number |
   const n = opts.retake ?? lastNumbered(school) + 1;
   const own = kindOf(n);
   const done = opts.trainerDone ?? [];
-  const needsTrainer = !retake && !opts.repeat && own.trainer && !done.includes(own.id);
+  const needsTrainer = !retake && !opts.repeat && own.trainer && !done.includes(own.id) && !school.trainerSkip.includes(own.id);
   const waiting = retake || opts.repeat === true ? null : waitingKind(school, done);
   const trainer = needsTrainer && waiting === null ? own.id : null;
   const last = school.tours.at(-1);
   const base = (seed ^ Math.imul(n, 0x9e3779b1) ^ Math.imul((last?.sid ?? school.tours.length) + 1, 0x27d4eb2f)) >>> 0;
   const prior = kindsBefore(n).flatMap((k) => k.answers);
+  const exclude = new Set([...school.solved, ...(school.recent ?? [])]);
   const build = (asRepeat: boolean): ReturnType<typeof pickTasks> => {
     const def = asRepeat ? (KINDS[KINDS.length - 1] as KindDef) : own;
     const size = grade === 1 ? Math.min(def.size, cfg.grade1Size) : def.size;
-    const pool = poolOf(tasks, asRepeat ? prior : answersFor(def, n), grade, opts.letters);
+    const pool = poolOf(tasks, asRepeat ? prior : answersFor(def, n), grade, opts.letters, { minSize: size, exclude });
     return pickTasks(pool, size, school, createRandom(base));
   };
   let repeat = opts.repeat === true || waiting !== null;

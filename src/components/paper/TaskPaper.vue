@@ -33,7 +33,7 @@ const kindText = computed(() => {
   return a.kind === 'fraction' && a.mixed ? t.kind.mixed : t.kind[a.kind];
 });
 const locked = computed(() => props.verdict != null);
-const floatingSelect = computed(() => props.task.answer.kind === 'select');
+const floatingSelect = computed(() => props.task.answer.kind === 'select' && !locked.value);
 const textAutoFocus = computed(() => props.autofocus === true && !locked.value && (props.task.answer.kind === 'integer' || props.task.answer.kind === 'text' || props.task.answer.kind === 'fraction' || props.task.answer.kind === 'fields' || props.task.answer.kind === 'expr'));
 /** Строка клавиш под листом: по виду ответа — общая `keysOf` (для соединялки передаём число строк справа `right.length`). */
 const keysText = computed(() =>
@@ -42,6 +42,7 @@ const keysText = computed(() =>
 
 // прокрутка: «листай вниз» и затухание — пока под листом есть что читать
 const scroller = ref<HTMLElement | null>(null);
+const solutionEl = ref<HTMLElement | null>(null);
 const nextBtn = ref<HTMLButtonElement | null>(null);
 const more = ref(false);
 function measure(): void {
@@ -59,12 +60,19 @@ onMounted(() => {
   });
 });
 watch(() => props.task.id, () => void nextTick(measure));
-// При переходе в вердикт снимаем курсор с поля ввода и переводим фокус на кнопку «Дальше» (Момент 8, 13.12).
+// При переходе в вердикт снимаем курсор с поля ввода, при промахе прокручиваем «Решение» в видимую область и переводим фокус на «Дальше» (Момент 8, 078 М15).
 watch(() => props.verdict, (v) => {
   if (v == null) return;
   const active = globalThis.document?.activeElement;
   if (active instanceof HTMLElement) active.blur();
-  void nextTick(() => nextBtn.value?.focus());
+  void nextTick(() => {
+    if (v.kind === 'miss') {
+      const el = solutionEl.value;
+      if (el !== null && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
+      measure();
+    }
+    nextBtn.value?.focus();
+  });
 });
 </script>
 
@@ -111,6 +119,14 @@ watch(() => props.verdict, (v) => {
           :floating="floatingSelect"
           @update:model-value="emit('update:input', $event)"
         />
+        <section
+          v-if="verdict?.kind === 'miss' && task.solution"
+          ref="solutionEl"
+          class="solution"
+        >
+          <h3>{{ t.solution }}</h3>
+          <p>{{ task.solution }}</p>
+        </section>
       </div>
       <template v-if="more">
         <div class="fade" />
@@ -191,4 +207,7 @@ watch(() => props.verdict, (v) => {
 .verdict { flex: none; }
 .verdict .next { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 0; border-radius: 8px; background: var(--paper-button); color: var(--paper-button-text); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .verdict .next kbd { padding: 1px 6px; border-radius: 5px; border: 1px solid rgb(255 255 255 / 0.7); background: rgb(255 255 255 / 0.18); color: #fff; font: inherit; font-size: 13px; font-weight: 700; }
+.solution { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: var(--paper-note, #f5f5f9); border-left: 3px solid var(--paper-correct); }
+.solution h3 { margin: 0 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; color: var(--paper-correct); }
+.solution p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--paper-text); white-space: pre-line; }
 </style>

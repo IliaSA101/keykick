@@ -47,6 +47,8 @@ export interface CupFinishCtx {
   rhythm?: Rhythm;
   /** Id забитой задачи пенальти (Момент 7). */
   penaltyTaskId?: string;
+  /** Id показанной задачи пенальти (гол, промах или «Не бить» — пишется в `school.recent`, 078 М11). */
+  shownTaskId?: string;
   /** Раскладка урока/курса для учёта формы пальцев (`jcuken-win` по умолчанию). */
   layout?: Layout;
 }
@@ -182,6 +184,7 @@ export function finishCup(save: CupSave, result: MatchResult, series: SeriesResu
     pays,
     ...(ctx.rhythm === undefined ? {} : { rhythm: ctx.rhythm }),
     ...(ctx.penaltyTaskId === undefined ? {} : { penaltyTaskId: ctx.penaltyTaskId }),
+    ...(ctx.shownTaskId === undefined ? {} : { shownTaskId: ctx.shownTaskId }),
     ...(ctx.layout === undefined ? {} : { layout: ctx.layout }),
   };
   // После титула — общий свисток целиком (монеты, болельщики, стадион, «Знаток», день, форма), но паков, призовых форм и титула нет (ТЗ-8.13).

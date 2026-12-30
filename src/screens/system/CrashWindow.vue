@@ -11,7 +11,7 @@ const emit = defineEmits<{ home: []; saveFile: [] }>();
 
 <template>
   <div class="crash-layer stage">
-    <!-- Esc закрывает только шаг 2: на шаге 1 одна кнопка, Enter (кадр Э6.57) -->
+    <!-- Esc закрывает только шаг 2: на шаге 1 две кнопки — главная «На главную · Enter» и вторичная «Сохранить файл ошибки» (078 М5) -->
     <KitModal
       :title="step === 1 ? ru.system.crash.title : ru.system.again.title"
       :lead="step === 1 ? ru.system.crash.lead : ru.system.again.lead"
@@ -22,21 +22,9 @@ const emit = defineEmits<{ home: []; saveFile: [] }>();
       :esc-close="step === 2"
       @close="emit('home')"
     >
-      <template v-if="step === 1">
-        <KeyButton
-          primary
-          :sub="ru.system.enter"
-          @click="emit('home')"
-        >
-          {{ ru.system.crash.home }}
-        </KeyButton>
-      </template>
-      <template v-else-if="savedAs">
+      <template v-if="savedAs">
         <p class="note">
-          <b>✓</b> {{ ru.system.again.saved }}
-        </p>
-        <p class="note">
-          {{ savedAs }}
+          <b>✓</b> {{ ru.system.again.saved }}<br>{{ savedAs }}
         </p>
         <TelegramLine
           :before="ru.system.again.sendBefore"
@@ -47,8 +35,26 @@ const emit = defineEmits<{ home: []; saveFile: [] }>();
           :sub="ru.system.enter"
           @click="emit('home')"
         >
-          {{ ru.system.again.home }}
+          {{ step === 1 ? ru.system.crash.home : ru.system.again.home }}
         </KeyButton>
+      </template>
+      <template v-else-if="step === 1">
+        <div class="btns">
+          <KeyButton
+            primary
+            :sub="ru.system.enter"
+            @click="emit('home')"
+          >
+            {{ ru.system.crash.home }}
+          </KeyButton>
+          <KeyButton
+            quiet
+            md
+            @click="emit('saveFile')"
+          >
+            {{ ru.system.again.saveFile }}
+          </KeyButton>
+        </div>
       </template>
       <template v-else>
         <TelegramLine

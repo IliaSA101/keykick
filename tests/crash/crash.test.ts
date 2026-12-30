@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { parse } from 'vue/compiler-sfc';
 import { createCrash, type CrashTarget, type CrashView } from '../../src/app/crash/crash';
 import { openCrashDb, persistCrash, type CrashLogDb } from '../../src/app/crash/idb';
 import { goHomeNow, readHomeMark, rememberHome } from '../../src/app/crash/home';
@@ -475,5 +476,78 @@ describe('«На главную» из окна сбоя (К6)', () => {
     const boot = readFileSync(join(import.meta.dirname, '../../src/app/crash/boot.ts'), 'utf8').replace(/\/\/.*$/gm, '');
     expect(boot).toMatch(/rememberHome\(session, homeKey, at\);[\s\S]*goHomeNow\(window\)/);
     expect(boot).toContain('crash.restoreLastHome(readHomeMark(session, homeKey, Date.now()))');
+  });
+
+  it('К13 М5 (078 Т1): CrashWindow на step === 1 показывает «Сохранить файл ошибки» рядом с «На главную» и подтверждение savedAs до основной ветки', () => {
+    // Ловит: потерю кнопки файла ошибки в 1-м окне сбоя или скрытие подтверждения savedAs за веткой step === 1.
+    const src = readFileSync(join(import.meta.dirname, '../../src/screens/system/CrashWindow.vue'), 'utf8');
+    const ast = parse(src).descriptor.template?.ast;
+    type Node = { tag?: string; loc?: { source: string }; children?: Node[]; props?: Array<{ name: string; arg?: { content: string }; exp?: { content: string } }> };
+    const find = (n: Node | undefined, tag: string): Node | undefined =>
+      n?.tag === tag ? n : n?.children?.map((c) => find(c, tag)).find(Boolean);
+    const modal = find(ast as Node | undefined, 'KitModal');
+    const branches = (modal?.children ?? []).filter((c) => c.tag === 'template');
+    expect(branches).toHaveLength(3);
+    const dir = (n: Node, name: string) => n.props?.find((p) => p.name === name)?.exp?.content;
+    // Ветка 1: подтверждение savedAs идёт ДО основной ветки шага 1 (работает и на step === 1, и на step === 2).
+    expect(dir(branches[0]!, 'if')).toBe('savedAs');
+    expect(branches[0]!.loc?.source).toContain('✓');
+    expect(branches[0]!.loc?.source).toContain('ru.system.again.saved');
+    expect(branches[0]!.loc?.source).toContain('savedAs');
+    // Ветка 2: шаг 1 содержит главную «На главную · Enter» и вторичную «Сохранить файл ошибки» (@click="emit('saveFile')").
+    expect(dir(branches[1]!, 'else-if')).toBe('step === 1');
+    const step1Src = branches[1]!.loc?.source ?? '';
+    expect(step1Src).toContain('ru.system.crash.home');
+    expect(step1Src).toContain("emit('home')");
+    expect(step1Src).toContain('ru.system.again.saveFile');
+    expect(step1Src).toContain("emit('saveFile')");
+  });
+
+  it('К13 М5 (078 Т1): mountCrashWindow на step === 1 обрабатывает saveFile и прокидывает savedAs', async () => {
+    // Ловит: saveFile не срабатывает на первом сбое (step === 1) или не обновляет savedAs.
+    type Props = { step: 1 | 2; onSaveFile: () => void; savedAs?: string | null };
+    let rendered: { props: Props } | undefined;
+    const name = 'keykick-report-step1.json';
+    const download = vi.fn(() => Promise.resolve({ ok: true as const, name }));
+    const nodes = new Map<string, { id: string }>();
+    vi.stubGlobal('document', {
+      getElementById: (id: string) => nodes.get(id) ?? null,
+      createElement: () => ({ id: '' }),
+      body: { append: (node: { id: string }) => void nodes.set(node.id, node) },
+    });
+    vi.doMock('vue', async (orig) => ({
+      ...(await orig<typeof import('vue')>()),
+      h: (_type: unknown, props: Props) => ({ props }),
+      createApp: (component: { render: () => { props: Props } }) => ({
+        config: {},
+        mount: () => { rendered = component.render(); },
+        unmount: () => {},
+      }),
+    }));
+    vi.doMock('../../src/app/report/collect', async (orig) => ({
+      ...(await orig<typeof import('../../src/app/report/collect')>()),
+      downloadReport: download,
+    }));
+    vi.doMock('../../src/screens/system/CrashWindow.vue', () => ({ default: {} }));
+    try {
+      const { mountCrashWindow } = await import('../../src/screens/system/mountCrash');
+      const { crash } = make();
+      crash.report('vue', new Error('первый сбой'));
+      const view = crash.current();
+      expect(view?.step).toBe(1);
+      mountCrashWindow(crash, view!);
+      rendered!.props.onSaveFile();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(download).toHaveBeenCalledTimes(1);
+      expect(rendered!.props.step).toBe(1);
+      expect(rendered!.props.savedAs).toBe(name);
+    } finally {
+      vi.doUnmock('../../src/screens/system/CrashWindow.vue');
+      vi.doUnmock('../../src/app/report/collect');
+      vi.doUnmock('vue');
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 });

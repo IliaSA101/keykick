@@ -161,7 +161,7 @@ const seen = computed(() => data<Seen>(seenDef.name, seenDef.empty()));
 /** Совет (Г.33): трудные клавиши из раздела `coach`, База открыта — с отсылкой к Минуте; иначе по уроку (071-Р13). */
 const tip = computed(() => {
   const i = input.value;
-  return i ? tipText(data<CoachKeys>(coachDef.name, coachDef.empty()), data<FormState>(formDef.name, formDef.empty()), minuteLesson(pack.pack.value, i.cur), systemOpen('base', i)) : '';
+  return i ? tipText(data<CoachKeys>(coachDef.name, coachDef.empty()), data<FormState>(formDef.name, formDef.empty()), minuteLesson(pack.pack.value, i.cur, i.stars), systemOpen('base', i)) : '';
 });
 watch(input, (i) => {
   if (!i) return;

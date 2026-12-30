@@ -218,12 +218,12 @@ describe('К7 (075-Р7, 076 Т6): финальный автосимулятор 
       }
     }
 
-    // К1 (076-Р1): утро после прохождения всех вех (`matchesToday === 0`) — База и все 5 игр на интерес доступны без `'afterMatch'`.
+    // К1 (076-Р1, 078 М4): утро после прохождения всех вех (`matchesToday === 0`) — База, 5 игр и Школа доступны без `'afterMatch'`.
     const p1MorningAfter = dayStr(dayIdx + 1);
     const p1MorningHome = homeOf(session, p1MorningAfter);
     expect(p1MorningHome.matchesToday).toBe(0);
     expect(houseState('base', p1MorningHome)).toEqual({ lock: null, sub: null, mark: '' });
-    expect(houseState('school', p1MorningHome).sub).toEqual({ key: 'afterMatch' });
+    expect(houseState('school', p1MorningHome)).toEqual({ lock: null, sub: { key: 'emblem', n: 0 }, mark: '' });
     const allFunMorning = baseView(secOf(session, baseDef), secOf(session, learnDef), {
       day: p1MorningAfter, cur: p1MorningHome.cur, open: true, matchesToday: 0, cupPlayed: p1MorningHome.cupPlayed === true,
     });

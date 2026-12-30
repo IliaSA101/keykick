@@ -75,3 +75,7 @@
 .pa-preset.on { border: 2px solid var(--paper-button); padding: 7px 9px; background: #eef3fc; }
 .pa-preset:disabled { opacity: 0.5; cursor: default; }
 .pa-preset-summary { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--paper-note); font-size: 13px; }
+@media (min-width: 1101px) {
+  #pa-attack > .pa-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pa-vol .pa-rule > span:first-child { min-width: 156px; }
+}

@@ -425,11 +425,13 @@ describe('К3: четыре новых вида ответа', () => {
     expect(keysOf('match', false, 3)).toContain('1–3');
   });
 
-  it('К13 К2 (077 Т6): TaskPaper.vue передаёт число строк справа (right.length) в keysOf для 3×3 и 5×5', () => {
-    // Ловит: TaskPaper.vue вызывает keysOf без 3-го аргумента n, показывая «1–4» на задачах match 3×3 и 5×5.
+  it('К13 К2 (077 Т6, 078 М15): TaskPaper.vue передаёт right.length в keysOf, снимает floating на вердикте и показывает .solution при ошибке', () => {
+    // Ловит: зашитую строку «1–4» на match 3×3/5×5, вылет длинного .solution при select-промахе или потерю блока «Решение».
     const paperSrc = readFileSync('src/components/paper/TaskPaper.vue', 'utf8');
     expect(paperSrc).toMatch(/keysOf\(\s*props\.task\.answer\.kind\s*,\s*props\.digits === true\s*,/);
     expect(paperSrc).toContain('right.length');
+    expect(paperSrc).toContain("props.task.answer.kind === 'select' && !locked.value");
+    expect(paperSrc).toContain("verdict?.kind === 'miss' && task.solution");
   });
 });
 

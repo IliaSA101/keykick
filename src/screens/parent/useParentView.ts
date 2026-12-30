@@ -3,23 +3,23 @@
  */
 import { computed, inject, nextTick, onMounted, ref, watch, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { yardLessons } from '../../app/packs/usePack';
+import { yardLessons, type YardLessonMeta } from '../../app/packs/usePack';
 import { saveOnePlayerFile } from '../../app/save/exportFile';
 import { channelOf, useSession } from '../../app/save/session';
-import type { AttackSteps, CopyGroup, TimeView } from '../../components/parent/types';
+import type { AttackSteps, CopyGroup, TimeView, VolumeSteps } from '../../components/parent/types';
 import { oldVersionUrl } from '../../components/shell/footer';
 import news from '../../content/news.json';
 import type { BreakSettings } from '../../engine/break/model';
 import { shortVersion } from '../../engine/club/start';
 import { hardKeys } from '../../engine/coach/keys';
 import type { Day } from '../../engine/day/section';
-import { emptyMatch, matchDef, type MatchSettings, type StrictPreset } from '../../engine/match/section';
+import { emptyMatch, matchDef, type MatchSettings, type StrictPreset, type VolumePreset } from '../../engine/match/section';
 import { PARENT_TABS, resolveActivePid, resolveParentMode, skillDashboard, type ParentPlayerTab, type ParentScope } from '../../engine/parent/dashboard';
 import { MAX_PLAYERS } from '../../engine/players/entry';
 import { lastFile, playerSubtitle, progressFacts } from '../../engine/parent/progress';
 import { deviceRow, stuckRows, type DeviceState, type StuckPlayer } from '../../engine/parent/repair';
 import { timeSummary } from '../../engine/parent/time';
-import { barSegments, canStep, courseOf, isSubMinute, isTotalSubMinute, lessonChoices, methodStep, minutesOf, presetStep, stepRule, totalMinutes } from '../../engine/parent/view';
+import { barSegments, canStep, canStepAttackRows, canStepVolumePct, courseOf, isSubMinute, isTotalSubMinute, lessonChoices, methodStep, minutesOf, presetStep, stepAttackRows, stepRule, stepVolumePct, totalMinutes, volumePresetStep } from '../../engine/parent/view';
 import { canDelete } from '../../engine/save/bin';
 import { APP_VERSION, type Envelope } from '../../engine/save/envelope';
 import { remind } from '../../engine/save/remind';
@@ -35,7 +35,7 @@ export function useParentView(deps: {
   cur: Ref<string>;
   order: Ref<string[]>;
   names: Ref<Record<string, string>>;
-  lessonRules: Ref<Record<string, { g: number; c: number; rows: number }>>;
+  lessonRules: Ref<Record<string, YardLessonMeta>>;
   exported: Ref<unknown>;
   today: () => string;
 }) {
@@ -99,6 +99,16 @@ export function useParentView(deps: {
     goalMax: { minus: canStep(rule.value, 'goalMax', -1), plus: canStep(rule.value, 'goalMax', 1) },
     concedeMin: { minus: canStep(rule.value, 'concedeMin', -1), plus: canStep(rule.value, 'concedeMin', 1) },
   }));
+  const volumeSteps = computed<VolumeSteps>(() => ({
+    maxAttackRows: {
+      minus: canStepAttackRows(rule.value, -1, methodLesson.value ?? undefined),
+      plus: canStepAttackRows(rule.value, 1, methodLesson.value ?? undefined),
+    },
+    volumePct: {
+      minus: canStepVolumePct(rule.value, -1),
+      plus: canStepVolumePct(rule.value, 1),
+    },
+  }));
   const hard = computed(() => {
     const c = section('coach') as { keys?: Record<string, string> } | undefined;
     return c?.keys === undefined ? [] : hardKeys({ keys: c.keys }, 3).map((k) => ({ ch: k.ch, misses: k.misses }));
@@ -113,7 +123,7 @@ export function useParentView(deps: {
     return isObj(s) && typeof s.grade === 'number' && Number.isInteger(s.grade) && s.grade >= 1 && s.grade <= 8 ? s.grade : null;
   });
 
-  return { player, facts, dash, tiles, remindDays, clubName, lessonName, courseKey, course, choices, rule, methodLesson, methodOn, dayData, timeView, attackSteps, hard, last, grade };
+  return { player, facts, dash, tiles, remindDays, clubName, lessonName, courseKey, course, choices, rule, methodLesson, methodOn, dayData, timeView, attackSteps, volumeSteps, hard, last, grade };
 }
 
 /** Контроллер состояния `ParentScreen.vue`: масштаб (`player | shared | probe`), 4 личные под-вкладки, перечитывание диска и действия. */
@@ -129,7 +139,7 @@ export function useParentScreen(actions: { pickFile: () => void; focusAdd: () =>
   const players = ref<Envelope[]>([]);
   const order = ref<string[]>([]);
   const names = ref<Record<string, string>>({});
-  const lessonRules = ref<Record<string, { g: number; c: number; rows: number }>>({});
+  const lessonRules = ref<Record<string, YardLessonMeta>>({});
   const restSettings = ref<BreakSettings>(session.break.settings);
   const rawCopies = ref<CopyGroup[]>([]);
   const binCount = ref(0);
@@ -276,6 +286,9 @@ export function useParentScreen(actions: { pickFile: () => void; focusAdd: () =>
   const setPreset = (preset: StrictPreset): void => setRule(presetStep(view.rule.value, preset, view.methodLesson.value ?? undefined));
   const stepAttack = (f: 'goalMax' | 'concedeMin', d: 1 | -1): void => setRule(stepRule(view.rule.value, f, d));
   const methodAttack = (): void => setRule(methodStep(view.rule.value, view.methodLesson.value ?? undefined));
+  const setVolumePreset = (preset: VolumePreset): void => setRule(volumePresetStep(view.rule.value, preset, view.methodLesson.value ?? undefined));
+  const stepVolumeRows = (d: 1 | -1): void => setRule(stepAttackRows(view.rule.value, d, view.methodLesson.value ?? undefined));
+  const stepVolumePctAction = (d: 1 | -1): void => setRule(stepVolumePct(view.rule.value, d, view.methodLesson.value ?? undefined));
 
   onMounted(async () => {
     await session.init();
@@ -298,6 +311,7 @@ export function useParentScreen(actions: { pickFile: () => void; focusAdd: () =>
     grade: view.grade.value,
     rule: view.rule.value,
     attackSteps: view.attackSteps.value,
+    volumeSteps: view.volumeSteps.value,
     methodLesson: view.methodLesson.value,
     methodOn: view.methodOn.value,
     busy: ops.working.value,
@@ -322,6 +336,7 @@ export function useParentScreen(actions: { pickFile: () => void; focusAdd: () =>
     scope, scopeItems, canAddMore, showProbe, subtabs, activeTab, selectScope, selectTab,
     openFilePicker, openAddPlayer, saveCurrentPlayerFile, playerSub, currentCopyGroup,
     refresh, holds, headerStuckRows, ops, setPreset, stepAttack, methodAttack,
+    setVolumePreset, stepVolumeRows, stepVolumePct: stepVolumePctAction,
     levelProps, sharedProps,
     version: shortVersion(APP_VERSION) ?? APP_VERSION,
     next: channelOf(import.meta.env.BASE_URL) === 'next',

@@ -139,8 +139,11 @@ describe('строка низа', () => {
     expect(clipName('Александра Македонская Вторая')).toBe('Александра Македонск…');
     expect(oldVersionUrl('/keykick/')).toBe('/keykick/v1/');
     expect(oldVersionUrl('/keykick/next/')).toBe('/keykick/v1/');
+    expect(oldVersionUrl('/keykick/v2/')).toBe('/keykick/v1/');
+    expect(oldVersionUrl('/keykick/v10/')).toBe('/keykick/v1/');
     expect(oldVersionUrl('/')).toBe('/v1/');
     expect(oldVersionUrl('/keykick/', 'Саша')).toBe('/keykick/v1/?player=%D0%A1%D0%B0%D1%88%D0%B0');
+    expect(oldVersionUrl('/keykick/v2/', 'Саша')).toBe('/keykick/v1/?player=%D0%A1%D0%B0%D1%88%D0%B0');
     expect(oldVersionUrl('/keykick/next/', '   ')).toBe('/keykick/v1/');
   });
 });

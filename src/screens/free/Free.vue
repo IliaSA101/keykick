@@ -12,6 +12,7 @@ import { fill } from '../../app/home/texts';
 import { mmss } from '../../app/learn/view';
 import { dictionaryOf } from '../../app/match/run';
 import KitPanel from '../../components/kit/KitPanel.vue';
+import GameCountdown from '../../components/learn/GameCountdown.vue';
 import { rivalBodyOf } from '../../engine/club/rival';
 import { rivalOf } from '../../engine/cup/teams';
 import { scoreFree, startFree, stepFree, timeFree, wordsFor, type FreeMiss, type FreeState } from '../../engine/base/games/free';
@@ -63,6 +64,13 @@ const seconds = (): number => (game.value === null ? 0 : timeFree(game.value, no
 const run = useFunRun({
   id: 'free',
   stand,
+  countdown: true,
+  reset: () => {
+    game.value = null;
+    results.value = [];
+    missPulse.value = null;
+    now.value = 0;
+  },
   charOf: freeChar,
   deal,
   tick: (at) => advance({ kind: 'tick' }, at),
@@ -193,6 +201,11 @@ const keyList = computed(() => freeKeyList(pool.value));
         </KitPanel>
       </div>
     </div>
+    <GameCountdown
+      v-if="run.counting.value"
+      :static-motion="stand !== undefined"
+      @done="run.finishCountdown"
+    />
   </main>
 </template>
 

@@ -9,12 +9,14 @@ const lastFogByScope = new Map<string, Set<string>>();
  * флаг клуба и «Ты здесь» у узла текущего урока. Ничего не считает: узлы даёт `mapView`; клики и наведение — наверх.
  * Наведение — подсказка, не выбор (054-Р1). Туман и «следующий» двор не нажимаются (К1).
  */
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, useId, watch } from 'vue';
 import StarIcon from '../../components/kit/StarIcon.vue';
 import MapFestive from './MapFestive.vue';
+import art from '../../content/home-art.json';
 import cfg from '../../content/map-yard.json';
 import { fill, regionAnnounceText } from '../../app/home/texts';
 import YardGround from '../../components/home/YardGround.vue';
+import YardShade from '../../components/home/YardShade.vue';
 import YardClouds from '../../components/map/YardClouds.vue';
 import KitChip from '../../components/kit/KitChip.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
@@ -23,7 +25,7 @@ import { stepAfter } from '../../engine/home/yard';
 import { rideAt, type BusView, type MapView, type YardNode } from '../../engine/map';
 import { plural } from '../../i18n/plural';
 import { ru } from '../../i18n/ru';
-import { gateOf, gateX as gateXOf, H, pointOf } from '../../components/home/yardGeometry';
+import { gateOf, gateX as gateXOf, H, IW, offOf, pointOf } from '../../components/home/yardGeometry';
 import { joinRoute, routeTo, smooth, yardAt } from './geometry';
 import { findNewlyClearedFog, fogIdsOf, fogScopeOf } from './fog';
 
@@ -49,6 +51,12 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [stage: number]; hover: [stage: number | null]; home: [] }>();
 const t = ru.map;
 const base = import.meta.env.BASE_URL;
+const off = computed(() => offOf(props.width));
+const archClipId = useId();
+/** Контур каменного моста над проёмом арки (нормализованные доли картинки `art.map.base`, 078 М13). */
+const ARCH_CLIP = '0.1875,0.5354 0.2708,0.5354 0.2708,0.7164 0.2490,0.7164 0.2443,0.6660 0.2385,0.6549 0.2313,0.6511 0.2260,0.6521 0.2219,0.6586 0.2203,0.6679 0.2219,0.7164 0.1875,0.7164';
+/** Нормализованный коридор проезда автобуса в тени арки (независим от ширины окна 1024/1920). */
+const ARCH_BOX = { x0: 0.205, x1: 0.26, y0: 0.555, y1: 0.715 } as const;
 
 const yards = computed(() => cfg.yards.map((y) => ({ y, n: props.view.nodes[y.stage - 1]!, at: yardAt(props.width, y.stage) })));
 const allDone = computed(() => props.view.nodes.every((n) => n.state === 'done'));
@@ -69,7 +77,10 @@ const bus = computed(() => {
   if (!r || !props.travel) return null;
   const incoming = props.travel.bus === 'incoming';
   const at = rideAt(incoming ? [...r].reverse() : r, props.travel.t, props.travel.ms);
-  return { view: at.view, style: { left: `${at.x}px`, top: `${at.y + BUS_FOOT}px`, width: `${cfg.busWidth[at.view]}px` }, flip: at.flip, incoming };
+  const nx = (at.x - off.value) / IW;
+  const ny = at.y / H;
+  const inArch = nx >= ARCH_BOX.x0 && nx <= ARCH_BOX.x1 && ny >= ARCH_BOX.y0 && ny <= ARCH_BOX.y1;
+  return { view: at.view, style: { left: `${at.x}px`, top: `${at.y + BUS_FOOT}px`, width: `${cfg.busWidth[at.view]}px` }, flip: at.flip, incoming, inArch };
 });
 
 /** Расхождение тумана при открытии двора (Ц2.8, 460 мс): один раз при смене fog → открыт (в т. ч. при возврате после матча), не блокирует ввод, отключено в стенде. */
@@ -136,14 +147,26 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
 
 <template>
   <div class="board">
-    <MapFestive
-      v-if="festive"
-      :width="width"
-    />
     <YardGround
       :width="width"
       :yard="yard"
+      shade="none"
     />
+    <svg
+      class="arch-defs"
+      width="0"
+      height="0"
+      aria-hidden="true"
+    >
+      <defs>
+        <clipPath
+          :id="archClipId"
+          clipPathUnits="objectBoundingBox"
+        >
+          <polygon :points="ARCH_CLIP" />
+        </clipPath>
+      </defs>
+    </svg>
     <svg
       class="road"
       :width="width"
@@ -173,6 +196,36 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
         class="leg"
       />
     </svg>
+
+    <template v-if="bus">
+      <!-- пять ракурсов лежат в разметке сразу, виден один: смена ракурса на ходу без подгрузки и мигания -->
+      <img
+        v-for="v in BUS_VIEWS"
+        v-show="v === bus.view"
+        :key="v"
+        class="bus"
+        :class="{ flip: bus.flip, rival: bus.incoming, 'in-arch': bus.inArch }"
+        :src="`${base}art/map/bus-${v}.webp`"
+        :style="bus.style"
+        :alt="t.busAlt"
+      >
+    </template>
+
+    <img
+      class="arch-bridge"
+      :src="`${base}${art.map.base}`"
+      :style="{ left: `${off}px`, width: `${IW}px`, clipPath: `url(#${archClipId})` }"
+      alt=""
+    >
+    <MapFestive
+      v-if="festive"
+      class="map-fest"
+      :width="width"
+    />
+    <YardShade
+      kind="map"
+      class="map-shade"
+    />
 
     <YardClouds
       :width="width"
@@ -288,19 +341,6 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
       <b><i v-if="region || end">←</i> {{ region || end ? t.gateOpen : t.gateBuilding }}</b><span>{{ regionAnnounceText() }}</span>
     </div>
 
-    <template v-if="bus">
-      <!-- пять ракурсов лежат в разметке сразу, виден один: смена ракурса на ходу без подгрузки и мигания -->
-      <img
-        v-for="v in BUS_VIEWS"
-        v-show="v === bus.view"
-        :key="v"
-        class="bus"
-        :class="{ flip: bus.flip, rival: bus.incoming }"
-        :src="`${base}art/map/bus-${v}.webp`"
-        :style="bus.style"
-        :alt="t.busAlt"
-      >
-    </template>
     <KitPanel
       v-if="goldCard"
       soft
@@ -382,13 +422,43 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
 .bus.flip {
   transform: translate(-50%, -100%) scaleX(-1);
 }
+.bus.in-arch {
+  filter: hue-rotate(118deg) saturate(1.1) brightness(0.75) drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
+}
 .bus.rival {
   filter: hue-rotate(28deg) saturate(1.15) drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
+}
+.bus.rival.in-arch {
+  filter: hue-rotate(28deg) saturate(1.15) brightness(0.75) drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
+}
+.arch-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.arch-bridge {
+  position: absolute;
+  top: 0;
+  height: 640px;
+  z-index: 3;
+  pointer-events: none;
+}
+.board :deep(.map-fest) {
+  z-index: 3;
+}
+.map-shade {
+  z-index: 3;
+}
+.board :deep(.cloud),
+.mid,
+.kb-gate {
+  z-index: 4;
 }
 .fogname {
   position: absolute;
   transform: translate(-50%, -50%);
-  z-index: 2;
+  z-index: 4;
   width: 32px;
   height: 32px;
   display: grid;
@@ -402,6 +472,7 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
 }
 .clubflag {
   position: absolute;
+  z-index: 4;
   width: 18px;
   height: 26px;
   pointer-events: none;
@@ -410,9 +481,10 @@ const hereAt = computed(() => (props.hideHere ? null : (yards.value.find((q) => 
   position: absolute;
   transform: translateX(-50%);
   pointer-events: none;
-  z-index: 4;
+  z-index: 5;
 }
 .goldcard {
+  z-index: 5;
   pointer-events: none;
 }
 .goldcard .peek {

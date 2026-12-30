@@ -106,15 +106,17 @@ export function houseState(id: HouseId, i: HomeInput): HouseView {
 function houseBase(id: HouseId, i: HomeInput): HouseView {
   const none: HouseView = { lock: null, sub: null, mark: '' };
   const ev = i.extras.events?.[id];
-  const mt = i.matchesToday;
   if (id === 'school') {
     const { day, matches } = cfg.locks.school;
     const left = matches - i.played;
     // как у Базы (ТЗ-10.1, 048-Р32): открывает день ИЛИ матчи — 4 матча в 1-й день тоже
-    // метка «новое» — только если вчера Школа была закрыта: на входе 2-го дня без матчей `played` — итог 1-го дня (071 Т11)
     if (i.day < day && left > 0) return { ...none, lock: { key: 'matches', n: left, alt: 'next' } };
-    if (mt === 0) return { ...none, sub: { key: 'afterMatch' }, mark: i.day === cfg.locks.newMarkDay.school && left > 0 ? 'new' : '' };
-    return { ...none, sub: ev ? { key: 'event', event: ev } : i.extras.tourWaits === true ? { key: 'tourWaits' } : { key: 'emblem', n: i.extras.emblemN ?? 0 } };
+    // без ежедневного «после матча» (078 М4); метка «новое» на 2-й день — только если вчера Школа была закрыта (`left > 0`)
+    return {
+      ...none,
+      sub: ev ? { key: 'event', event: ev } : i.extras.tourWaits === true ? { key: 'tourWaits' } : { key: 'emblem', n: i.extras.emblemN ?? 0 },
+      mark: i.day === cfg.locks.newMarkDay.school && left > 0 ? 'new' : '',
+    };
   }
   if (id === 'locker') return { ...none, sub: ev ? { key: 'event', event: ev } : null };
   if (id === 'base') {
