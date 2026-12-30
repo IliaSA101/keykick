@@ -211,7 +211,7 @@ useLayerKeys(onKey);
             <i class="nw-book-back-tex" />
             <i class="nw-book-back-shade" />
             <div class="nw-book-back-ghost">
-              <span /><span /><span />
+              <span /><span />
             </div>
           </div>
         </div>

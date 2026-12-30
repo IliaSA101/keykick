@@ -6,6 +6,7 @@
 import { computed, inject, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { baseCtxOf, baseScreen, gameGate, type Gate } from '../../app/base/run';
+import { learnedLessonNo } from '../../app/coach/run';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { breakCtx } from '../../app/learn/entry';
 import { lessonsOf } from '../../app/match/run';
@@ -32,7 +33,9 @@ const gate = computed(() => {
   const sections = session.player.value.kind === 'ok' ? session.player.value.env.sections : undefined;
   const directMini = NEXT_TOOLS && id === 'mini' && route.query.dev === '1';
   const lesson = Math.min(directMini ? Math.max(4, i.cur) : i.cur, 32);
-  const keys = lessonsOf(p, 'yard', 32).find((l) => l.n === lesson)?.keys ?? '';
+  const learnedNo = learnedLessonNo(i.cur, i.stars);
+  const keysLesson = directMini ? Math.max(4, learnedNo) : learnedNo;
+  const keys = lessonsOf(p, 'yard', 32).find((l) => l.n === keysLesson)?.keys ?? '';
   const learn = breakCtx(sections, { lesson: i.cur, keys, entries: [], now: 0, day: today() });
   const result: Gate = directMini ? { kind: 'fun', id: 'mini' } : gameGate(id, baseScreen(sections, baseCtxOf(i, today(), stand().cup), learn), learn);
   return { gate: result, keys, lesson };

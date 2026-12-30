@@ -185,6 +185,7 @@ const penalty = useMatchPenalty({
   pid: () => player.value?.pid ?? '',
   grade: () => sec(schoolDef).grade,
   solved: () => sec(schoolDef).solved,
+  recent: () => sec(schoolDef).recent,
   letters: () => (pack.pack.value === undefined ? undefined : lettersLearned(pack.pack.value.lessons.stages, stageOf(lessonNo.value))),
 });
 const { flow, answer: answerPenalty, skip: skipShot, after: afterPenalty, type: typeAnswer } = penalty;
@@ -234,8 +235,9 @@ function apply(
 function finish(r: Run): void {
   finished.value = true;
   const penaltyTaskId = penalty.penaltyTaskId();
-  if (cup.whistle(r, { now: now(), matchId: matchId.value, lessonId, lessonNo: lessonNo.value, ...(penaltyTaskId === undefined ? {} : { penaltyTaskId }) })) return;
-  const done = finishRun(r, { now: now(), day: today(), lessonId, matchId: matchId.value, stage: stageOf(lessonNo.value), ...(nextId === undefined ? {} : { next: nextId }), ...(penaltyTaskId === undefined ? {} : { penaltyTaskId }) }, {
+  const shownTaskId = penalty.shownTaskId();
+  if (cup.whistle(r, { now: now(), matchId: matchId.value, lessonId, lessonNo: lessonNo.value, ...(penaltyTaskId === undefined ? {} : { penaltyTaskId }), ...(shownTaskId === undefined ? {} : { shownTaskId }) })) return;
+  const done = finishRun(r, { now: now(), day: today(), lessonId, matchId: matchId.value, stage: stageOf(lessonNo.value), ...(nextId === undefined ? {} : { next: nextId }), ...(penaltyTaskId === undefined ? {} : { penaltyTaskId }), ...(shownTaskId === undefined ? {} : { shownTaskId }) }, {
     read: (): MatchSave => matchRead(player.value?.env.sections),
     ...(pack.pack.value === undefined ? {} : { celebrate: celebrateOf(factsOf(pack.pack.value), today()) }),
     readStory: (): Story => (player.value?.env.sections[storyDef.name]?.data as Story | undefined) ?? emptyStory(),

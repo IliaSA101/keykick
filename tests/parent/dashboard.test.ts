@@ -15,6 +15,7 @@ import { changeRows } from '../../src/engine/parent/progress';
 import { presetStep, stepRule } from '../../src/engine/parent/view';
 import { createPlayer, writePlayer } from '../../src/engine/save/envelope';
 import type { ImportPlan } from '../../src/engine/save/import';
+import { ru } from '../../src/i18n/ru';
 import { useParentOps } from '../../src/screens/parent/actions';
 import { resolveStandMode } from '../../src/screens/parent/stand';
 import { findMultilineOrClippedButtons, findWrappedButtonRows } from '../e2e/helpers/overlap';
@@ -152,6 +153,9 @@ describe('К6 (074 Т6): 4 под-вкладки, дашборд навыка, 4
     const up7 = stepRule(up6, 'concedeMin', 1);
     expect(up7).toEqual({ goalMax: 1, concedeMin: 7, custom: true, preset: 'custom' });
     expect(presetRules({ g: 2, c: 6, rows: 5 }, { preset: 'soft', custom: false })).toEqual({ goalMax: 3, concedeMin: 7, custom: false, preset: 'soft' });
+    // Смена строгости не сбрасывает выбранный объём (078 Т2)
+    const withVol = presetStep({ ...classic!, volumePreset: 'shortAttacks' }, 'soft', lesson);
+    expect(withVol).toEqual({ goalMax: 2, concedeMin: 5, custom: false, preset: 'soft', volumePreset: 'shortAttacks' });
   });
 
   it('К6 useParentOps.add: выбор класса 1–8 сразу записывает school.grade новому игроку', async () => {
@@ -323,5 +327,14 @@ describe('К6 (074 Т6): 4 под-вкладки, дашборд навыка, 4
     expect(ops.notes.rule).toBe('');
     expect(ops.notes.copies).toBe('');
     expect(ops.notes.add).not.toBe(''); // общая заметка «Общих» не сбрасывается при смене выбранного игрока
+  });
+
+  it('К13 (078 Т6 R1) ParentAttack: сетка 2×2 пресетов строгости на 1920, ровные счётчики объёма и «макс.» у потолка ★★★', () => {
+    // Ловит: 3+1 сетку пресетов строгости на 1920, съезд счётчиков custom и двусмысленное «до» вместо «макс.».
+    const blocksCss = readFileSync(new URL('../../src/components/parent/blocks.css', import.meta.url), 'utf8');
+    expect(blocksCss).toContain('@media (min-width: 1101px)');
+    expect(blocksCss).toContain('#pa-attack > .pa-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }');
+    expect(blocksCss).toContain('.pa-vol .pa-rule > span:first-child { min-width: 156px; }');
+    expect(ru.parent.attack.presets.ceilingErr).toBe('макс.');
   });
 });

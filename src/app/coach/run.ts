@@ -17,9 +17,24 @@ import { mmss } from '../learn/view';
 import { matchRead } from '../match/finish';
 import { lessonsOf } from '../match/run';
 
-/** Урок минуты и панели: урок ребёнка, не дальше 32-го (двор); пакета нет или урока нет — `null`. */
-export function minuteLesson(pack: Pack | null | undefined, cur: number): CourseLesson | null {
-  const n = Math.min(cur, 32);
+/**
+ * Номер последнего изученного урока (078 М2): `cur - 1` в пределах 1…32, но не ниже наибольшего пройденного урока
+ * со звёздами (`stars[k] > 0`), чтобы откат урока родителем не прятал уже изученные буквы.
+ */
+export function learnedLessonNo(cur: number, stars?: Readonly<Record<number, number>>): number {
+  let maxStarKey = 0;
+  if (stars !== undefined) {
+    for (const [k, v] of Object.entries(stars)) {
+      const n = Number(k);
+      if (Number.isInteger(n) && n >= 1 && n <= 32 && v > 0 && n > maxStarKey) maxStarKey = n;
+    }
+  }
+  return Math.max(1, Math.min(32, cur - 1), maxStarKey);
+}
+
+/** Урок минуты и панели: последний изученный урок ребёнка (1…32); пакета нет или урока нет — `null`. */
+export function minuteLesson(pack: Pack | null | undefined, cur: number, stars?: Readonly<Record<number, number>>): CourseLesson | null {
+  const n = learnedLessonNo(cur, stars);
   return pack ? (lessonsOf(pack, 'yard', 32).find((l) => l.n === n) ?? null) : null;
 }
 

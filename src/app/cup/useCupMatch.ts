@@ -36,6 +36,7 @@ export interface WhistleCtx {
   lessonId: string;
   lessonNo: number;
   penaltyTaskId?: string;
+  shownTaskId?: string;
 }
 
 interface Sections {
@@ -89,12 +90,25 @@ export function useCupMatch(o: {
   /** Запись, журнал, передача итога экрану итога (`series` — исход серии или `null`). */
   function settle(r: Run, ctx: WhistleCtx, sr: SeriesResult | null): void {
     if (round.value === null) return;
-    const done = finishCupRun(r, { now: ctx.now, day: o.today(), matchId: ctx.matchId, round: round.value, ...(ctx.penaltyTaskId === undefined ? {} : { penaltyTaskId: ctx.penaltyTaskId }) }, {
-      read: () => cupRead(o.player.value?.env.sections),
-      readStory: () => sec<Story>(storyDef),
-      save: (patch) => o.session.save(patch),
-      journal: matchJournal(),
-    }, sr);
+    // `penaltyTaskId` и `shownTaskId` передаём порознь: `solved`/`penalty-knower` — только при голе, `recent` — для любого показанного пенальти (078 М11)
+    const done = finishCupRun(
+      r,
+      {
+        now: ctx.now,
+        day: o.today(),
+        matchId: ctx.matchId,
+        round: round.value,
+        ...(ctx.penaltyTaskId === undefined ? {} : { penaltyTaskId: ctx.penaltyTaskId }),
+        ...(ctx.shownTaskId === undefined ? {} : { shownTaskId: ctx.shownTaskId }),
+      },
+      {
+        read: () => cupRead(o.player.value?.env.sections),
+        readStory: () => sec<Story>(storyDef),
+        save: (patch) => o.session.save(patch),
+        journal: matchJournal(),
+      },
+      sr,
+    );
     putFinished(done, { lesson: ctx.lessonId, no: ctx.lessonNo });
     void o.router.push('/result');
   }

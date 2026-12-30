@@ -114,10 +114,7 @@
     }
    },
    "adviceDay": 0,
-   "tiredDay": 0,
-   "videos": {
-    "1": 3
-   }
+   "tiredDay": 0
   },
   "cup": {
    "tours": [

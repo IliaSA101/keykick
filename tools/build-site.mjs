@@ -1,5 +1,5 @@
-// Сборка dist/ из трёх адресов по site.json (спека 013, design.md §2).
-// Метки собираются во временных копиях (git worktree), рабочая копия не трогается.
+// Сборка dist/ из адресов по site.json (спека 013, 078 М14, design.md §2).
+// Метки собираются во временных копиях (git worktree), «HEAD» (`ref: null`) — напрямую из текущего дерева.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +27,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'kk-site-'));
 const worktrees = new Map();
 
 function sourceFor(ref) {
-  if (ref === null) return repo;
+  if (ref === null || ref === 'HEAD') return repo;
   if (!worktrees.has(ref)) {
     const dir = join(tmp, `src-${ref}`);
     git(['worktree', 'add', '--detach', dir, ref]);

@@ -97,7 +97,12 @@ export type CupFinishDeps = Omit<FinishDeps, 'read'> & { read(): CupSave };
  * Свисток матча Кубка → сохранение и журнал: запись только после свистка (запрет М3), повтор с тем же `matchId` — `repeat`, второй записи нет.
  * `series` — исход серии при ничьей в плей-офф (`resultOf`), иначе `null`; ничья плей-офф без серии — поражение раунда (движок).
  */
-export function finishCupRun(run: Run, ctx: { now: number; day: string; matchId: string; round: RoundKey; layout?: Layout }, deps: CupFinishDeps, series: SeriesResult | null = null): CupFinished | { kind: 'none' } | { kind: 'repeat' } {
+export function finishCupRun(
+  run: Run,
+  ctx: { now: number; day: string; matchId: string; round: RoundKey; layout?: Layout; penaltyTaskId?: string; shownTaskId?: string },
+  deps: CupFinishDeps,
+  series: SeriesResult | null = null,
+): CupFinished | { kind: 'none' } | { kind: 'repeat' } {
   if (!isWhistle(run) || run.state.result === null) return { kind: 'none' };
   const before = deps.read();
   const layout = ctx.layout ?? (run.start.lesson as CourseLesson | undefined)?.layout;

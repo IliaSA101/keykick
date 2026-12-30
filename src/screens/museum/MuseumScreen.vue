@@ -2,10 +2,10 @@
 /**
  * Музей клуба (067 Т11, 068 Т11, 074 Т5; ТЗ-5.10; Э2К.26–30, .39/.40): белый павильон изнутри — стенд газет 2×4 (`MuseumPapers`), полка комиксов (`MuseumComics`), кубок на тумбе (`MuseumCup`), стенд «Стадион
  * «Коробка»» с Двором целиком, «Кубки лиг» и на скамье телевизор «Видео · N из 5». Места — по картинке сцены 1920×1072 через `geometry` Дома.
- * Выпуск с полки открывает окно архива (`NewsWindow`, Э6.11): Esc или Enter возвращают в Музей, флаг «показан» не трогаем. Телевизор и капсула открываются
+ * Выпуск с полки открывает окно архива (`NewsWindow`, Э6.11): Esc или Enter возвращают в Музей, при открытии непомеченного выпуска ставим флаг «показан» (078 М6). Телевизор и капсула открываются
  * сразу с `shelves.videos > 0` (переключатель кассет `1–5`). Esc или «Дом · Esc» — домой. Данные — разделы `story`, `cup`, `stadium` через вход Дома (`app/museum/provide.ts`).
  */
-import { computed, inject, onMounted, onUnmounted, ref } from 'vue';
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { artUrl } from '../../art/assets';
 import { useHead } from '../../app/head/useHead';
@@ -26,7 +26,7 @@ import NewsWindow from '../../components/story/NewsWindow.vue';
 import { emptyCup, type Cup } from '../../engine/cup';
 import { paperFreshMark, paperMarkOnHome } from '../../engine/home';
 import { museumView, papersShelf } from '../../engine/museum';
-import { emptyStory, openVideos, releasedPapers, type ComicId, type Story } from '../../engine/story';
+import { emptyStory, markPaperShown, openVideos, releasedPapers, type ComicId, type Story } from '../../engine/story';
 import MuseumAlbumModal from './MuseumAlbumModal.vue';
 import MuseumComics from './MuseumComics.vue';
 import MuseumCup from './MuseumCup.vue';
@@ -40,7 +40,7 @@ const router = useRouter();
 const noop = (): void => {};
 /** Стенд кадров: покупки кадра; в игре — null. */
 const stand = inject<(() => { bought?: string[] }) | null>('kk-museum-stand', null)?.() ?? null;
-const { player, input, data } = useHomeInput();
+const { session, player, input, data } = useHomeInput();
 const width = useStageWidth();
 const headData = useHead(input);
 const view = computed(() => headData.value?.view ?? null);
@@ -60,6 +60,12 @@ const fresh = computed(() => (input.value && paperFreshMark(input.value) ? (rele
 const papers = computed(() => papersShelf(released.value, fresh.value));
 const minis = useNewsViews(() => released.value);
 const openN = ref<number | null>(null);
+/** Открытие свежего выпуска со стенда Музея (и листание `:on-select`) помечает его прочитанным (078 М6). */
+watch(openN, (n) => {
+  if (n === null || stand !== null || session.status.value !== 'ok') return;
+  const next = markPaperShown(story.value, n);
+  if (next !== story.value) void session.save({ story: next });
+});
 const news = useNewsView(() => (openN.value === null ? null : { n: openN.value, archive: true }));
 const openComic = ref<ComicId | null>(null);
 const comic = useComicView(() => openComic.value);

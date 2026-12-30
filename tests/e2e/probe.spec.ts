@@ -114,7 +114,7 @@ test('К7 «Как на кадре»: код Э5.43 → «В игру» → Ку
 })
 
 
-test('Ловит: Э4.27 — «Три промаха» и В А О Л; игровой Э4.28 сохраняет шесть клавиш курса', async ({ page }) => {
+test('Ловит: Э4.27 — «Три промаха» и В А О Л; игровой Э4.28 показывает изученные клавиши урока 5 (cur - 1, 078 М2)', async ({ page }) => {
   await page.goto('#/dev/frame/game-keepy.start')
   const start = page.locator('[data-frame="game-keepy.start"] .side')
   await expect(start).toContainText('Три промаха — игра закончилась.')
@@ -122,7 +122,7 @@ test('Ловит: Э4.27 — «Три промаха» и В А О Л; игро�
 
   await page.goto('#/dev/frame/game-keepy.play')
   const play = page.locator('[data-frame="game-keepy.play"] .side')
-  await expect(play.locator('.caps kbd')).toHaveText(['а', 'о', 'в', 'л', 'ы', 'д'])
+  await expect(play.locator('.caps kbd')).toHaveText(['а', 'о', 'в', 'л'])
 })
 
 test('К5 Т26 · Ловит: base.s27 — пять повторных стартов, первый Мини и настоящие Enter/Space у правил', async ({ page }) => {

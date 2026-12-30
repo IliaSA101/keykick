@@ -469,8 +469,14 @@ export function pickPenaltyTask(
   const byLevel = sameLevel.length > 0 ? sameLevel : pool;
   const lastRecentId = recent.length > 0 ? recent[recent.length - 1] : undefined;
   const prevKind = opts.prevKind ?? (lastRecentId === undefined ? undefined : tasks.find((t) => t.id === lastRecentId)?.answer.kind);
-  const rotated = prevKind === undefined ? byLevel : byLevel.filter((t) => t.answer.kind !== prevKind);
-  const poolRotated = prevKind === undefined ? pool : pool.filter((t) => t.answer.kind !== prevKind);
-  const finalPool = rotated.length > 0 ? rotated : (poolRotated.length > 0 ? poolRotated : byLevel);
+  // Пропорциональный выбор без принудительного 50/50 (078 М11): избегаем prevKind, только если в других видах есть ≥ 3 свежих задач
+  const MIN_OTHER_KIND = 3;
+  const otherByLevel = prevKind === undefined ? [] : byLevel.filter((t) => t.answer.kind !== prevKind && !done.has(t.id));
+  const otherPool = prevKind === undefined ? [] : pool.filter((t) => t.answer.kind !== prevKind && !done.has(t.id));
+  const finalPool = otherByLevel.length >= MIN_OTHER_KIND
+    ? otherByLevel
+    : otherPool.length >= MIN_OTHER_KIND
+      ? otherPool
+      : byLevel;
   return pick(createRandom(penaltySeed), finalPool);
 }

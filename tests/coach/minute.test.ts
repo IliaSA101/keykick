@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { applyKeys, hardKeys, keyTile, type KeyTile } from '../../src/engine/coach/keys';
 import { coachDef, emptyCoach, type CoachKeys } from '../../src/engine/coach/section';
 import { emptyForm } from '../../src/engine/form/rank';
-import { clockText, endMinute, lineCells, minuteOf, targetHint, tileLine } from '../../src/app/coach/run';
+import { clockText, endMinute, learnedLessonNo, lineCells, minuteLesson, minuteOf, targetHint, tileLine } from '../../src/app/coach/run';
+import { yardPack } from '../course/yard';
 import { minutePatch } from '../../src/engine/match';
 import { coachKeys, coachLesson, idleMinute, minuteResult, minuteStep, type MinuteState } from '../../src/engine/coach/minute';
 import { expectedHit } from '../../src/engine/typing/typing';
@@ -289,5 +290,22 @@ describe('К12: клавиши минуты — добор и подпись п�
     expect(targetHint(' ')).toEqual({ label: 'Пробел', finger: 'большой палец' });
     expect(targetHint('а')).toEqual({ label: 'а', finger: 'левый указательный' });
     expect(targetHint('')).toEqual({ label: '', finger: '' });
+  });
+
+  it('К13 (078 М2) learnedLessonNo и minuteLesson: изученные буквы берутся по cur - 1, не падают ниже 1 и не теряют пройденные звёзды при откате', () => {
+    // Ловит: невыученные буквы текущего урока cur в играх Базы/Минуте, двойное вычитание -1 в minuteLesson и потерю букв при откате урока родителем.
+    expect(learnedLessonNo(1)).toBe(1);
+    expect(learnedLessonNo(2)).toBe(1);
+    expect(learnedLessonNo(5)).toBe(4);
+    expect(learnedLessonNo(33)).toBe(32);
+    expect(learnedLessonNo(3, { 1: 3, 2: 2, 8: 1 })).toBe(8);
+    expect(learnedLessonNo(3, { 8: 0, 4: 2 })).toBe(4);
+    expect(learnedLessonNo(5, { 40: 3 })).toBe(4);
+
+    expect(minuteLesson(yardPack, 1)?.n).toBe(1);
+    expect(minuteLesson(yardPack, 5)?.n).toBe(4);
+    expect(minuteLesson(yardPack, 3, { 7: 2 })?.n).toBe(7);
+    expect(minuteLesson(yardPack, 33)?.n).toBe(32);
+    expect(minuteLesson(null, 5)).toBeNull();
   });
 });

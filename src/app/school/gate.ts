@@ -1,13 +1,12 @@
 /**
- * Вход в тур «Школы» (067 Т14, Ш-З4, Р97): пускать ли ребёнка и что сказать, если нет. Чистые функции без Vue:
- * сеанс обязан быть в состоянии `ok` (иначе итог тура некуда записать), тур новой нумерации открывается после первого матча дня.
- * Матч дня считает экран тура сам — по разделу `day`, а не по входу Дома (он `null` без пакета).
+ * Вход в тур «Школы» (067 Т14, Ш-З4, Р97; 078 М4): пускать ли ребёнка и что сказать, если нет. Чистые функции без Vue:
+ * сеанс обязан быть в состоянии `ok` (иначе итог тура некуда записать). Ежедневный замок «после матча» снят (078 М4).
  */
 import type { Day } from '../../engine/day/section';
 import { ru } from '../../i18n/ru';
 import type { SaveResult, Status } from '../save/session';
 
-export type Gate = { kind: 'open' } | { kind: 'afterMatch' } | { kind: 'blocked'; text: string };
+export type Gate = { kind: 'open' } | { kind: 'blocked'; text: string };
 
 const NOTICE: Record<Exclude<Status, 'ok'>, string> = {
   busy: ru.frame.notice.busyAnon,
@@ -23,11 +22,11 @@ export const blockText = (status: Status): string | null => (status === 'ok' ? n
 /** Сыгран ли сегодня хотя бы один матч (ТЗ-6.1): `day.today` — игровой день последнего матча. */
 export const matchPlayed = (day: Pick<Day, 'today' | 'todayN'>, today: string): boolean => day.today === today && day.todayN >= 1;
 
-/** Вход в тур: сеанс не `ok` — закрыто с причиной; матча дня нет — «после матча»; иначе открыто. */
-export function tourGate(status: Status, played: boolean): Gate {
+/** Вход в тур: сеанс не `ok` — закрыто с причиной; иначе открыто без ожидания матча дня (078 М4). */
+export function tourGate(status: Status, _played = true): Gate {
   const text = blockText(status);
   if (text !== null) return { kind: 'blocked', text };
-  return played ? { kind: 'open' } : { kind: 'afterMatch' };
+  return { kind: 'open' };
 }
 
 /** Что показать после записи: отказ — текст причины (состояние сеанса или «не получается сохранить»), успех — null. */

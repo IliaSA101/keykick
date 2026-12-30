@@ -17,6 +17,8 @@ const props = withDefaults(defineProps<{ view: PaperView; wide: boolean; color: 
 const t = ru.story.paper;
 const art = (k: StoryArtKey): string => storyArtUrl(k);
 const long = computed(() => isLongClub(props.view.club));
+/** Длинное или двухстрочное имя клуба (> 12 знаков): шапка может перенестись на 2 строки, уплотняем вертикальный ритм (078 М1). */
+const dense = computed(() => long.value || props.view.club.length > 12);
 const head = computed(() => nbText(long.value ? headWithoutClub(props.view.head, props.view.club) : props.view.head));
 const vars = computed(() => {
   const u = (k: StoryArtKey): string => `url(${storyArtUrl(k)})`;
@@ -29,7 +31,7 @@ const photo = computed(() => (props.view.pic === 'title' ? '' : photoUrl(props.v
 <template>
   <article
     class="nw-sheet"
-    :class="[{ long }, view.deco ? `deco-${view.deco}` : '']"
+    :class="[{ wide, narrow: !wide, long, dense }, view.deco ? `deco-${view.deco}` : '']"
     :style="vars"
   >
     <img
@@ -156,3 +158,50 @@ const photo = computed(() => (props.view.pic === 'title' ? '' : photoUrl(props.v
     </footer>
   </article>
 </template>
+
+<style scoped>
+/* 078 М1: защита от наезда 2-й заметки на штамп «Знаток Двора» при длинном/двухстрочном названии клуба (1920 и 1024).
+   Специфичность article.nw-sheet.{wide,narrow}:is(.long, .dense) + [data-v] строго перебивает news.css (0,5,1). */
+.nw-n { min-height: 0; }
+
+article.nw-sheet.wide:is(.long, .dense) > .nw-mast { margin-top: 12px; padding: 4px 96px 4px; }
+article.nw-sheet.wide.dense:not(.long) > .nw-mast { padding: 5px 118px 4px; }
+article.nw-sheet.wide.dense:not(.long) > .nw-mast h2 { font-size: 27px; line-height: 1.06; }
+article.nw-sheet.wide.long .nw-club { font-size: 22px; line-height: 1.08; }
+article.nw-sheet.wide:is(.long, .dense) > .nw-mast p { margin-top: 2px; font-size: 12px; }
+article.nw-sheet.wide:is(.long, .dense):not(.deco-champ) .nw-crest { top: 7px; height: 50px; }
+article.nw-sheet.wide:is(.long, .dense) .nw-no { top: 7px; width: 66px; height: 50px; font-size: 16px; }
+article.nw-sheet.wide:is(.long, .dense) > .nw-head { margin-top: 7px; font-size: 21px; line-height: 1.06; }
+article.nw-sheet.wide:is(.long, .dense) > .nw-body { margin-top: 5px; padding: 6px 0 4px; }
+article.nw-sheet.wide:is(.long, .dense) .nw-body .nw-n { min-height: 0; }
+article.nw-sheet.wide:is(.long, .dense) .nw-body .nw-n h4 { margin: 0 0 2px; font-size: 14.5px; line-height: 1.12; }
+article.nw-sheet.wide:is(.long, .dense) .nw-body .nw-n p { margin: 0 0 4px; font-size: 12.5px; line-height: 1.22; }
+article.nw-sheet.wide:is(.long, .dense) .nw-body .nw-n p:last-child { margin-bottom: 0; }
+article.nw-sheet.wide:is(.long, .dense) .nw-body .nw-r { padding: 2px 0 12px 22px; }
+article.nw-sheet.wide:is(.long, .dense) .nw-body .nw-rub { padding: 5px 0 6px; }
+article.nw-sheet.wide:is(.long, .dense) .nw-body .nw-rub h4 { margin-bottom: 4px; padding-bottom: 3px; font-size: 13px; }
+article.nw-sheet.wide:is(.long, .dense) .nw-body .nw-rub p { font-size: 13px; line-height: 1.22; }
+article.nw-sheet.wide:is(.long, .dense) .nw-body .nw-rub.big .nw-rub-t { margin-bottom: 2px; font-size: 15.5px; line-height: 1.12; }
+article.nw-sheet.wide:is(.long, .dense) > .nw-foot { padding: 4px 0 10px; font-size: 14px; }
+
+article.nw-sheet.narrow:is(.long, .dense) > .nw-mast { margin-top: 10px; padding: 3px 90px 3px; }
+article.nw-sheet.narrow.dense:not(.long) > .nw-mast { padding: 4px 108px 3px; }
+article.nw-sheet.narrow.dense:not(.long) > .nw-mast h2 { font-size: 22px; line-height: 1.06; }
+article.nw-sheet.narrow.long .nw-club { font-size: 19px; line-height: 1.08; }
+article.nw-sheet.narrow:is(.long, .dense) > .nw-mast p { margin-top: 1px; font-size: 12px; }
+article.nw-sheet.narrow:is(.long, .dense):not(.deco-champ) .nw-crest { top: 6px; height: 46px; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-no { top: 6px; width: 62px; height: 46px; font-size: 15px; }
+article.nw-sheet.narrow:is(.long, .dense) > .nw-head { margin-top: 5px; font-size: 18.5px; line-height: 1.06; }
+article.nw-sheet.narrow:is(.long, .dense) > .nw-body { margin-top: 4px; padding: 5px 0 4px; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-body .nw-n { min-height: 0; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-body .nw-n h4 { margin: 0 0 2px; font-size: 13.5px; line-height: 1.12; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-body .nw-n p { margin: 0 0 3px; font-size: 12px; line-height: 1.2; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-body .nw-n p:last-child { margin-bottom: 0; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-body .nw-ico { flex: 0 0 24px; width: 24px; height: 18px; margin-right: 6px; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-body .nw-r { padding: 2px 0 10px 16px; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-body .nw-rub { padding: 4px 0 5px; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-body .nw-rub h4 { margin-bottom: 3px; padding-bottom: 2px; font-size: 12.5px; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-body .nw-rub p { font-size: 12px; line-height: 1.2; }
+article.nw-sheet.narrow:is(.long, .dense) .nw-body .nw-rub.big .nw-rub-t { margin-bottom: 2px; font-size: 14.5px; line-height: 1.12; }
+article.nw-sheet.narrow:is(.long, .dense) > .nw-foot { padding: 3px 0 8px; font-size: 13px; }
+</style>

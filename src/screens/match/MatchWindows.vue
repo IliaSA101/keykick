@@ -45,7 +45,7 @@ const flow = computed(() => matchFlow(props.state.plan));
 const rules = computed(() => introRules(props.state.rules));
 const starGoal = computed(() => {
   const rows = props.state.plan.find((a) => a.phase === 'half1')?.rows.length ?? props.state.plan[0]?.rows.length ?? 1;
-  return starGoalText(rows, props.preset ?? 'classic');
+  return starGoalText(rows, props.preset ?? 'classic', props.state.rules.maxErrors);
 });
 /** Первый opener живёт всю цепочку окон: промежуточное «Выйти» не должно запомнить body вместо него. */
 const opener = ref<HTMLElement | null>(null);

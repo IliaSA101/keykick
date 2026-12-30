@@ -393,15 +393,15 @@ describe('adoptNextToRelease и витринная метка Беты (076-Р5,
     expect(map.get('keykick2-next.device')).toBe(newerDevice);
   });
 
-  it('К5: витринная подпись «v2.0 Бета» при строго числовых APP_VERSION и shortVersionOf, заголовок «Что нового в версии 2.0 Бета»', () => {
-    // Ловит: замену APP_VERSION строкой с «Бета» (ломает compareVersions), пропажу витринной подписи или двойной префикс «версии v2.0 Бета» в WhatsNewModal.
-    expect(APP_VERSION).toBe('2.0.1');
+  it('К5 (078 М14): витринная подпись «v2.0» без «Бета» при строго числовых APP_VERSION и shortVersionOf, заголовок «Что нового в версии 2.0»', () => {
+    // Ловит: замену APP_VERSION нечисловой строкой, возврат «Бета» в витринную подпись или двойной префикс «версии v2.0» в WhatsNewModal.
+    expect(APP_VERSION).toBe('2.0.2');
     expect(shortVersionOf(APP_VERSION)).toBe('2.0');
-    expect(ru.system.versionLabel.replace('{ver}', shortVersionOf(APP_VERSION))).toBe('v2.0 Бета');
-    expect(ru.system.whatsNew.version.replace('{ver}', shortVersionOf(APP_VERSION))).toBe('2.0 Бета');
+    expect(ru.system.versionLabel.replace('{ver}', shortVersionOf(APP_VERSION))).toBe('v2.0');
+    expect(ru.system.whatsNew.version.replace('{ver}', shortVersionOf(APP_VERSION))).toBe('2.0');
     expect(
       ru.system.whatsNew.title.replace('{version}', ru.system.whatsNew.version.replace('{ver}', shortVersionOf(APP_VERSION))),
-    ).toBe('Что нового в версии 2.0 Бета');
+    ).toBe('Что нового в версии 2.0');
 
     const source = (p: string): string => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
     for (const file of [

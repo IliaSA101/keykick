@@ -374,4 +374,20 @@ describe('К2 (076 Т2): 3D-разворот газеты М16, 0,4 с в Муз
     nav.clear();
     expect(nav.step({ key: 'ArrowRight', repeat: false }, 6, all)).toBe(7);
   });
+
+  it('К13 М7 (078 Т1): горизонтальный 3D-разворот газеты rotateY 172° → 0° по вертикальному сгибу x = 50 % и 2 колонки оборота', async () => {
+    // Ловит: возврат старого вертикального rotateX, сбой автоцентрирования translate3d(-21%, 44px, 0), лишний 3-й <span> оборота или перерост news.css.
+    const css = readFileSync(new URL('../../src/components/story/news.css', import.meta.url), 'utf8');
+    expect(css).not.toContain('rotateX(');
+    expect(css).toMatch(/@keyframes\s+nw-m16-flap\s*\{[\s\S]*?rotateY\(calc\(172deg[\s\S]*?rotateY\(0deg\)/);
+    expect(css).toMatch(/@keyframes\s+nw-m16-book\s*\{[\s\S]*?translate3d\(calc\(-21%\s*\*\s*var\(--motion-k,\s*1\)\),\s*calc\(44px\s*\*\s*var\(--motion-k,\s*1\)\),\s*0\)/);
+    expect(css).toMatch(/\.nw-book-back\s*\{[^}]*transform:\s*rotateY\(180deg\)/);
+    expect(css).toMatch(/\.nw-book-crease\s*\{[^}]*left:\s*50%[^}]*width:\s*24px[^}]*translateX\(-50%\)/);
+    expect(css).toMatch(/@keyframes\s+nw-m16-quick\s*\{[\s\S]*?rotateY\(calc\(8deg[\s\S]*?rotateY\(0deg\)/);
+    expect(css.trimEnd().split('\n').length).toBeLessThanOrEqual(588);
+
+    const yardHtml = await renderNews({ context: 'yard' });
+    const ghost = yardHtml.match(/class="nw-book-back-ghost"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
+    expect(ghost.match(/<span\b/g)).toHaveLength(2);
+  });
 });

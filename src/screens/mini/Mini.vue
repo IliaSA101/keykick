@@ -13,6 +13,7 @@ import { useHomeInput } from '../../app/home/useHomeInput';
 import { ENTER_DELAY } from '../../components/panel/focusCycle';
 import KeyCap from '../../components/kit/KeyCap.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
+import GameCountdown from '../../components/learn/GameCountdown.vue';
 import { blockedTargets, guardKey, openTargets, shooter, startMini, stepMini, teamSize, type MiniState } from '../../engine/base/games/mini';
 import { rivalBodyOf } from '../../engine/club/rival';
 import { shirtInk } from '../../engine/club/paint';
@@ -45,12 +46,14 @@ let clock = freshClock();
 /** Выбор тактики перед матчем (067-Р22): открыт, пока ребёнок выбирает; выбор помним до выхода с экрана (в сохранение не пишем). Зерно и время открытия — для «На матч». */
 const picking = ref(stand?.pick ?? false);
 const picked = ref<string | null>(null);
+/** Предстартовый отсчёт `3 · 2 · 1` (078 М8): запускается после выбора тактики (или сразу, если тактик нет); `launch()` вызывается строго в `@done`. */
+const counting = ref(false);
 let pendingSeed = 0;
 let pickedAt = 0;
 
 function advance(inp: { kind: 'tick' } | { kind: 'key'; key: string }, real: number): void {
   const s = game.value;
-  if (s === null || run.phase.value !== 'play') return;
+  if (s === null || counting.value || run.phase.value !== 'play') return;
   const { at, frozen } = clockAt(clock, real);
   if (frozen) return;
   now.value = at;
@@ -73,16 +76,22 @@ function advance(inp: { kind: 'tick' } | { kind: 'key'; key: string }, real: num
 const run = useFunRun({
   id: 'mini',
   stand,
+  countdown: false,
   charOf: miniChar,
   deal: (seed, at) => {
-    if (openIds.value.length === 0 || new Set(letters.value).size < 2) return launch(seed, at); // тактик нет — обычный старт
+    if (new Set(letters.value).size < 2) return launch(seed, at);
     pendingSeed = seed;
-    pickedAt = at;
     game.value = null;
     event.value = null;
     stealPulseAt.value = null;
     tacticPulse.value = null;
-    picking.value = true;
+    if (openIds.value.length > 0) {
+      pickedAt = at;
+      picking.value = true;
+      return null;
+    }
+    if (stand !== undefined) return launch(seed, at);
+    counting.value = true;
     return null;
   },
   tick: (at) => advance({ kind: 'tick' }, at),
@@ -107,10 +116,22 @@ function launch(seed: number, at: number): number | null {
   clock = freshClock();
   return game.value.over ? 0 : null; // выученных клавиш на команду нет — играть нечем: сразу итог без серии
 }
-/** «На матч»: выбор закрыт, матч начинается на часах страницы сейчас; повторное нажатие ничего не делает. */
+/** «На матч»: выбор закрыт, запускается отсчёт `3 · 2 · 1` (на стенде — сразу `launch`); повторное нажатие ничего не делает. */
 function goMatch(): void {
   if (!picking.value) return;
   picking.value = false;
+  if (stand !== undefined) {
+    const over = launch(pendingSeed, run.clock());
+    if (over !== null) run.finish(over);
+    return;
+  }
+  counting.value = true;
+}
+/** Завершение отсчёта: матч и часы запускаются строго здесь (`launch`). */
+function onCountdownDone(): void {
+  if (!counting.value) return;
+  counting.value = false;
+  if (phase.value !== 'play') return;
   const over = launch(pendingSeed, run.clock());
   if (over !== null) run.finish(over);
 }
@@ -135,11 +156,13 @@ const worn = computed(() => wornOf(sections.value));
 const size = computed(() => teamSize(props.lesson));
 /** Превью старта: полное начальное состояние по зерну `nextSeed` (честный состав и открытый край для 4×4). */
 const previewState = computed(() => startMini({ keys: [...letters.value], cur: props.lesson }, run.nextSeed.value));
+const pendingState = computed(() => (counting.value ? startMini({ keys: [...letters.value], cur: props.lesson, tactic: selected.value === '' ? null : selected.value }, pendingSeed) : null));
+const activeGame = computed(() => game.value ?? pendingState.value);
 const previewOpen = computed(() => openTargets(previewState.value));
 const previewBlocked = computed(() => blockedTargets(previewState.value));
 const previewPassKey = computed(() => previewState.value.team[previewOpen.value[0] ?? 1] ?? '');
-const team = computed(() => game.value?.team ?? previewState.value.team);
-const holder = computed(() => game.value?.holder ?? 0);
+const team = computed(() => activeGame.value?.team ?? previewState.value.team);
+const holder = computed(() => activeGame.value?.holder ?? 0);
 const atGoal = computed(() => phase.value === 'play' && game.value !== null && shooter(game.value) !== null);
 const stadium = computed(() => (input.value ? stadiumView(input.value) : null));
 const built = computed(() => stadium.value?.built ?? 0);
@@ -148,13 +171,13 @@ const rival = computed(() => rivalOf(props.lesson));
 const rivalColor = computed(() => rivalBodyOf(rival.value, worn.value.kit));
 const ink = computed(() => shirtInk({ pattern: 'plain', body: worn.value.kit.body, sleeves: worn.value.kit.body, trim: worn.value.kit.body }).fill);
 /** Идёт матч — размер из состава матча, иначе по уроку (на старте и итоге они совпадают). */
-const sizeNow = computed(() => game.value?.team.length ?? size.value);
+const sizeNow = computed(() => activeGame.value?.team.length ?? size.value);
 const sizeText = computed(() => `${sizeNow.value}×${sizeNow.value}`);
 const title = computed(() => `${ru.base.fun.mini.name} ${sizeText.value}`);
 const foeName = computed(() => rivalName(rival.value.street));
-const score = computed(() => `${game.value?.us ?? 0} : ${game.value?.them ?? 0}`);
-const openIndices = computed(() => (game.value ? openTargets(game.value) : []));
-const blockedIndices = computed(() => (game.value ? blockedTargets(game.value) : []));
+const score = computed(() => `${activeGame.value?.us ?? 0} : ${activeGame.value?.them ?? 0}`);
+const openIndices = computed(() => (activeGame.value ? openTargets(activeGame.value) : []));
+const blockedIndices = computed(() => (activeGame.value ? blockedTargets(activeGame.value) : []));
 const openKeys = computed(() => openIndices.value.map((i) => team.value[i] ?? '').filter((c) => c !== ''));
 const foeState = computed(() => (phase.value === 'play' ? (game.value?.foe ?? null) : null));
 const guardLetter = computed(() => (game.value ? guardKey(game.value) : null));
@@ -286,7 +309,7 @@ const streakNow = computed(() => end.value?.score ?? 0);
     </div>
 
     <div
-      v-else-if="phase === 'play' && game"
+      v-else-if="phase === 'play' && activeGame"
       class="row play"
     >
       <div class="field">
@@ -298,10 +321,10 @@ const streakNow = computed(() => end.value?.score ?? 0);
           :zone="atGoal"
           :open="openIndices"
           :blocked="blockedIndices"
-          :blocked-wing="game.blocked ?? null"
+          :blocked-wing="activeGame.blocked ?? null"
           :foe="foeState"
           :shot-pulse="shotPulse"
-          :prepared="game.prepared"
+          :prepared="activeGame.prepared"
           :ours="worn.kit.body"
           :trim="worn.kit.trim"
           :ink="ink"
@@ -343,7 +366,7 @@ const streakNow = computed(() => end.value?.score ?? 0);
         soft
         class="side"
       >
-        <span class="time">{{ fill(t.time, { time: matchLeft(game, now) }) }}</span>
+        <span class="time">{{ fill(t.time, { time: game ? matchLeft(game, now) : matchLength() }) }}</span>
         <MiniScore
           :ours="worn.kit.body"
           :us="club.name"
@@ -437,6 +460,11 @@ const streakNow = computed(() => end.value?.score ?? 0);
         @out="toBase"
       />
     </KitPanel>
+    <GameCountdown
+      v-if="counting"
+      :static-motion="stand !== undefined"
+      @done="onCountdownDone"
+    />
   </main>
 </template>
 

@@ -36,6 +36,13 @@ export function starCeiling(rows: number, preset: StrictPreset = 'classic'): num
   return 6;
 }
 
+/** Эквивалент строк одной атаки по суммарному объёму двух таймов матча (`totalRows / 6`, не меньше 1; 078 Т2). */
+export const volumeStarRows = (totalRows: number): number => Math.max(1, Math.round(totalRows / 6));
+
+/** Потолок ошибок на ★★★ по суммарному числу зачётных строк матча (`totalRows`) и пресету строгости. */
+export const starCeilingForVolume = (totalRows: number, preset: StrictPreset = 'classic'): number | null =>
+  starCeiling(volumeStarRows(totalRows), preset);
+
 /** Помощь урока при матче: без неё, «с запасом» или «с тренером» (ТЗ-2.9). */
 export type Assist = 'none' | 'reserve' | 'coach';
 

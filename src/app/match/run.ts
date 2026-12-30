@@ -6,7 +6,8 @@
 import { parseDictionary } from '../../engine/plan/dictionary';
 import { parseLessons } from '../../engine/plan/parseLessons';
 import type { CourseLesson, Dictionary } from '../../engine/plan/lesson';
-import { idleMatch, presetOf, presetRules, snapshotRules, soften, starRulesOf, step, type Effect, type MatchEvent, type MatchRules, type MatchState, type RunningMatch, type StartEvent } from '../../engine/match';
+import { lessonVolumeBase, volumeLayout } from '../../engine/plan/recipes';
+import { hasVolumeOverride, idleMatch, presetOf, presetRules, snapshotRules, soften, starRulesOf, step, volumeOf, type Effect, type MatchEvent, type MatchRules, type MatchState, type RunningMatch, type StartEvent } from '../../engine/match';
 import dictionaryRaw from '../../content/dictionary.json';
 import type { Pack } from '../../content/schema/pack';
 import { ruCourseDef } from '../../engine/course/section';
@@ -52,7 +53,7 @@ export function startRun(start: StartEvent): { run: Run; effects: Effect[] } {
   return { run: { start, state: out.state, events: [], overlay: 'none', below: 'none' }, effects: out.effects };
 }
 
-/** Обычный матч из разделов текущего игрока: пороги по пресету строгости (`presetRules`), снимок потолка ★★★ (`starRulesOf`) и номер попытки (073 Т1, 074-Р1). При возвращении после паузы ≥ 5 дней (`comeback`) разминка сохраняется. */
+/** Обычный матч из разделов текущего игрока: пороги по пресету строгости и объёму (`presetRules`, `volume`), снимок потолка ★★★ (`starRulesOf`) и номер попытки (073 Т1, 074-Р1, 078 Т2). При возвращении после паузы ≥ 5 дней (`comeback`) разминка сохраняется. */
 export function prepareLessonRun(
   lesson: CourseLesson,
   seed: number,
@@ -61,10 +62,17 @@ export function prepareLessonRun(
 ): Run {
   const saved = sections[matchDef.name]?.data as MatchSettings | undefined;
   const preset = presetOf(saved);
-  const rules: Partial<MatchRules> = { ...presetRules(lesson, saved), ...starRulesOf(lesson.rows, preset) };
+  const volume = hasVolumeOverride(saved) ? volumeOf(saved) : undefined;
   const course = sections[ruCourseDef.name]?.data as CourseProgress | undefined;
   const attempt = course?.lessons[lesson.id]?.tries ?? 0;
-  const ready: CourseLesson = attempt > 0 && !comeback ? { ...lesson, attempt, warmup: 0 } : { ...lesson, attempt };
+  const ready: CourseLesson = {
+    ...lesson,
+    attempt,
+    ...(attempt > 0 && !comeback ? { warmup: 0 } : {}),
+    ...(volume === undefined ? {} : { volume }),
+  };
+  const totalRows = volume === undefined ? undefined : volumeLayout(lessonVolumeBase(ready), volume).totalRows;
+  const rules: Partial<MatchRules> = { ...presetRules(ready, saved), ...starRulesOf(ready.rows, preset, totalRows) };
   return startRun(buildStart(ready, seed, dictionaryOf(), rules)).run;
 }
 

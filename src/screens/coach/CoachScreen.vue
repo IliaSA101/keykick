@@ -36,7 +36,7 @@ const { session, pack, input, data } = useHomeInput();
 const sections = computed(() => (session.player.value.kind === 'ok' ? session.player.value.env.sections : undefined));
 const coach = computed(() => data<CoachKeys>(coachDef.name, coachDef.empty()));
 const form = computed(() => data<FormState>(formDef.name, formDef.empty()));
-const lesson = computed(() => (input.value ? minuteLesson(pack.pack.value, input.value.cur) : null));
+const lesson = computed(() => (input.value ? minuteLesson(pack.pack.value, input.value.cur, input.value.stars) : null));
 const picked = computed(() => minuteOf(coach.value, form.value, keymap, lesson.value));
 const tiles = computed(() => picked.value.tiles);
 /** Сеанс не `ok` (вторая вкладка, чтение): минуту не начинаем — итог всё равно не запишется. */

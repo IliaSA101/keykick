@@ -33,8 +33,8 @@ interface Sprite {
 }
 
 export const SPRITES: Record<Pose, Sprite> = {
-  stand: { art: 'baseSashaStand', w: 204, h: 431, cx: 100, ball: [170, 388], back: [72, 185] },
-  knee: { art: 'baseSashaKnee', w: 194, h: 430, cx: 80, ball: [160, 190], back: [68, 180] },
+  stand: { art: 'baseSashaStand', w: 204, h: 431, cx: 100, ball: [170, 388], back: [65, 170] },
+  knee: { art: 'baseSashaKnee', w: 194, h: 430, cx: 80, ball: [160, 190], back: [61, 165] },
   knee2: { art: 'baseSashaKnee2', w: 204, h: 427, cx: 119, ball: [32, 184], back: [112, 185] },
   joy: { art: 'baseSashaJoy', w: 200, h: 421, cx: 100, back: [90, 180] },
   joy1: { art: 'baseSashaJoy1', w: 158, h: 422, cx: 79, back: [72, 180] },

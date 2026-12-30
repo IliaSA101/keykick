@@ -172,17 +172,17 @@ describe('вход на Дом (068 Т7)', () => {
   });
 
   it('К4 / К5: С1 — за вход одно окно: комикс → автопремьера видео → выпуск газеты', () => {
-    // Ловит: два сюжетных окна подряд (ТЗ-10.11, 074-Р6): на cur = 6 открыты «Завязка», видео 1 и выпуск 1.
-    const a = enterHome(emptyStory(), { cur: 6, cup: none, day: 3 });
+    // Ловит: два сюжетных окна подряд (ТЗ-10.11, 074-Р6, 078 М6): на cur = 8 открыты «Завязка», видео 1 и выпуск 1.
+    const a = enterHome(emptyStory(), { cur: 8, cup: none, day: 3 });
     expect(a.window).toEqual({ kind: 'comic', id: 'intro' });
     expect(a.story.papers['1']).toEqual({ day: 3, shown: false });
-    const b = enterHome(a.story, { cur: 6, cup: none, day: 3 });
+    const b = enterHome(a.story, { cur: 8, cup: none, day: 3 });
     expect(b.window).toEqual({ kind: 'video', id: '1' });
     expect(b.story.videos?.['1']).toBe(3);
-    const c = enterHome(b.story, { cur: 6, cup: none, day: 3 });
+    const c = enterHome(b.story, { cur: 8, cup: none, day: 3 });
     expect(c.window).toEqual({ kind: 'paper', n: 1 });
     expect(c.story.papers['1']?.shown).toBe(true);
-    expect(enterHome(c.story, { cur: 6, cup: none, day: 3 }).window).toBeNull();
+    expect(enterHome(c.story, { cur: 8, cup: none, day: 3 }).window).toBeNull();
   });
 
   it('К4: две вехи за вход — выпуски по одному, по номеру (050-Р33)', () => {
@@ -529,8 +529,8 @@ describe('комиксы Двора на Доме (068 Т7-3)', () => {
     expect(a.story.comics.intro).toBe(3);
     expect(a.story.papers['1']?.shown).toBe(false);
     const b = enterHome(a.story, { ...got.ctx, cup: none });
-    expect(b.window).toEqual({ kind: 'video', id: '1' });
-    expect(enterHome(b.story, { ...got.ctx, cup: none }).window).toEqual({ kind: 'paper', n: 1 });
+    expect(b.window).toEqual({ kind: 'paper', n: 1 });
+    expect(enterHome(b.story, { ...got.ctx, cur: 8, cup: none }).window).toEqual({ kind: 'video', id: '1' });
   });
 
   it('068-Т7-К6 условия входа: стенд, повторный вход, вторая вкладка, нет игрока или входа правил — вход не считается; иначе числа клуба идут в выпуски', () => {

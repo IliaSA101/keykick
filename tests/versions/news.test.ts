@@ -115,20 +115,23 @@ describe('«Что нового»: кому и сколько', () => {
     expect(pendingNews(list, '1.9.0', APP_VERSION)).toEqual(items);
   });
 
-  it('К5 (077 Т5): патч 2.0.1 — пустой kid (010-Р4 без автоокна), родительские пункты на русском без {…}, ручной latestKidNews отдаёт 4 карточки 2.0.0', () => {
-    // Ловит: пропажу записи 2.0.1 в news.json, случайное автоокно детям после минорного патча 2.0.0→2.0.1, латиницу/сырые шаблоны в parent или потерю карточек 2.0.0 в ручном окне.
+  it('К5 (078 М14): релиз 2.0.2 — пустой kid (010-Р4 без автоокна), родительские пункты на русском без {…}, ручной latestKidNews отдаёт 4 карточки 2.0.0', () => {
+    // Ловит: пропажу записи 2.0.2 в news.json, случайное автоокно детям после обновления 2.0.1→2.0.2, латиницу/сырые шаблоны в parent или потерю карточек 2.0.0 в ручном окне.
     const list = newsJson as NewsEntry[];
-    expect(APP_VERSION).toBe('2.0.1');
-    const patch = list.find((n) => n.version === '2.0.1');
-    expect(patch).toBeDefined();
-    expect(patch!.kid).toEqual([]);
-    expect(patch!.parent.length).toBeGreaterThanOrEqual(4);
-    for (const line of patch!.parent) {
-      expect(/[A-Za-z]/.test(line), line).toBe(false);
-      expect(line.includes('{') || line.includes('}'), line).toBe(false);
+    expect(APP_VERSION).toBe('2.0.2');
+    for (const ver of ['2.0.2', '2.0.1']) {
+      const patch = list.find((n) => n.version === ver);
+      expect(patch, ver).toBeDefined();
+      expect(patch!.kid, ver).toEqual([]);
+      expect(patch!.parent.length, ver).toBeGreaterThanOrEqual(4);
+      for (const line of patch!.parent) {
+        expect(/[A-Za-z]/.test(line), `${ver}: ${line}`).toBe(false);
+        expect(line.includes('{') || line.includes('}'), `${ver}: ${line}`).toBe(false);
+      }
     }
+    expect(pendingNews(list, '2.0.1', APP_VERSION)).toEqual([]);
     expect(pendingNews(list, '2.0.0', APP_VERSION)).toEqual([]);
     expect(latestKidNews(list, APP_VERSION)).toHaveLength(4);
-    expect(parentNews(list, APP_VERSION).map((n) => n.version)).toEqual(['2.0.1', '2.0.0']);
+    expect(parentNews(list, APP_VERSION).map((n) => n.version)).toEqual(['2.0.2', '2.0.1', '2.0.0']);
   });
 });

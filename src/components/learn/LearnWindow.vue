@@ -24,6 +24,7 @@ import Forms from './games/Forms.vue';
 import Mouse from './games/Mouse.vue';
 import Puzzle from './games/Puzzle.vue';
 import Tab from './games/Tab.vue';
+import GameCountdown from './GameCountdown.vue';
 import LearnEnd from './LearnEnd.vue';
 import LearnSide from './LearnSide.vue';
 
@@ -53,25 +54,33 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: []; second: []; next: [id: string]; again: []; done: [r: { end: EndModel; rights: RightsCard | null }] }>();
 
+/** 6 клавиатурных игр на секундомер с отсчётом `3 · 2 · 1` (078 М8); мышиные `mouse` и `pairs` стартуют сразу. */
+const COUNTDOWN_GAMES = new Set(['arrows', 'tab', 'keyboard', 'squad', 'board', 'roster']);
+
 const t = ru.learn;
 const cur = ref<LearnFlow>(props.flow);
+const counting = ref(false);
 const miss = ref<Miss | null>(props.miss ?? null);
 const stepAt = ref(globalThis.performance.now());
 const tick = ref(Date.now());
 const titleId = useId();
 const clock = (): number => props.frozenNow ?? Date.now();
 let timer: ReturnType<typeof globalThis.setInterval> | undefined;
-watch(() => props.flow, (f) => void ((cur.value = f), (miss.value = props.miss ?? null)));
+watch(() => props.flow, (f) => {
+  cur.value = f;
+  miss.value = props.miss ?? null;
+  counting.value = false;
+});
 
 const f = computed(() => cur.value);
 const name = computed(() => gameName(f.value.game));
 const goldTime = computed(() => mmss((GAMES.find((g) => g.id === f.value.game)?.t ?? 0) * 1000));
 const letter = computed(() => f.value.ctx.learned[0] ?? '');
-const isNew = computed(() => f.value.step === 'start' && props.before.step === 0 && props.before.best === null);
+const isNew = computed(() => f.value.step === 'start' && !counting.value && props.before.step === 0 && props.before.best === null);
 const end = computed(() => (f.value.step === 'end' ? endOf(f.value, props.before) : null));
 const time = computed(() => mmss(f.value.run?.ms ?? (f.value.run ? (props.frozenNow ?? tick.value) - f.value.run.startedAt : 0)));
-const ladder = computed<Ladder>(() => (end.value ? endLadder(end.value.tier) : f.value.step === 'play' ? playLadder(f.value.play?.s.misses ?? 0) : ['', '', '']));
-const progress = computed(() => (f.value.play ? progressOf(f.value.play) : undefined));
+const ladder = computed<Ladder>(() => (end.value ? endLadder(end.value.tier) : f.value.step === 'play' || counting.value ? playLadder(f.value.play?.s.misses ?? 0) : ['', '', '']));
+const progress = computed(() => (f.value.play ? progressOf(f.value.play) : counting.value && shown.value ? progressOf(shown.value) : undefined));
 /** Что рисует арена: в игре — её состояние, на старте — первое поле (без ввода: шаг не `play`). */
 const shown = computed(() => f.value.play ?? (f.value.step === 'start' ? playOf(f.value, ARENA_ASPECT) : null));
 
@@ -113,9 +122,23 @@ function focusPrimary(): void {
   });
 }
 watch(() => f.value.step, focusPrimary);
-function begin(): void {
+function startPlay(): void {
   cur.value = beginLearn(cur.value, clock(), ARENA_ASPECT);
   reset();
+}
+function finishCountdown(): void {
+  if (!counting.value) return;
+  counting.value = false;
+  startPlay();
+}
+function begin(): void {
+  if (counting.value || cur.value.step !== 'start') return;
+  if (props.frozenNow === undefined && COUNTDOWN_GAMES.has(cur.value.game)) {
+    counting.value = true;
+    void nextTick(() => card.value?.focus({ preventScroll: true }));
+  } else {
+    startPlay();
+  }
 }
 const again = (): void => emit('again');
 function feed(input: GameInput): void {
@@ -137,6 +160,18 @@ function act(action: FormsAction): void {
   if (p !== null && isFormsPlay(p)) feed({ game: p.game, action });
 }
 function onKey(e: KeyboardEvent): void {
+  if (counting.value) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      counting.value = false;
+      emit('close');
+    } else if (e.key !== ' ' && e.code !== 'Space' && e.key !== 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    return;
+  }
   const s = f.value;
   const listOpen = card.value?.querySelector('[aria-expanded="true"]') != null;
   const plainButton = e.target instanceof HTMLButtonElement && !e.target.classList.contains('primary');
@@ -170,7 +205,7 @@ onBeforeUnmount(() => {
     <section
       ref="card"
       class="card panel win"
-      :class="f.step"
+      :class="[f.step, { play: counting }]"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
@@ -198,6 +233,16 @@ onBeforeUnmount(() => {
         >{{ t.schoolLink.replace('{kind}', school) }}</span>
         <KeyButton
           v-if="f.step === 'play'"
+          quiet
+          class="head-close"
+          tabindex="-1"
+          :sub="ru.kit.esc"
+          @click="emit('close')"
+        >
+          {{ ru.kit.close }}
+        </KeyButton>
+        <KeyButton
+          v-else-if="counting"
           quiet
           class="head-close"
           tabindex="-1"
@@ -278,9 +323,14 @@ onBeforeUnmount(() => {
               ✗ {{ strip }}
             </p>
           </div>
+          <GameCountdown
+            v-if="counting"
+            :static-motion="frozenNow !== undefined"
+            @done="finishCountdown"
+          />
         </div>
         <LearnSide
-          :mode="f.step"
+          :mode="counting ? 'play' : f.step"
           :game="f.game"
           :ladder="ladder"
           :gold-time="goldTime"
@@ -293,7 +343,7 @@ onBeforeUnmount(() => {
         />
       </div>
       <div
-        v-if="f.step === 'start'"
+        v-if="f.step === 'start' && !counting"
         class="foot"
       >
         <KeyButton

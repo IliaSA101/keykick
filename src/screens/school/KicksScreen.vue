@@ -7,6 +7,7 @@
  */
 import { computed, inject, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { learnedLessonNo } from '../../app/coach/run';
 import { fill } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
 import { chainNext, chainSave, endChain, escChain, schoolOpenOf } from '../../app/result/chain';
@@ -52,7 +53,8 @@ const run = ref<TourRun | null>(null);
 /** Прибавлено к «Знатоку» на итоге; null — тур ещё идёт. */
 const gained = ref<number | null>(null);
 const fail = ref<string | null>(null);
-const letters = (): string => lettersLearned(pack.pack.value?.lessons.stages ?? [], stageOf(input.value?.cur ?? 1));
+const letters = (): string =>
+  lettersLearned(pack.pack.value?.lessons.stages ?? [], stageOf(learnedLessonNo(input.value?.cur ?? 1, input.value?.stars)));
 
 // тур строим, когда пакет и банк задач ответили параллельно; сеанс не `ok` — записать некуда, звено пропускаем
 onSchoolTasksReady(pack.state, (bank) => {
@@ -199,10 +201,11 @@ useTourKeys({
 .bg { position: absolute; inset: 0; background: linear-gradient(rgb(21 20 58 / 0.6) 0, rgb(21 20 58 / 0.6) 42px, rgb(21 20 58 / 0.4) 110px), url('/art/school/class.webp') center / cover no-repeat; }
 /* лист по центру, как у итога тура (Э3.17): номера над ним, под ним — «Ответить», «+1 к Знатоку» и «Дальше» (пропуск) */
 .sheet { position: absolute; left: calc(var(--stage-inset, 0px) + 159px); top: 100px; width: 820px; max-height: 420px; display: flex; flex-direction: column; overflow-y: auto; padding: 14px 24px 16px; }
-.zad { margin-top: 10px; font-size: 13px; font-weight: 800; }
-.kind { color: #6b6b76; font-size: 14px; }
-.warn { color: var(--paper-wrong); font-weight: 700; }
-.ans { display: flex; align-items: center; gap: 14px; padding-top: 14px; }
+.sheet :deep(.nums) { flex: none; }
+.zad { flex: none; margin-top: 10px; font-size: 13px; font-weight: 800; }
+.kind { flex: none; color: #6b6b76; font-size: 14px; }
+.warn { flex: none; color: var(--paper-wrong); font-weight: 700; }
+.ans { flex: none; display: flex; align-items: center; gap: 14px; padding-top: 14px; }
 .ans button { border: 0; font-family: inherit; cursor: pointer; }
 .ans button:focus-visible { outline: 3px solid var(--paper-focus); outline-offset: 2px; }
 .gain { margin-left: auto; font-weight: 800; }

@@ -260,7 +260,7 @@ const snapshot = (): ProbeInput => ({
         {{ t.manual.setAndGo }}
       </KeyButton>
       <a
-        class="pr-go-chip"
+        class="key-btn md quiet pr-go-chip"
         href="#/home"
       >
         {{ t.go }}
@@ -290,6 +290,7 @@ const snapshot = (): ProbeInput => ({
 .pr-check { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 6px; font-weight: 700; }
 .pr-main { background: #257d20; color: #fff; box-shadow: none; }
 .pr-main:hover:not(:disabled) { background: #1e691a; }
-.pr-go-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--paper-button); border-radius: 12px; background: #eef3fc; color: var(--paper-button); font-size: 14px; font-weight: 700; text-decoration: none; }
-.pr-go-chip:hover { background: var(--paper-button); color: var(--paper-button-text); }
+.pr-go-chip { text-decoration: none; }
+a.pr-go-chip:hover,
+a.pr-go-chip:focus-visible { background: #f2f5f8; color: var(--paper-text); }
 </style>

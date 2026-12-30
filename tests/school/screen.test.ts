@@ -381,20 +381,20 @@ describe('К2 Школа: журнал — готовая эмблема, все
 describe('К2 Школа: вход в тур и «Пересдать» (067-Р97)', () => {
   const day = { today: '2026-11-19', todayN: 1 };
 
-  // Ловит: тур открывается без матча дня (проверка по входу Дома, а он null без пакета) или при сеансе не ok
-  it('К2 Ш-З4: без матча дня — «после матча»; сеанс не ok — закрыто с причиной; ok и матч — открыто', () => {
+  // Ловит: сеанс не ok не блокирует вход в тур или замок «после матча» вернулся в tourGate (078 М4)
+  it('К2 Ш-З4: без матча дня Школа открыта (078 М4); сеанс не ok — закрыто с причиной', () => {
     expect(matchPlayed(day, '2026-11-19')).toBe(true);
     expect(matchPlayed({ today: '2026-11-18', todayN: 3 }, '2026-11-19')).toBe(false); // матч был вчера
     expect(matchPlayed({ today: '2026-11-19', todayN: 0 }, '2026-11-19')).toBe(false);
     expect(matchPlayed({ today: null, todayN: 0 }, '2026-11-19')).toBe(false);
     expect(tourGate('ok', true)).toEqual({ kind: 'open' });
-    expect(tourGate('ok', false)).toEqual({ kind: 'afterMatch' });
+    expect(tourGate('ok', false)).toEqual({ kind: 'open' });
     for (const st of ['busy', 'readonly', 'quota', 'conflict', 'broken'] as const) {
       const g = tourGate(st, true);
       expect(g.kind).toBe('blocked');
       expect(g).toMatchObject({ text: blockText(st) });
     }
-    expect(tourGate('readonly', false).kind).toBe('blocked'); // причина сеанса важнее «после матча»
+    expect(tourGate('readonly', false).kind).toBe('blocked');
   });
 
   // Ловит: сбой записи итога молчит — ребёнок думает, что тур сохранён
@@ -429,37 +429,31 @@ describe('К2 Школа: вход в тур и «Пересдать» (067-Р97
     expect(afterResult(taken, { schoolOpen: true }, 0)).toEqual(['kicks']);
     const onlyRepeat: School = { ...emptySchool(), tours: [{ ...entry(1, 'repeat', 0), day: today }] };
     expect(afterResult(chainSave(album, dayRow, onlyRepeat, today, []), { schoolOpen: true }, 0)).toEqual(['tourWaits']);
-    // тренажёр вида 5 пропущен: все туры идут видом «повтор» (ТЗ-6.9); тур дня сдан — «штрафные», иначе «Тур ждёт» зовёт вечно
+    // 078 М4: ожидание тренажёра снято (`waitingKind === null`) — повтор за сегодня не заменяет тур дня нумерации
     const past = [1, 2, 3, 4].map((n) => ({ ...entry(n, kindOf(n).id), day: '2026-11-18' }));
     const skipped: School = { ...emptySchool(), trainerSkip: ['multi'], tours: past };
-    expect(chainSave(album, dayRow, skipped, today, []).tourWaits).toBe(true); // сегодня туров ещё нет
-    const waitingTaken: School = { ...skipped, tours: [...past, { ...entry(4, 'repeat', 0), day: today }] };
-    expect(chainSave(album, dayRow, waitingTaken, today, []).tourWaits).toBe(false);
-    expect(afterResult(chainSave(album, { ...dayRow, todayN: 3 }, waitingTaken, today, []), { schoolOpen: true }, 0)).toEqual(['kicks']);
-    // тренажёр взят — тур обычный, повтор за сегодня его не заменяет
-    expect(tourWaits(waitingTaken, dayRow, today, ['multi'])).toBe(true);
-    expect(tourWaits({ ...waitingTaken, trainerSkip: [] }, dayRow, today, [])).toBe(true);
+    expect(chainSave(album, dayRow, skipped, today, []).tourWaits).toBe(true);
+    const repeatToday: School = { ...skipped, tours: [...past, { ...entry(4, 'repeat', 0), day: today }] };
+    expect(chainSave(album, dayRow, repeatToday, today, []).tourWaits).toBe(true);
+    expect(tourWaits(repeatToday, dayRow, today, ['multi'])).toBe(true);
+    expect(tourWaits({ ...repeatToday, trainerSkip: [] }, dayRow, today, [])).toBe(true);
   });
 
-  // Ловит: «Тур ждёт» не видит тренажёр, взятый на Базе после пропуска (Р146): ожидание не снимается, тур вида не предлагается
-  it('К2 Р146: тренажёр взят после пропуска — ожидание снято и «Тур ждёт» зовёт тур вида; не взят — ждёт, повтор тур дня закрывает', () => {
+  // Ловит: возврат блокировки waitingKind после пропуска тренажёра (078 М4)
+  it('К2 Р146 (078 М4): waitingKind всегда null — пропуск тренажёра не блокирует нумерованный тур', () => {
     const album = { packs: 0, shown: 0, bag: [] } as never;
     const past = [1, 2, 3, 4].map((n) => ({ ...entry(n, kindOf(n).id), day: '2026-11-18' }));
     const skipped: School = { ...emptySchool(), trainerSkip: ['multi'], tours: past };
-    const taken: School = { ...skipped, tours: [...past, { ...entry(4, 'repeat', 0), day: today }] }; // тур дня сдан повтором, пока вид ждал
+    const repeatToday: School = { ...skipped, tours: [...past, { ...entry(4, 'repeat', 0), day: today }] };
     const day3 = { ...dayRow, todayN: 3 };
-    const notTaken = trainersDone({ squad: { step: 0 } }); // игра открыта, но ступени нет
+    const notTaken = trainersDone({ squad: { step: 0 } });
     const bronze = trainersDone({ squad: { step: 1 } });
-    expect(waitingKind(skipped, notTaken)).toBe('multi');
+    expect(waitingKind(skipped, notTaken)).toBeNull();
     expect(waitingKind(skipped, bronze)).toBeNull();
-    expect(afterResult(chainSave(album, day3, taken, today, notTaken), { schoolOpen: true }, 0)).toEqual(['kicks']);
-    expect(afterResult(chainSave(album, day3, taken, today, bronze), { schoolOpen: true }, 0)).toEqual(['tourWaits']);
-    expect(tourWaits(taken, day3, today, notTaken)).toBe(false);
-    expect(tourWaits(taken, day3, today, bronze)).toBe(true);
-    expect(schoolExtras(taken, day3, today, bronze).tourWaits).toBe(true); // Дом: подпись «тур ждёт»
-    expect(schoolExtras(taken, day3, today, notTaken).tourWaits).toBe(false);
-    expect(tourWaits(skipped, day3, today, notTaken)).toBe(true); // сегодня туров ещё нет — ждёт в обоих случаях
-    expect(tourWaits(skipped, day3, today, bronze)).toBe(true);
+    expect(afterResult(chainSave(album, day3, repeatToday, today, notTaken), { schoolOpen: true }, 0)).toEqual(['tourWaits']);
+    expect(afterResult(chainSave(album, day3, repeatToday, today, bronze), { schoolOpen: true }, 0)).toEqual(['tourWaits']);
+    expect(schoolExtras(repeatToday, day3, today, notTaken).tourWaits).toBe(true);
+    expect(schoolExtras(skipped, day3, today, bronze).tourWaits).toBe(true);
   });
 
   // Ловит: «Тренажёр» ведёт не в игру своего вида или в игру, которой окно не играет

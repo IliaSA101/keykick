@@ -156,7 +156,7 @@ function startLesson(lessonNo: number): void {
             <p class="pa-hint">
               {{ t.frame.lead }}
             </p>
-            <div class="pa-row">
+            <div class="pa-row pr-frame-row">
               <label class="pa-fld pr-code-fld">{{ t.frameCode }}
                 <input
                   v-model="code"
@@ -239,6 +239,7 @@ function startLesson(lessonNo: number): void {
 .pr-card-h { margin: 0; font-size: 15px; }
 .pa-fld { font-weight: 700; font-size: 12px; }
 .pr-code-fld { margin-top: 0; }
+.pr-frame-row { align-items: flex-end; }
 .pr-in { box-sizing: border-box; width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--paper-border); border-radius: 10px; background: #fff; color: inherit; font: inherit; }
 .pr-code { width: 148px; }
 .pr-bad { border: 2px solid var(--paper-wrong); }

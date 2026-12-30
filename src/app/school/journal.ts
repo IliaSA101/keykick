@@ -10,7 +10,7 @@ import type { HomeInput } from '../../engine/home';
 import { stadiumView } from '../../engine/home/stadium';
 import { tacticForTour } from '../../engine/school/finish';
 import { EMBLEM_FULL, emblemN, expertProgress, partOf } from '../../engine/school/medal';
-import { KINDS, REPEAT_KIND, kindOf, lastNumbered, repeatDue, repeatStep, waitingKind } from '../../engine/school/order';
+import { KINDS, REPEAT_KIND, kindOf, lastNumbered, repeatDue, repeatStep } from '../../engine/school/order';
 import type { School, Tour } from '../../engine/school/section';
 import { wornOf } from '../base/play';
 
@@ -72,14 +72,12 @@ export function fixedOf(t: Tour): JournalRow['fixed'] {
 export const needsGrade = (school: School | null): boolean => school !== null && school.grade === null;
 
 /**
- * Ждёт ли тур на Доме (ТЗ-6.1): сегодня сыгран хотя бы один матч и тур дня ещё не взят. Тур дня — запись нумерации за сегодня;
- * повтор по расписанию (025 А7-Р9) его не заменяет. Но пока следующий тур — ожидание тренажёра (`waitingKind`), все туры идут
- * видом повтора, и любая запись за сегодня — это тур дня (067-Р146), иначе «Тур ждёт» зовёт после каждого матча вечно.
- * `done` — виды с взятым тренажёром (Р203): ожидание снято, тур дня за сегодня — только запись нумерации.
+ * Ждёт ли тур на Доме (ТЗ-6.1, 078 М4): сегодня сыгран хотя бы один матч и тур нумерации за сегодня ещё не взят;
+ * повтор по расписанию (025 А7-Р9) его не заменяет. Блокировка ожиданием тренажёра снята (`waitingKind === null`).
  */
-export function tourWaits(school: School, day: Pick<Day, 'today' | 'todayN'>, today: string, done: readonly string[]): boolean {
+export function tourWaits(school: School, day: Pick<Day, 'today' | 'todayN'>, today: string, _done: readonly string[] = []): boolean {
   const todays = school.tours.filter((t) => t.day === today);
-  const taken = todays.some((t) => t.kind !== REPEAT_KIND) || (todays.length > 0 && waitingKind(school, done) !== null);
+  const taken = todays.some((t) => t.kind !== REPEAT_KIND);
   return day.today === today && day.todayN >= 1 && !taken;
 }
 

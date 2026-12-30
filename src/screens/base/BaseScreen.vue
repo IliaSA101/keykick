@@ -52,12 +52,12 @@ const sections = computed(() => (session.player.value.kind === 'ok' ? session.pl
 const club = computed(() => data<Club>('club', clubDef.empty()));
 /** Надетая в Раздевалке форма: карточки игр (позы Саши) и фишки учебных игр (06.12). */
 const worn = computed(() => wornOf(sections.value));
-/** Урок ребёнка (не больше 32) — один поиск на учебные и на панель «Минута тренера». */
-const courseLesson = computed(() => (input.value ? minuteLesson(pack.pack.value, input.value.cur) : null));
-/** Номер урока и его выученные буквы — от них зависит, какие учебные собираются. */
-const lesson = computed<{ n: number; keys: string } | null>(() => (input.value && pack.pack.value ? { n: Math.min(input.value.cur, 32), keys: courseLesson.value?.keys ?? '' } : null));
+/** Последний изученный урок (cur - 1, не ниже звёзд) — один поиск на буквы учебных игр и панель «Минута тренера» (078 М2). */
+const courseLesson = computed(() => (input.value ? minuteLesson(pack.pack.value, input.value.cur, input.value.stars) : null));
+/** Урок ребёнка (cur — для порогов открытия игр, синхронно с `useBase.ts`) и выученные буквы `courseLesson`. */
+const lesson = computed<{ n: number; keys: string } | null>(() => (input.value && pack.pack.value ? { n: input.value.cur, keys: courseLesson.value?.keys ?? '' } : null));
 /** Цвет фишек соперника в учебной игре — форма команды двора урока при надетой форме (067-Р216, как у BreakLearn). */
-const rivalBody = computed(() => (lesson.value ? rivalBodyOf(rivalOf(lesson.value.n), worn.value.kit) : undefined));
+const rivalBody = computed(() => (lesson.value ? rivalBodyOf(rivalOf(Math.min(lesson.value.n, 32)), worn.value.kit) : undefined));
 // кадр стенда (только в разработке): доска рекордов открыта сразу, Кубок сыгран (Штрафной открыт); в игре факт — из сохранения
 const standProvider = inject<(() => { board?: boolean; cup?: boolean }) | null>('kk-base-stand', null);
 const isStand = standProvider !== null;
@@ -67,7 +67,7 @@ const view = computed(() => {
   const l = lesson.value;
   const c = ctx.value;
   if (!l || !c) return null;
-  return baseScreen(sections.value, c, breakCtx(sections.value, { lesson: input.value?.cur ?? l.n, keys: l.keys, entries: [], now: now(), day: today() }));
+  return baseScreen(sections.value, c, breakCtx(sections.value, { lesson: l.n, keys: l.keys, entries: [], now: now(), day: today() }));
 });
 // панель «Минута тренера» (067 Т25, Р173): две трудные клавиши раздела `coach`, не хватает — свежие клавиши урока (Р280)
 const coachData = computed(() => data<CoachKeys>(coachDef.name, coachDef.empty()));

@@ -26,6 +26,7 @@ const {
   scope, scopeItems, canAddMore, showProbe, subtabs, activeTab, selectScope, selectTab,
   openFilePicker, openAddPlayer, saveCurrentPlayerFile, playerSub, currentCopyGroup,
   refresh, holds, headerStuckRows, ops, setPreset, stepAttack, methodAttack,
+  setVolumePreset, stepVolumeRows, stepVolumePct,
   levelProps, sharedProps, version, next, history, oldUrl,
   player, dash, remindDays, clubName, lessonName, courseKey, course, dayData, timeView,
 } = useParentScreen(
@@ -162,6 +163,9 @@ const {
           @set-preset="setPreset"
           @step-rule="stepAttack"
           @method-rule="methodAttack"
+          @set-volume-preset="setVolumePreset"
+          @step-volume-rows="stepVolumeRows"
+          @step-volume-pct="stepVolumePct"
           @rename="(n) => player && ops.rename(player.pid, n)"
         />
 

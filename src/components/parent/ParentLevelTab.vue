@@ -5,14 +5,14 @@
  * и переименование игрока (общие «Перерыв по таймеру» и «Добавить игрока» вынесены в масштаб «Общие»).
  */
 import { computed, ref, watch } from 'vue';
-import type { MatchSettings, StrictPreset } from '../../engine/match/section';
+import type { MatchSettings, StrictPreset, VolumePreset } from '../../engine/match/section';
 import { normalizePlayerName } from '../../engine/players/name';
 import { GRADES } from '../../engine/school/level';
 import { ru } from '../../i18n/ru';
 import KeyButton from '../kit/KeyButton.vue';
 import ParentAttack from './ParentAttack.vue';
 import ParentLesson from './ParentLesson.vue';
-import type { AttackSteps, LessonItem } from './types';
+import type { AttackSteps, LessonItem, MethodLessonView, VolumeSteps } from './types';
 
 const props = defineProps<{
   playerPid: string;
@@ -22,7 +22,8 @@ const props = defineProps<{
   grade: number | null;
   rule: MatchSettings;
   attackSteps: AttackSteps;
-  methodLesson: { no: number; g: number; c: number; rows: number } | null;
+  volumeSteps: VolumeSteps;
+  methodLesson: MethodLessonView | null;
   methodOn: boolean;
   busy: boolean;
   notes: { lesson: string; grade: string; rule: string; rename: string };
@@ -34,6 +35,9 @@ const emit = defineEmits<{
   setPreset: [preset: StrictPreset];
   stepRule: [field: 'goalMax' | 'concedeMin', delta: 1 | -1];
   methodRule: [];
+  setVolumePreset: [preset: VolumePreset];
+  stepVolumeRows: [delta: 1 | -1];
+  stepVolumePct: [delta: 1 | -1];
   rename: [name: string];
 }>();
 
@@ -141,6 +145,7 @@ const canRename = computed(() => normalizePlayerName(renameText.value) !== null 
         v-if="playerPid"
         :rule="rule"
         :steps="attackSteps"
+        :volume-steps="volumeSteps"
         :name="playerName"
         :lesson="methodLesson"
         :method-on="methodOn && !busy"
@@ -148,6 +153,9 @@ const canRename = computed(() => normalizePlayerName(renameText.value) !== null 
         @preset="(id) => emit('setPreset', id)"
         @step="(f, d) => emit('stepRule', f, d)"
         @method="emit('methodRule')"
+        @volume-preset="(id) => emit('setVolumePreset', id)"
+        @step-rows="(d) => emit('stepVolumeRows', d)"
+        @step-pct="(d) => emit('stepVolumePct', d)"
       />
       <p
         v-if="notes.rule"

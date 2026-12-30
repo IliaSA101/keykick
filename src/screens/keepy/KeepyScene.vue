@@ -4,6 +4,7 @@
  * Слой 1920×1080 масштабируется в базовые px экрана. Мяч нарисован в спрайте Саши (у колена), по зоне падает буква-плашка; ничего не считает.
  */
 import { computed } from 'vue';
+import { keepyBackPrint } from '../../app/base/keepy';
 import { artUrl } from '../../art/assets';
 import { useKitSprites } from '../../components/home/crowdTint';
 import { shirtInk } from '../../engine/club/paint';
@@ -26,14 +27,19 @@ const props = defineProps<{
   sign?: number | null;
   /** Надетая форма: перекраска позы Саши и контрастный цвет надписи на спине. */
   kit?: ClubKit | null;
+  /** Имя игрока на спине (пусто — фолбэк `ru.base.keepy.back.name`, 078 М3). */
+  backName?: string;
+  /** Номер на спине (0 или не задан — фолбэк `ru.base.keepy.back.num`, 078 М3). */
+  backNumber?: number;
 }>();
 
 const t = ru.base.keepy;
+const backPrint = computed(() => keepyBackPrint(props.backName, props.backNumber));
 const spot = computed(() => place(props.pose));
 const allSashaSrc = Object.values(SPRITES).map((s) => artUrl(s.art));
 const sashaSrc = computed(() => artUrl(SPRITES[props.pose].art));
 const sashaSprite = useKitSprites(() => allSashaSrc, () => props.kit);
-const backInk = computed(() => (props.kit ? shirtInk(props.kit).fill : '#fff'));
+const backInk = computed(() => (props.kit ? shirtInk(props.kit) : { fill: '#ffffff', outline: '#1f1f1f' }));
 const bg = computed(() => `url('${artUrl('baseBgBase')}')`);
 const plate = computed(() => {
   const ball = spot.value.ball;
@@ -82,9 +88,9 @@ const open = { left: SHIFT + OPENING.x * 1920, top: OPENING.y * 1080, width: OPE
     >
     <div
       class="name"
-      :style="{ left: `${spot.back[0] - 60}px`, top: `${spot.back[1] - 18}px`, color: backInk }"
+      :style="{ left: `${spot.back[0] - 60}px`, top: `${spot.back[1] - 18}px`, color: backInk.fill, '--ink-outline': backInk.outline }"
     >
-      <b>{{ t.back.name }}</b><i>{{ t.back.num }}</i>
+      <b :style="{ fontSize: `${backPrint.nameSize}px` }">{{ backPrint.name }}</b><i>{{ backPrint.num }}</i>
     </div>
     <svg
       v-if="spot.ball"
@@ -143,8 +149,8 @@ const open = { left: SHIFT + OPENING.x * 1920, top: OPENING.y * 1080, width: OPE
 .sign { filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.45)); overflow: visible; }
 .shadow { position: absolute; width: 250px; height: 40px; border-radius: 50%; background: #000; opacity: 0.35; filter: blur(6px); }
 .sasha { position: absolute; display: block; }
-.name { position: absolute; width: 120px; display: flex; flex-direction: column; align-items: center; color: #fff; transform: scaleX(0.88); line-height: 1; }
-.name b { font-size: 16px; font-weight: 800; letter-spacing: 0.03em; }
+.name { position: absolute; width: 120px; display: flex; flex-direction: column; align-items: center; color: #fff; transform: scaleX(0.88); line-height: 1; -webkit-text-stroke: 2.5px var(--ink-outline, #1f1f1f); paint-order: stroke fill; }
+.name b { font-size: 16px; font-weight: 800; letter-spacing: 0.03em; white-space: nowrap; }
 .name i { font-style: normal; font-size: 56px; font-weight: 800; margin-top: 2px; }
 .zone { position: absolute; box-sizing: border-box; width: 660px; height: 200px; border-radius: 20px; background: rgb(47 179 96 / 0.13); border: 4px dashed #8ff0b4; }
 .zone.hot { background: rgb(47 179 96 / 0.3); border-style: solid; }

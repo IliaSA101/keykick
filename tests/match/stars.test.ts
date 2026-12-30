@@ -169,5 +169,8 @@ describe('К2 (074-Р3): динамический форматтер порог�
     expect(starGoalText(4, 'strict')).toBe('★★★ — до 2 ош.');
     expect(starGoalText(3, 'soft')).toBe('★★★ — от 97,5 %');
     expect(starGoalText(3, 'custom')).toBe('★★★ — до 4 ош.');
+    // Явный снимок maxErrors из state.rules имеет приоритет над длиной одной нарезанной атаки (078 Т2)
+    expect(starGoalText(2, 'classic', 5)).toBe('★★★ — до 5 ош.');
+    expect(starGoalText(2, 'soft', null)).toBe('★★★ — от 97,5 %');
   });
 });

@@ -129,15 +129,15 @@ describe('К2 Школа: тур', () => {
     expect(again.tasks.map((x) => x.id).filter((id) => first.save.school.solved.includes(id))).toEqual([]);
   });
 
-  // Ловит: тренажёр пропущен — а тур всё равно нового вида
-  it('К2 ТЗ-6.9: перед новым видом с тренажёром — карточка; пропуск — тур прежних видов, без части эмблемы', () => {
+  // Ловит: вечный цикл TrainerCard после skipTrainer или блокировку нового вида (078 М4)
+  it('К2 ТЗ-6.9 (078 М4): перед новым видом с тренажёром — карточка; пропуск сразу открывает настоящий тур вида', () => {
     const school: School = { ...emptySchool(), tours: [1, 2, 3, 4].map((n) => entry(n, kindOf(n).id)) };
     const multi = Array.from({ length: 6 }, (_, i) => ({ ...num(100 + i), id: `m-${i}`, answer: { kind: 'multi' as const, options: ['а', 'б'], correct: [0] } }));
     const t = tourPlan(school, [...bank(10), ...multi], 4, 1);
     expect(t).toMatchObject({ n: 5, kind: 'multi', trainer: 'multi', waiting: null });
     const skipped = tourPlan(skipTrainer(school, 'multi'), [...bank(10), ...multi], 4, 1);
-    expect(skipped).toMatchObject({ repeat: true, waiting: 'multi', trainer: null, kind: 'repeat' });
-    expect(skipped.tasks.every((x) => x.answer.kind !== 'multi')).toBe(true);
+    expect(skipped).toMatchObject({ n: 5, repeat: false, waiting: null, trainer: null, kind: 'multi' });
+    expect(skipped.tasks.every((x) => x.answer.kind === 'multi')).toBe(true);
     expect(tourPlan(skipTrainer(school, 'multi'), [...bank(10), ...multi], 4, 1, { trainerDone: ['multi'] })).toMatchObject({ kind: 'multi', trainer: null, repeat: false });
     expect(tourPlan(emptySchool(), bank(6), 4, 1).trainer).toBeNull();
   });
@@ -239,13 +239,13 @@ describe('К2 Школа: журнал и повторный итог (ревь�
     expect(finishKicks(a.save, k, { ref: 'k-2' }).knower).toBe(3);
   });
 
-  // Ловит: sid различает туры только по семени — два тура ожидания одним семенем сливаются в одну запись
-  it('К2: два тура ожидания одним семенем — две записи; перезагрузка до итога — тот же тур', () => {
+  // Ловит: sid различает туры только по семени — два тура подряд одним семенем сливаются; перезагрузка до итога — тот же тур
+  it('К2: два тура после пропуска тренажёра одним семенем — две записи; перезагрузка до итога — тот же тур', () => {
     const multi = Array.from({ length: 6 }, (_, i) => ({ ...num(100 + i), id: `m-${i}`, answer: { kind: 'multi' as const, options: ['а', 'б'], correct: [0] } }));
     const tasks = [...bank(12), ...multi];
     const school = skipTrainer({ ...emptySchool(), tours: [1, 2, 3, 4].map((n) => entry(n, kindOf(n).id)) }, 'multi');
     const first = tourPlan(school, tasks, 4, 9);
-    expect(first.waiting).toBe('multi');
+    expect(first).toMatchObject({ n: 5, kind: 'multi', waiting: null, trainer: null });
     expect(tourPlan(school, tasks, 4, 9)).toEqual(first);
     const a = finishTour(purse(school), play(first, all(first.tasks.length)), DAY).save;
     const second = tourPlan(a.school, tasks, 4, 9);
@@ -478,17 +478,17 @@ describe('К7 Школа: добор линий, ротация пенальти
     expect(picked.fresh).toBe(5);
   });
 
-  it('К7: ротация answer.kind в pickPenaltyTask и резерв fallback при исчерпании пула', () => {
+  it('К7: ротация answer.kind в pickPenaltyTask (при >= 3 задачах другого вида) и резерв fallback при исчерпании пула', () => {
     const intTask: Task = { ...num(1), id: 'fix-int', grade: 4 };
-    const choiceTask: Task = { ...num(2), id: 'fix-choice', grade: 4, answer: { kind: 'choice', options: ['1', '2'], correct: 0 } };
-    const fixPool = [intTask, choiceTask];
+    const choiceTasks: Task[] = [2, 3, 4].map((i) => ({ ...num(i), id: `fix-choice-${i}`, grade: 4, answer: { kind: 'choice', options: ['1', '2'], correct: 0 } }));
+    const fixPool = [intTask, ...choiceTasks];
     for (let seed = 1; seed <= 10; seed++) {
       expect(pickPenaltyTask(fixPool, seed, 5, { grade: 4, prevKind: 'integer' }).answer.kind).toBe('choice');
       expect(pickPenaltyTask(fixPool, seed, 5, { grade: 4, recent: ['fix-int'] }).answer.kind).toBe('choice');
     }
     const fb = pickPenaltyTask(fixPool, 42, 5, {
       grade: 4,
-      solved: ['fix-int', 'fix-choice'],
+      solved: fixPool.map((x) => x.id),
       fallback: (g, s) => pickGeneratedTask(g, s, formatGeneratedTask),
     });
     expect(fb.id.startsWith('gen.')).toBe(true);

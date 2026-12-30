@@ -5,6 +5,7 @@
  */
 import { currentLesson } from '../home/input';
 import { lessonOrder } from '../packs/usePack';
+import { loadResultScreen } from '../router/routes';
 import { useSession } from '../save/session';
 import { loadTasks } from '../school/tasksBank';
 import type { CourseProgress } from '../../engine/course/reconcile';
@@ -47,6 +48,7 @@ const preloader = createPreloader(env);
 let order: Promise<string[]> | null = null;
 let matchLoader: (() => Promise<unknown>) | null = null;
 let matchChunk: Promise<unknown> | null = null;
+let resultChunk: Promise<unknown> | null = null;
 
 /** Регистрация ленивого загрузчика `MatchScreen.vue` из `app/router` (сохраняет чистоту слоёв, Момент 20). */
 export function registerMatchLoader(loader: () => Promise<unknown>): void {
@@ -59,7 +61,11 @@ function warmMatchChunk(): Promise<unknown> | null {
     matchChunk = null; // ошибка сети не запоминается навсегда: при реальном переходе повторим
     return undefined;
   });
-  return matchChunk;
+  resultChunk ??= loadResultScreen().catch(() => {
+    resultChunk = null;
+    return undefined;
+  });
+  return Promise.all([matchChunk, resultChunk]);
 }
 
 /** Состояние для списков графики: урок Дома по порядку пакета и купленное; нет игрока или пакета — `cur: null`. */

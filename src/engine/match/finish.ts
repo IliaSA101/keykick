@@ -16,7 +16,7 @@ import { addGoals, type Stadium } from '../home/section';
 import { applyPresses, type FormGrowth, type FormState } from '../form/rank';
 import { credit, isPaid, type Wallet } from '../rewards/cash';
 import { isDotId } from '../save/section';
-import { SOLVED_MAX, type School } from '../school/section';
+import { SOLVED_MAX, pushRecent, type School } from '../school/section';
 import { charsPerMinute, typedMs } from '../typing/typing';
 import type { Layout } from '../typing/keymap';
 import type { MinuteResult } from '../coach/minute';
@@ -65,6 +65,8 @@ export interface FinishCtx {
   stage?: number;
   /** Id забитой задачи пенальти (если пенальти забит — добавляется в `school.solved`, Момент 7). */
   penaltyTaskId?: string;
+  /** Id показанной задачи пенальти (гол, промах или «Не бить» — добавляется в `school.recent`, 078 М11). */
+  shownTaskId?: string;
   /** Снимок потолка ошибок на ★★★ (Методика v2.5, 074-Р1). */
   maxErrors?: number | null;
   /** Снимок порога точности для ★★ в тысячных (970 в classic/strict/custom, 0 в soft). */
@@ -155,7 +157,7 @@ function rhythmDay(d: Day, result: MatchResult, ctx: { day: string; rhythm?: Rhy
 export function whistle(
   save: WhistleSave,
   result: MatchResult,
-  ctx: { now: number; day: string; matchId: string; pays: boolean; rhythm?: Rhythm; penaltyTaskId?: string; layout?: Layout },
+  ctx: { now: number; day: string; matchId: string; pays: boolean; rhythm?: Rhythm; penaltyTaskId?: string; shownTaskId?: string; layout?: Layout },
 ): { save: WhistleSave; correct: number; coins: number; fans: number; grew: FormGrowth[] } {
   const correct = ctx.pays ? result.stats.correct : 0;
   const coin = credit({ wallet: save.wallet, school: save.school, stadium: save.stadium, album: save.album }, 'match-coins', correct, ctx.matchId);
@@ -170,6 +172,10 @@ export function whistle(
       const solved = [...purse.school.solved.filter((id) => id !== tid), tid].slice(-SOLVED_MAX);
       purse = { ...purse, school: { ...purse.school, solved } };
     }
+  }
+  const shownId = ctx.shownTaskId ?? ctx.penaltyTaskId;
+  if (shownId !== undefined && isDotId(shownId)) {
+    purse = { ...purse, school: { ...purse.school, recent: pushRecent(purse.school.recent, [shownId]) } };
   }
   purse = { ...purse, stadium: addGoals(purse.stadium, result.total.me) };
   const formed = applyPresses(save.form, result.presses, cfg.form, ctx.layout ?? 'jcuken-win');
@@ -218,6 +224,7 @@ export function finishMatch(save: MatchSave, result: MatchResult, ctx: FinishCtx
     pays,
     ...(ctx.stage === undefined ? {} : { rhythm: { lessonId: ctx.lessonId, stage: ctx.stage } }),
     ...(ctx.penaltyTaskId === undefined ? {} : { penaltyTaskId: ctx.penaltyTaskId }),
+    ...(ctx.shownTaskId === undefined ? {} : { shownTaskId: ctx.shownTaskId }),
     ...(ctx.layout === undefined ? {} : { layout: ctx.layout }),
   });
   let purse = { wallet: paid.save.wallet, school: paid.save.school, stadium: paid.save.stadium, album: paid.save.album };

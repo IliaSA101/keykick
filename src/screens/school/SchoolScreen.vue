@@ -8,7 +8,7 @@ import { computed, inject, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { fill } from '../../app/home/texts';
 import { useHomeInput } from '../../app/home/useHomeInput';
-import { blockText, matchPlayed, tourGate } from '../../app/school/gate';
+import { blockText, tourGate } from '../../app/school/gate';
 import { journalScrollOf, journalView, needsGrade } from '../../app/school/journal';
 import KeyButton from '../../components/kit/KeyButton.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
@@ -16,7 +16,6 @@ import { useStageWidth } from '../../components/home/useStageWidth';
 import { isNarrowStage } from '../../components/shell/stageScale';
 import ScreenHead from '../../components/league/ScreenHead.vue';
 import MedalMark from '../../components/school/MedalMark.vue';
-import { emptyDay, type Day } from '../../engine/day/section';
 import { systemOpen } from '../../engine/home';
 import { ru } from '../../i18n/ru';
 import { emptySchool, type School } from '../../engine/school/section';
@@ -37,15 +36,15 @@ const router = useRouter();
 /** Узкая сцена (окно 1024): панель и главная кнопка уже, кнопка двустрочная — кадр Э3.10 (раскладка 316 + 662, не 372 + 720). */
 const stageW = useStageWidth();
 const narrow = computed(() => isNarrowStage(stageW.value));
-const { session, input, data, today } = useHomeInput();
+const { session, input, data } = useHomeInput();
 const canGoBase = computed(() => input.value !== null && systemOpen('base', input.value));
 const school = computed<School | null>(() => data<School | null>('school', null));
 const view = computed(() => journalView(school.value ?? emptySchool()));
 const ask = computed(() => needsGrade(school.value));
 /** Сеанс не `ok` (вторая вкладка, сбой записи): тур не начинаем — итог некуда записать; причина — в нижней строке. */
 const blocked = computed(() => blockText(session.status.value));
-/** Тур открывается после первого матча дня (ТЗ-6.1, Ш-З4) и только при записи сеанса — тем же путём, что и экран тура (`tourGate` по разделу `day`). */
-const open = computed(() => tourGate(session.status.value, matchPlayed(data<Day>('day', emptyDay()), today())).kind === 'open');
+/** Тур открыт всегда при доступной записи сеанса (078 М4: без ожидания матча дня). */
+const open = computed(() => tourGate(session.status.value).kind === 'open');
 /** С первого входа (`tours.length === 0`, Э3.13) таблица листается по всем 18 основным турам (075-Р2). */
 const shown = computed(() => view.value.rows.slice(0, view.value.shown));
 const kindName = (k: string): string => (k === 'repeat' ? t.repeat.row : (t.kinds[k] ?? k));
@@ -68,7 +67,7 @@ const showFoot = computed(() => view.value.due || blocked.value !== null || (sch
 /** Эмблема собрана — «Ещё тур» вместо «Тур N» (Э3.12); на узкой сцене заголовок короткий, вид уходит в подпись (Э3.10). */
 const more = computed(() => view.value.done);
 const mainText = computed(() => (narrow.value ? (more.value ? t.mainNarrow : fill(t.pop.tour, { n: String(view.value.nowN) })) : fill(more.value ? t.mainMore : t.main, { n: String(view.value.nowN), kind: kindName(view.value.nowKind) })));
-const mainSub = computed(() => (!open.value ? ru.home.afterMatch : narrow.value ? `${kindName(view.value.nowKind)} · ${ru.kit.enter}` : ru.kit.enter));
+const mainSub = computed(() => (narrow.value ? `${kindName(view.value.nowKind)} · ${ru.kit.enter}` : ru.kit.enter));
 
 const scroller = ref<HTMLElement | null>(null);
 // кадр стенда (только в разработке): над какой строкой стоит карточка; в игре поставщика нет
@@ -163,7 +162,7 @@ onUnmounted(() => globalThis.removeEventListener('keydown', onKey));
           <b>{{ r.type === 'repeat' ? '↻' : r.n }}</b>
           <span class="nm">
             {{ kindName(r.kind) }}
-            <em v-if="r.type === 'now'">{{ open ? ru.paper.strip.cur : ru.home.afterMatch }}</em>
+            <em v-if="r.type === 'now'">{{ ru.paper.strip.cur }}</em>
           </span>
           <span
             v-if="r.type === 'tour' && r.medal > 0"

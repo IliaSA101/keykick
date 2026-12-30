@@ -10,6 +10,7 @@ import { clubOf, isRecord, lessonLetters, seriesPips, strikerText as strikerOf, 
 import { fill } from '../../app/home/texts';
 import KeyCap from '../../components/kit/KeyCap.vue';
 import KitPanel from '../../components/kit/KitPanel.vue';
+import GameCountdown from '../../components/learn/GameCountdown.vue';
 import { rivalBodyOf } from '../../engine/club/rival';
 import { rivalOf } from '../../engine/cup/teams';
 import { scoreKeeper, sectors, startKeeper, stepKeeper, type KeeperState } from '../../engine/base/games/keeper';
@@ -47,6 +48,13 @@ function advance(input: { kind: 'tick' } | { kind: 'key'; key: string }, at: num
 const run = useFunRun({
   id: 'keeper',
   stand,
+  countdown: true,
+  reset: () => {
+    game.value = null;
+    results.value = [];
+    dive.value = null;
+    now.value = 0;
+  },
   charOf: keeperChar,
   deal: (seed, at) => {
     const s = startKeeper({ keys: pool.value }, seed, at);
@@ -181,6 +189,11 @@ const half = secs.value.length / 2;
         />
       </template>
     </KitPanel>
+    <GameCountdown
+      v-if="run.counting.value"
+      :static-motion="stand !== undefined"
+      @done="run.finishCountdown"
+    />
   </main>
 </template>
 

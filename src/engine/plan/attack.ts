@@ -20,7 +20,7 @@ import {
 } from './lessonHalf';
 import { HOME_KEYS, unique, type Material } from './lessonModel';
 import { letterWeights, weakKeysOf } from './lessonPlan';
-import { recipeExtra, recipeHalf } from './recipes';
+import { isVolumeActive, recipeExtra, recipeHalf, reshapeExtraRows, reshapeHalfRows, volumeLayout } from './recipes';
 import { createRandom, randomInt } from '../random';
 import type { TypingStats } from '../typing/typing';
 import type { CourseLesson, Dictionary } from './lesson';
@@ -272,7 +272,15 @@ export function makeCourseHalf(l: CourseLesson, d: Dictionary, map: Keymap, seed
   if (fromRecipe !== null) return fromRecipe.map((rows) => rows.join(' '));
   const c = makeCtx(l, d, map, stats);
   if (second) halfLines(c, seed, false);
-  return halfLines(c, seed, second);
+  const lines = halfLines(c, seed, second);
+  if (!isVolumeActive(l.volume)) return lines;
+  const rawAttacks = lines.map((line) => wrapRows(line, l.rowWidth));
+  const baseRowsCount = rawAttacks.reduce((sum, rows) => sum + rows.length, 0);
+  const layout = volumeLayout({ attacks: rawAttacks.length, rows: l.rows, totalHalfRows: baseRowsCount }, l.volume);
+  const extraPool = layout.rowsPerHalf > baseRowsCount
+    ? halfLines(c, seed ^ 0x9e3779b9, second).flatMap((line) => wrapRows(line, l.rowWidth))
+    : undefined;
+  return reshapeHalfRows(rawAttacks, l.rows, l.volume, extraPool).map((rows) => rows.join(' '));
 }
 
 /** Доп. время (011-Р12): одна атака длиной последней и её ступени; фраз обоих таймов она тоже не повторяет. */
@@ -282,5 +290,7 @@ export function makeExtraAttack(l: CourseLesson, d: Dictionary, map: Keymap, see
   const c = makeCtx(l, d, map, stats);
   halfLines(c, seed, false);
   halfLines(c, seed, true);
-  return makeLine(c, createRandom(seed + SALT_EXTRA), l.attacks.length - 1, false);
+  const raw = makeLine(c, createRandom(seed + SALT_EXTRA), l.attacks.length - 1, false);
+  if (!isVolumeActive(l.volume)) return raw;
+  return reshapeExtraRows(wrapRows(raw, l.rowWidth), l).join(' ');
 }
